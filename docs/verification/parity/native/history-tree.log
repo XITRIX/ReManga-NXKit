@@ -1,0 +1,128 @@
+(lldb) process attach --pid 90862
+Process 90862 stopped
+* thread #1, queue = 'com.apple.main-thread', stop reason = signal SIGSTOP
+       frame #0: 0x0000000100754b5c libsystem_kernel.dylib`mach_msg2_trap + 8
+libsystem_kernel.dylib`mach_msg2_trap:
+->  0x100754b5c <+8>: ret    
+
+libsystem_kernel.dylib`macx_swapon:
+    0x100754b60 <+0>: mov    x16, #-0x30               ; =-48 
+    0x100754b64 <+4>: svc    #0x80
+    0x100754b68 <+8>: ret    
+Target 0: (ReManga) stopped.
+Executable binary set to "/Users/daniilvinogradov/Library/Developer/CoreSimulator/Devices/B68043FC-77A2-4B45-851C-8F706438D763/data/Containers/Bundle/Application/7DA8CD2F-E412-412E-9519-209FD2D61600/ReManga.app/ReManga".
+Architecture set to: arm64-apple-ios-simulator.
+(lldb) command source -s 0 '/tmp/remanga-native-history-tree.lldb'
+Executing commands in '/tmp/remanga-native-history-tree.lldb'.
+(lldb) expr -l objc++ -- UIWindow *$win=(UIWindow*)[[[UIApplication sharedApplication] windows] firstObject]
+(lldb) expr -l objc++ -- UIViewController *$root=$win.rootViewController
+(lldb) expr -O -l objc++ -- (id)$root
+<_TtGC14MvvmFoundation20MvvmTabBarControllerC7ReManga19MainTabBarViewModel_: 0x102db0000>
+
+(lldb) expr -O -l objc++ -- (id)$root.presentedViewController
+nil
+(lldb) expr -O -l objc++ -- (id)[(NSObject*)$win performSelector:@selector(recursiveDescription)]
+<UIWindow: 0x102dc8000; frame = (0 0; 402 874); autoresize = W+H; tintColor = <UIDynamicCatalogSystemColor: 0x102e54800; name = systemBlueColor>; gestureRecognizers = <NSArray: 0x169697560>; layer = <UIWindowLayer: 0x102e56600>>
+   | <_UITouchFallbackView: 0x102e23480; frame = (0 0; 402 874); autoresize = W+H; layer = <CALayer: 0x102fcfba0>>
+   | <UITransitionView: 0x10663fe00; frame = (0 0; 402 874); autoresize = W+H; layer = <CALayer: 0x106657570>>
+   |    | <UIDropShadowView: 0x106652d00; frame = (0 0; 402 874); autoresize = W+H; layer = <CALayer: 0x106657450>>
+   |    |    | <UILayoutContainerView: 0x1022a15e0; frame = (0 0; 402 874); autoresize = W+H; gestureRecognizers = <NSArray: 0x16a4ceb20>; backgroundColor = <UIDynamicSystemColor: 0x102e57440; name = systemBackgroundColor>; layer = <CALayer: 0x102fcc9c0>>
+   |    |    |    | <UITransitionView: 0x106525400; frame = (0 0; 402 874); clipsToBounds = YES; autoresize = W+H; layer = <CALayer: 0x106568240>>
+   |    |    |    |    | <UIViewControllerWrapperView: 0x169739c00; frame = (0 0; 402 874); autoresize = W+H; layer = <CALayer: 0x169734540>>
+   |    |    |    |    |    | <UILayoutContainerView: 0x106527200; frame = (0 0; 402 874); clipsToBounds = YES; autoresize = W+H; gestureRecognizers = <NSArray: 0x106592ee0>; layer = <CALayer: 0x106596820>>
+   |    |    |    |    |    |    | <UINavigationTransitionView: 0x10658b100; frame = (0 0; 402 874); autoresize = W+H; layer = <CALayer: 0x106596910>>
+   |    |    |    |    |    |    |    | <UIViewControllerWrapperView: 0x169739a40; frame = (0 0; 402 874); autoresize = W+H; layer = <CALayer: 0x16a4b7de0>>
+   |    |    |    |    |    |    |    |    | <UIView: 0x169738000; frame = (0 0; 402 874); autoresize = W+H; backgroundColor = <UIDynamicSystemColor: 0x102e57440; name = systemBackgroundColor>; layer = <CALayer: 0x16a4b7ed0>>
+   |    |    |    |    |    |    |    |    |    | <UICollectionView: 0x16a574e00; frame = (0 0; 402 874); clipsToBounds = YES; autoresize = RM+BM; gestureRecognizers = <NSArray: 0x169482b40>; backgroundColor = <UIDynamicSystemColor: 0x102e57440; name = systemBackgroundColor>; layer = <CALayer: 0x10dbb6c10>; contentOffset: {0, -168}; contentSize: {402, 0}; adjustedContentInset: {168, 0, 83, 0} topEdge=<style=automatic backgroundCapture=color<<UIDynamicSystemColor: 0x102e57440; name = systemBackgroundColor>>> bottomEdge=<style=automatic backgroundCapture=color<<UIDynamicSystemColor: 0x102e57440; name = systemBackgroundColor>>>; layout: <MvvmFoundation.MvvmCollectionViewLayout: 0x16a5c6800>; dataSource: <MvvmFoundation.MvvmCollectionViewDataSource: 0x16a4b6100>>
+   |    |    |    |    |    |    |    |    |    |    | <_UITouchPassthroughView: 0x16973bd40; frame = (0 -168; 402 874); layer = <CALayer: 0x1694f29a0>>
+   |    |    |    |    |    |    |    |    |    |    |    | <_TtCC5UIKit20ScrollEdgeEffectView12BackdropView: 0x1697396c0; identifier = 'Background source for 0x000000016a5c6580'; frame = (0 0; 402 102); userInteractionEnabled = NO; layer = <CABackdropLayer: 0x16a400280>>
+   |    |    |    |    |    |    |    |    |    |    |    | <_TtCC5UIKit20ScrollEdgeEffectView12BackdropView: 0x16973abc0; identifier = 'Background source for 0x000000016a5c6a80'; frame = (0 741; 402 133); userInteractionEnabled = NO; layer = <CABackdropLayer: 0x16a4009c0>>
+   |    |    |    |    |    |    |    |    |    |    | <_UITouchPassthroughView: 0x16973b100; frame = (0 -168; 402 874); layer = <CALayer: 0x1694f2130>>
+   |    |    |    |    |    |    |    |    |    |    |    | <UIKit.ScrollEdgeEffectView: 0x16a5c6580; frame = (0 0; 402 102); alpha = 0; layer = <CALayer: 0x16a4b7000>> edge = top lumaStyle = (none) elements = 0x1607c9ea0
+   |    |    |    |    |    |    |    |    |    |    |    |    | <CALayer: 0x16a4b6f40> (layer)
+   |    |    |    |    |    |    |    |    |    |    |    |    |    | <CABackdropLayer: 0x16a400200> (layer)
+   |    |    |    |    |    |    |    |    |    |    |    |    |    |    | <CAGradientLayer: 0x16a4b6ee0> (layer)
+   |    |    |    |    |    |    |    |    |    |    |    |    |    | <CABackdropLayer: 0x16a400940> (layer)
+   |    |    |    |    |    |    |    |    |    |    |    | <UIKit.ScrollEdgeEffectView: 0x16a5c6a80; frame = (0 741; 402 133); alpha = 0; layer = <CALayer: 0x16a4b7120>> edge = bottom lumaStyle = (none) elements = 0x102f9aa80
+   |    |    |    |    |    |    |    |    |    |    |    |    | <CALayer: 0x16a4b6cd0> (layer)
+   |    |    |    |    |    |    |    |    |    |    |    |    |    | <CABackdropLayer: 0x16a400640> (layer)
+   |    |    |    |    |    |    |    |    |    |    |    |    |    |    | <CAGradientLayer: 0x16a4b4bd0> (layer)
+   |    |    |    |    |    |    |    |    |    |    |    |    |    | <CABackdropLayer: 0x16a400440> (layer)
+   |    |    |    |    |    |    |    |    |    |    | <_UIScrollViewScrollIndicator: 0x1696eb200; frame = (396 574; 3 46); alpha = 0; autoresize = LM; gestureRecognizers = <NSArray: 0x169697640>; layer = <CALayer: 0x16a4b5fe0>>
+   |    |    |    |    |    |    |    |    |    |    |    | <UIView: 0x16973ad80; frame = (0 0; 3 46); backgroundColor = UIExtendedGrayColorSpace 1 0.5; layer = <CALayer: 0x16a4b71b0>>
+   |    |    |    |    |    |    |    |    |    |    | <_UIScrollViewScrollIndicator: 0x10e519e00; frame = (334.333 617; 7 3); alpha = 0; autoresize = TM; gestureRecognizers = <NSArray: 0x1696978c0>; layer = <CALayer: 0x16a4b69a0>>
+   |    |    |    |    |    |    |    |    |    |    |    | <UIView: 0x169739880; frame = (0 0; 7 3); backgroundColor = UIExtendedGrayColorSpace 1 0.5; layer = <CALayer: 0x16a4b4c30>>
+   |    |    |    |    |    |    | <UINavigationBar: 0x1022a7ee0; frame = (0 62; 402 106); opaque = NO; autoresize = W; gestureRecognizers = <NSArray: 0x10642c820>; layer = <CALayer: 0x106596790>> delegate=0x102db1800
+   |    |    |    |    |    |    |    | <_UIBarBackground: 0x10656ef80; frame = (0 -62; 402 168); userInteractionEnabled = NO; layer = <CALayer: 0x106596610>>
+   |    |    |    |    |    |    |    | <UIKit.NavigationBarLargeTitleView: 0x106527a00; frame = (0 54; 402 52); clipsToBounds = YES; layer = <CALayer: 0x106596970>>
+   |    |    |    |    |    |    |    |    | <_UINavigationBarLargeTitleView: 0x10656f200; frame = (0 0; 402 52); layer = <CALayer: 0x1065967f0>>
+   |    |    |    |    |    |    |    |    |    | <UILabel: 0x10658ad80; frame = (16 3.66667; 141.333 40.6667); text = 'История'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer: 0x106532f00>>
+   |    |    |    |    |    |    |    | <UIKit.NavigationBarContentView: 0x1065f0800; frame = (0 0; 402 54); gestureRecognizers = <NSArray: 0x106592c20>; layer = <CALayer: 0x106596af0>> contentView=0x00000001065f0800
+   |    |    |    |    |    |    |    |    | <UIKit.NavigationBarTransitionContainer: 0x10656ed00; frame = (0 0; 402 54); autoresize = W+H; layer = <CALayer: 0x1065966d0>>
+   |    |    |    |    |    |    |    |    |    | <_UINavigationBarHostedViewContainer: 0x10658a840; frame = (0 0; 402 54); layer = <CALayer: 0x106597000>>
+   |    |    |    |    |    |    |    |    |    |    | <_UINavigationBarHostedViewWrapper: 0x16a5a2e00; frame = (165.667 26.6667; 70.6667 20.6667); alpha = 0; layer = <CALayer: 0x1067a7b70>>
+   |    |    |    |    |    |    |    |    |    |    |    | <_UINavigationBarTitleControl: 0x169615e00; frame = (0 0; 70.6667 20.6667); layer = <CALayer: 0x1697369d0>>
+   |    |    |    |    |    |    |    |    |    |    |    |    | <_UIIntrinsicContentSizeInvalidationForwardingWrapperView: 0x169739f80; frame = (0 0; 70.6667 20.6667); layer = <CALayer: 0x169735e90>>
+   |    |    |    |    |    |    |    |    |    |    |    |    |    | <UILabel: 0x16973a140; frame = (0 0; 70.3333 20.6667); text = 'История'; userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer: 0x16a4ae700>>
+   |    |    |    |    |    |    |    |    |    | <UIView: 0x10658a680; frame = (0 0; 402 54); userInteractionEnabled = NO; layer = <CALayer: 0x106596c70>>
+   |    |    |    |    |    |    |    |    |    | <UIKit.NavigationBarPlatterContainer_v2: 0x106527400; frame = (0 0; 402 54); layer = <CALayer: 0x106596a30>>
+   |    |    |    |    |    |    |    |    |    |    | <_TtGC5UIKitP10$1c5763a3c27PlatterContainerHostingViewVS_P10$1c5763c1027NavigationBarPlatterContent_: 0x106527600; frame = (0 0; 402 54); gestureRecognizers = <NSArray: 0x106592b00>; layer = <CALayer: 0x106596490>>
+   |    |    |    |    |    |    |    |    |    |    | <_UIPointerInteractionAssistantEffectContainerView: 0x10658aa00; frame = (0 0; 0 0); userInteractionEnabled = NO; layer = <CALayer: 0x106596370>>
+   |    |    |    |    |    |    |    | <_UIPointerInteractionAssistantEffectContainerView: 0x16973a300; frame = (0 0; 0 0); userInteractionEnabled = NO; layer = <CALayer: 0x169734810>>
+   |    |    |    |    |    |    | <_UIFloatingBarContainerView: 0x106527e00; frame = (0 0; 402 874); layer = <CALayer: 0x106597390>>
+   |    |    |    |    |    |    |    | <_TtGC5UIKitP10$1c5774cd822FloatingBarHostingViewVS_20FloatingBarContainer_: 0x10663c000; frame = (0 0; 402 874); autoresize = W+H; gestureRecognizers = <NSArray: 0x106592fa0>; layer = <CALayer: 0x1065971b0>>
+   |    |    |    |    |    |    |    | <_UIPointerInteractionAssistantEffectContainerView: 0x10658b640; frame = (0 0; 0 0); userInteractionEnabled = NO; layer = <CALayer: 0x106597420>>
+   |    |    |    | <_UITabContainerView: 0x102eec000; frame = (0 0; 402 874); gestureRecognizers = <NSArray: 0x10642f040>; layer = <CALayer: 0x102fcf090>>
+   |    |    |    |    | <_UIBottomTabBarGroupView: 0x102e22f40; frame = (0 791; 402 83); layer = <CALayer: 0x102fcfc60>>
+   |    |    |    |    |    | <_UITouchPassthroughView: 0x102e23100; frame = (0 -791; 402 874); layer = <CALayer: 0x102fcfc90>>
+   |    |    |    |    |    |    | <UITabBar: 0x102284ae0; frame = (0 791; 402 83); autoresize = W+TM; gestureRecognizers = <NSArray: 0x10642e5e0>; layer = <CALayer: 0x102fcf270>> standardAppearance=0x102dab780
+   |    |    |    |    |    |    |    | <UIKit._UITabBarItemPlatterView: 0x10229f8b0; frame = (21 0; 360 62); layer = <CALayer: 0x102fccc60>>
+   |    |    |    |    |    |    |    |    | <_TtCC5UIKit32_UITabBarVisualProvider_FloatingP33_3C6E5A7AE2316B749C88F887559DAAB619SelectedContentView: 0x102e22bc0; frame = (0 0; 360 62); clipsToBounds = YES; autoresize = W+H; layer = <CALayer: 0x102fcced0>>
+   |    |    |    |    |    |    |    |    |    | <_UITabButton: 0x102dcac00; frame = (4 4; 95 54); layer = <CALayer: 0x106655b90>>
+   |    |    |    |    |    |    |    |    |    |    | <UIImageView: 0x106651680; frame = (32 7.33333; 31 25); opaque = NO; userInteractionEnabled = NO; monochromatic=vibrant, suppressed=YES, rendering=NO; image = <UIImage:0x1696e3520 symbol "rectangle.grid.3x2.fill"; (31 25)@3{2}>; layer = <CALayer: 0x106655ad0>>
+   |    |    |    |    |    |    |    |    |    |    | <_TtCC5UIKit12_UITabButtonP33_4EA307C86E0356016F55ED2F1518661D16TitleWrapperView: 0x10664a680; frame = (0 0; 95 54); userInteractionEnabled = NO; layer = <CALayer: 0x106655b00>>
+   |    |    |    |    |    |    |    |    |    |    |    | <_TtCC5UIKit12_UITabButtonP33_4EA307C86E0356016F55ED2F1518661D5Label: 0x10663ec00; frame = (26.6667 35; 41.6667 12); text = 'Каталог'; userInteractionEnabled = NO; monochromatic=vibrant, suppressed=YES, rendering=NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer: 0x10665c600>>
+   |    |    |    |    |    |    |    |    |    | <_UITabButton: 0x102dcb400; frame = (89.6667 4; 95 54); layer = <CALayer: 0x106656250>>
+   |    |    |    |    |    |    |    |    |    |    | <UIImageView: 0x106651b80; frame = (34 6.33333; 27.3333 27.3333); opaque = NO; userInteractionEnabled = NO; monochromatic=vibrant, suppressed=YES, rendering=NO; image = <UIImage:0x1696e38e0 symbol "clock.fill"; (27 27)@3{2}>; layer = <CALayer: 0x106656190>>
+   |    |    |    |    |    |    |    |    |    |    | <_TtCC5UIKit12_UITabButtonP33_4EA307C86E0356016F55ED2F1518661D16TitleWrapperView: 0x10664aa00; frame = (0 0; 95 54); userInteractionEnabled = NO; layer = <CALayer: 0x1066561c0>>
+   |    |    |    |    |    |    |    |    |    |    |    | <_TtCC5UIKit12_UITabButtonP33_4EA307C86E0356016F55ED2F1518661D5Label: 0x10663f000; frame = (25.6667 35; 44 12); text = 'История'; userInteractionEnabled = NO; monochromatic=vibrant, suppressed=YES, rendering=NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer: 0x10665c980>>
+   |    |    |    |    |    |    |    |    |    | <_UITabButton: 0x102dcbc00; frame = (175.333 4; 95 54); layer = <CALayer: 0x106656820>>
+   |    |    |    |    |    |    |    |    |    |    | <UIImageView: 0x106652080; frame = (34.3333 5.33333; 26.3333 28.3333); opaque = NO; userInteractionEnabled = NO; monochromatic=vibrant, suppressed=YES, rendering=NO; image = <UIImage:0x1696e08c0 symbol "square.and.arrow.down.fill"; (26 28)@3{2}>; layer = <CALayer: 0x106656760>>
+   |    |    |    |    |    |    |    |    |    |    | <_TtCC5UIKit12_UITabButtonP33_4EA307C86E0356016F55ED2F1518661D16TitleWrapperView: 0x10664ad80; frame = (0 0; 95 54); userInteractionEnabled = NO; layer = <CALayer: 0x106656790>>
+   |    |    |    |    |    |    |    |    |    |    |    | <_TtCC5UIKit12_UITabButtonP33_4EA307C86E0356016F55ED2F1518661D5Label: 0x10663f400; frame = (23.6667 35; 48 12); text = 'Загрузки'; userInteractionEnabled = NO; monochromatic=vibrant, suppressed=YES, rendering=NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer: 0x10665cd00>>
+   |    |    |    |    |    |    |    |    |    | <_UITabButton: 0x1066a4400; frame = (261 4; 95 54); layer = <CALayer: 0x106656df0>>
+   |    |    |    |    |    |    |    |    |    |    | <UIImageView: 0x106652580; frame = (35 7.66667; 25.3333 24.6667); opaque = NO; userInteractionEnabled = NO; monochromatic=vibrant, suppressed=YES, rendering=NO; image = <UIImage:0x1696e1f40 symbol "person.fill"; (25 25)@3{2}>; layer = <CALayer: 0x106656d30>>
+   |    |    |    |    |    |    |    |    |    |    | <_TtCC5UIKit12_UITabButtonP33_4EA307C86E0356016F55ED2F1518661D16TitleWrapperView: 0x10664b100; frame = (0 0; 95 54); userInteractionEnabled = NO; layer = <CALayer: 0x106656d60>>
+   |    |    |    |    |    |    |    |    |    |    |    | <_TtCC5UIKit12_UITabButtonP33_4EA307C86E0356016F55ED2F1518661D5Label: 0x10663f800; frame = (24 35; 47 12); text = 'Профиль'; userInteractionEnabled = NO; monochromatic=vibrant, suppressed=YES, rendering=NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer: 0x10665d080>>
+   |    |    |    |    |    |    |    |    | <_UILiquidLensView: 0x102285060; frame = (89.6667 4; 95 54); layer = <CALayer: 0x102fceb50>>
+   |    |    |    |    |    |    |    |    |    | <UIView: 0x102e21f80; frame = (0 0; 95 54); autoresize = W+H; userInteractionEnabled = NO; layer = <CALayer: 0x102fcea00>>
+   |    |    |    |    |    |    |    |    |    |    | <_UITabSelectionView: 0x102e21a40; frame = (0 0; 95 54); autoresize = W+H; layer = <CABackdropLayer: 0x102e57300>>
+   |    |    |    |    |    |    |    |    |    |    | <_TtCE5UIKitCSo17_UILiquidLensViewP33_4C400BD973F5E4E0B779D1A21A7AEB2714ClearGlassView: 0x106524200; frame = (0 0; 95 54); autoresize = W+H; layer = <CALayer: 0x102fcce40>>
+   |    |    |    |    |    |    |    |    |    |    |    | <UIView: 0x102e224c0; frame = (0 0; 95 54); autoresize = W+H; layer = <CALayer: 0x102fcf150>>
+   |    |    |    |    |    |    |    |    |    |    |    |    | <_TtCE5UIKitCSo17_UILiquidLensViewP33_4C400BD973F5E4E0B779D1A21A7AEB277SDFView: 0x102e22680; frame = (0 0; 95 54); autoresize = W+H; layer = <CASDFLayer: 0x102fccde0>>
+   |    |    |    |    |    |    |    |    |    |    |    |    |    | <_TtCE5UIKitCSo17_UILiquidLensViewP33_4C400BD973F5E4E0B779D1A21A7AEB2714SDFElementView: 0x102e22840; frame = (0 0; 95 54); autoresize = W+H; layer = <CASDFElementLayer: 0x102fcc990>>
+   |    |    |    |    |    |    |    |    |    |    |    |    | <_UIPortalView: 0x102e22140; frame = (0 0; 95 54); clipsToBounds = YES; autoresize = W+H; layer = <CAPortalLayer: 0x102e57d80>; 
+   |    |    |    |    |    |    |    |    |    |    |    | <UIView: 0x102e22300; frame = (0 0; 95 54); clipsToBounds = YES; autoresize = W+H; layer = <CALayer: 0x102fcf0c0>>
+   |    |    |    |    |    |    |    |    | <_TtCC5UIKit20_UITabBarPlatterViewP33_022AA364308030F4627162921FD6D31A11ContentView: 0x102e216c0; frame = (0 0; 360 62); clipsToBounds = YES; autoresize = W+H; layer = <CALayer: 0x102fccf00>>
+   |    |    |    |    |    |    |    |    |    | <_UITabButton: 0x102dca800; frame = (4 4; 95 54); tintColor = <UIDynamicCatalogSystemColor: 0x102e57c00; name = labelColor>; layer = <CALayer: 0x1066557d0>>
+   |    |    |    |    |    |    |    |    |    |    | <UIImageView: 0x106651400; frame = (32 7.33333; 31 25); opaque = NO; userInteractionEnabled = NO; monochromatic=vibrant, suppressed=NO, rendering=YES; image = <UIImage:0x1066ad7c0 symbol "rectangle.grid.3x2"; (31 25)@3{2}>; layer = <CALayer: 0x106655710>>
+   |    |    |    |    |    |    |    |    |    |    | <_TtCC5UIKit12_UITabButtonP33_4EA307C86E0356016F55ED2F1518661D16TitleWrapperView: 0x10664a4c0; frame = (0 0; 95 54); userInteractionEnabled = NO; layer = <CALayer: 0x106655740>>
+   |    |    |    |    |    |    |    |    |    |    |    | <_TtCC5UIKit12_UITabButtonP33_4EA307C86E0356016F55ED2F1518661D5Label: 0x10663e800; frame = (27 35; 41 12); text = 'Каталог'; userInteractionEnabled = NO; monochromatic=vibrant, suppressed=NO, rendering=YES; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer: 0x10665c400>>
+   |    |    |    |    |    |    |    |    |    | <_UITabButton: 0x102dcb000; frame = (89.6667 4; 95 54); tintColor = <UIDynamicCatalogSystemColor: 0x102e57c00; name = labelColor>; layer = <CALayer: 0x106655f50>>
+   |    |    |    |    |    |    |    |    |    |    | <UIImageView: 0x106651900; frame = (34 6.33333; 27.3333 27.3333); opaque = NO; userInteractionEnabled = NO; monochromatic=vibrant, suppressed=NO, rendering=YES; image = <UIImage:0x1066add60 symbol "clock"; (27 27)@3{2}>; layer = <CALayer: 0x106655e30>>
+   |    |    |    |    |    |    |    |    |    |    | <_TtCC5UIKit12_UITabButtonP33_4EA307C86E0356016F55ED2F1518661D16TitleWrapperView: 0x10664a840; frame = (0 0; 95 54); userInteractionEnabled = NO; layer = <CALayer: 0x106655e90>>
+   |    |    |    |    |    |    |    |    |    |    |    | <_TtCC5UIKit12_UITabButtonP33_4EA307C86E0356016F55ED2F1518661D5Label: 0x10663ee00; frame = (26 35; 43.3333 12); text = 'История'; userInteractionEnabled = NO; monochromatic=vibrant, suppressed=NO, rendering=YES; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer: 0x10665c780>>
+   |    |    |    |    |    |    |    |    |    | <_UITabButton: 0x102dcb800; frame = (175.333 4; 95 54); tintColor = <UIDynamicCatalogSystemColor: 0x102e57c00; name = labelColor>; layer = <CALayer: 0x106656520>>
+   |    |    |    |    |    |    |    |    |    |    | <UIImageView: 0x106651e00; frame = (34.3333 3.33333; 26.3333 30.3333); opaque = NO; userInteractionEnabled = NO; monochromatic=vibrant, suppressed=NO, rendering=YES; image = <UIImage:0x1066ad4a0 symbol "square.and.arrow.down"; (26 30)@3{2}>; layer = <CALayer: 0x106656490>>
+   |    |    |    |    |    |    |    |    |    |    | <_TtCC5UIKit12_UITabButtonP33_4EA307C86E0356016F55ED2F1518661D16TitleWrapperView: 0x10664abc0; frame = (0 0; 95 54); userInteractionEnabled = NO; layer = <CALayer: 0x1066563d0>>
+   |    |    |    |    |    |    |    |    |    |    |    | <_TtCC5UIKit12_UITabButtonP33_4EA307C86E0356016F55ED2F1518661D5Label: 0x10663f200; frame = (24 35; 47 12); text = 'Загрузки'; userInteractionEnabled = NO; monochromatic=vibrant, suppressed=NO, rendering=YES; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer: 0x10665cb00>>
+   |    |    |    |    |    |    |    |    |    | <_UITabButton: 0x1066a4000; frame = (261 4; 95 54); tintColor = <UIDynamicCatalogSystemColor: 0x102e57c00; name = labelColor>; layer = <CALayer: 0x106656af0>>
+   |    |    |    |    |    |    |    |    |    |    | <UIImageView: 0x106652300; frame = (34.6667 7.33333; 26 25); opaque = NO; userInteractionEnabled = NO; monochromatic=vibrant, suppressed=NO, rendering=YES; image = <UIImage:0x1066ad5e0 symbol "person"; (26 25)@3{2}>; layer = <CALayer: 0x106656a60>>
+   |    |    |    |    |    |    |    |    |    |    | <_TtCC5UIKit12_UITabButtonP33_4EA307C86E0356016F55ED2F1518661D16TitleWrapperView: 0x10664af40; frame = (0 0; 95 54); userInteractionEnabled = NO; layer = <CALayer: 0x1066569a0>>
+   |    |    |    |    |    |    |    |    |    |    |    | <_TtCC5UIKit12_UITabButtonP33_4EA307C86E0356016F55ED2F1518661D5Label: 0x10663f600; frame = (24.3333 35; 46.3333 12); text = 'Профиль'; userInteractionEnabled = NO; monochromatic=vibrant, suppressed=NO, rendering=YES; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer: 0x10665ce80>>
+   |    |    |    |    |    |    |    |    | <_TtCE5UIKitCSo17_UILiquidLensViewP33_4C400BD973F5E4E0B779D1A21A7AEB2711DestOutView: 0x1066d0e00; frame = (0 0; 95 54); userInteractionEnabled = NO; animations = { _UILiquidLensView.punchout.matchPosition=<CAMatchMoveAnimation: 0x16a4cd300>; }; backgroundColor = UIExtendedGrayColorSpace 0 1; layer = <CALayer: 0x1066edb30>>
+   |    |    |    |    |    |    |    |    | <_TtCC5UIKit20_UITabBarPlatterViewP33_022AA364308030F4627162921FD6D31A18BadgeContainerView: 0x102e21880; frame = (0 0; 360 62); autoresize = W+H; userInteractionEnabled = NO; layer = <CALayer: 0x102fccf30>>
+
+(lldb) detach
+Process 90862 detached
+(lldb) quit

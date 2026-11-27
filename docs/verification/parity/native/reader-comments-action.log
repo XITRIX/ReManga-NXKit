@@ -1,0 +1,33 @@
+(lldb) process attach --pid 90862
+Process 90862 stopped
+* thread #1, queue = 'com.apple.main-thread', stop reason = signal SIGSTOP
+       frame #0: 0x0000000100754b5c libsystem_kernel.dylib`mach_msg2_trap + 8
+libsystem_kernel.dylib`mach_msg2_trap:
+->  0x100754b5c <+8>: ret    
+
+libsystem_kernel.dylib`macx_swapon:
+    0x100754b60 <+0>: mov    x16, #-0x30               ; =-48 
+    0x100754b64 <+4>: svc    #0x80
+    0x100754b68 <+8>: ret    
+Target 0: (ReManga) stopped.
+Executable binary set to "/Users/daniilvinogradov/Library/Developer/CoreSimulator/Devices/B68043FC-77A2-4B45-851C-8F706438D763/data/Containers/Bundle/Application/7DA8CD2F-E412-412E-9519-209FD2D61600/ReManga.app/ReManga".
+Architecture set to: arm64-apple-ios-simulator.
+(lldb) command source -s 0 '/tmp/remanga-native-reader-comments-action.lldb'
+Executing commands in '/tmp/remanga-native-reader-comments-action.lldb'.
+(lldb) expr -l objc++ -- UIWindow *$win=(UIWindow*)[[[UIApplication sharedApplication] windows] firstObject]
+(lldb) expr -l objc++ -- UIViewController *$reader=$win.rootViewController.presentedViewController
+(lldb) expr -l objc++ -- NSMutableArray *$queue=[NSMutableArray arrayWithArray:$reader.view.subviews]; UIButton *$comments=nil; while($queue.count){UIView *v=[$queue firstObject];[$queue removeObjectAtIndex:0];if([v isKindOfClass:[UIButton class]] && [[(UIButton*)v currentTitle] hasPrefix:@"Коментарии"]){$comments=(UIButton*)v;break;}[$queue addObjectsFromArray:v.subviews];}
+(lldb) expr -O -l objc++ -- (id)$comments
+nil
+(lldb) expr -l objc++ -- (void)[$comments sendActionsForControlEvents:64]
+(lldb) detach
+Process 90862 detached
+(lldb) quit
+warning: (arm64) /Users/daniilvinogradov/Documents/Dev/iOS/ReManga-NXKit/build/reference/Build/Intermediates.noindex/ReManga.build/Debug-iphonesimulator/ReManga.build/Objects-normal/arm64/NSMutableAttributedString+Extensions.o '/Users/daniilvinogradov/Documents/Dev/iOS/ReManga/-NXKit/build/reference/SDKExplicitPrecompiledModules/ObjectiveC-BYM1B3DS73NYQLQXOHI88MUMH.pcm' does not exist
+warning: (arm64) /Users/daniilvinogradov/Documents/Dev/iOS/ReManga-NXKit/build/reference/Build/Intermediates.noindex/ReManga.build/Debug-iphonesimulator/ReManga.build/Objects-normal/arm64/NSMutableAttributedString+Extensions.o Unable to locate module needed for external types.
+Debugging will be degraded due to missing types. Rebuilding the project will regenerate the needed module files.
+warning: (arm64) /Users/daniilvinogradov/Documents/Dev/iOS/ReManga-NXKit/build/reference/Build/Intermediates.noindex/Kingfisher.build/Debug-iphonesimulator/Kingfisher-t.build/Objects-normal/arm64/ImageDrawing.o '/Users/daniilvinogradov/Documents/Dev/iOS/ReManga/-NXKit/build/reference/SDKExplicitPrecompiledModules/SwiftShims-1XVEKITYBL1TZ01ABR3YXCD94.pcm' does not exist
+warning: (arm64) /Users/daniilvinogradov/Documents/Dev/iOS/ReManga-NXKit/build/reference/Build/Intermediates.noindex/Kingfisher.build/Debug-iphonesimulator/Kingfisher-t.build/Objects-normal/arm64/ImageDrawing.o Unable to locate module needed for external types.
+Debugging will be degraded due to missing types. Rebuilding the project will regenerate the needed module files.
+warning: (arm64) /Users/daniilvinogradov/Documents/Dev/iOS/ReManga-NXKit/build/reference/Build/Intermediates.noindex/Kingfisher.build/Debug-iphonesimulator/Kingfisher-t.build/Objects-normal/arm64/ImageDrawing.o '/Users/daniilvinogradov/Documents/Dev/iOS/ReManga/-NXKit/build/reference/SDKExplicitPrecompiledModules/_Builtin_stddef-66E7IEIKU86OYI1OWXWUUP2YB.pcm' does not exist
+warning: (arm64) /Users/daniilvinogradov/Documents/Dev/iOS/ReManga-NXKit/build/reference/Build/Intermediates.noindex/Kingfisher.build/Debug-iphonesimulator/Kingfisher-t.build/Objects-normal/arm64/ImageDrawing.o '/Users/daniilvinogradov/Documents/Dev/iOS/ReManga/-NXKit/build/reference/SDKExplicitPrecompiledModules/_DarwinFoundation2-BBD290VZE46AHSHK870229SYQ.pcm' does not exist

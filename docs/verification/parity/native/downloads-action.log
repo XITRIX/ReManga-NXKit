@@ -1,0 +1,24 @@
+(lldb) process attach --pid 90862
+Process 90862 stopped
+* thread #1, queue = 'com.apple.main-thread', stop reason = signal SIGSTOP
+       frame #0: 0x0000000100754b5c libsystem_kernel.dylib`mach_msg2_trap + 8
+libsystem_kernel.dylib`mach_msg2_trap:
+->  0x100754b5c <+8>: ret    
+
+libsystem_kernel.dylib`macx_swapon:
+    0x100754b60 <+0>: mov    x16, #-0x30               ; =-48 
+    0x100754b64 <+4>: svc    #0x80
+    0x100754b68 <+8>: ret    
+Target 0: (ReManga) stopped.
+Executable binary set to "/Users/daniilvinogradov/Library/Developer/CoreSimulator/Devices/B68043FC-77A2-4B45-851C-8F706438D763/data/Containers/Bundle/Application/7DA8CD2F-E412-412E-9519-209FD2D61600/ReManga.app/ReManga".
+Architecture set to: arm64-apple-ios-simulator.
+(lldb) command source -s 0 '/tmp/remanga-native-downloads-action.lldb'
+Executing commands in '/tmp/remanga-native-downloads-action.lldb'.
+(lldb) expr -l objc++ -- UIWindow *$win=(UIWindow*)[[[UIApplication sharedApplication] windows] firstObject]
+(lldb) expr -l objc++ -- UITabBarController *$tabs=(UITabBarController*)$win.rootViewController
+(lldb) expr -l objc++ -- (void)[$tabs dismissViewControllerAnimated:NO completion:nil]
+(lldb) expr -l objc++ -- (void)[$tabs setSelectedIndex:2]
+(lldb) expr -l objc++ -- (void)[(UINavigationController*)$tabs.selectedViewController popToRootViewControllerAnimated:NO]
+(lldb) detach
+Process 90862 detached
+(lldb) quit

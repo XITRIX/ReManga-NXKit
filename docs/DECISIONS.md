@@ -1,0 +1,71 @@
+# Missing-path decisions
+
+16 November 2026. The previous decision to replace UIKit APIs with app-local widgets was rejected. Those widgets are removed. Missing UIKit behavior now lives in the SDK patch; application-specific dimensions, assets and routing stay in the app.
+
+All new framework paths below are **minimum working scenario implementations**, not complete UIKit implementations. The canonical SDK tracker records them as Partial.
+
+| Path | Implemented decision | Explicit limits |
+| --- | --- | --- |
+| UICollectionView/flow/diffable | SDK reuse pools, viewport materialization, data source/delegate, vertical/horizontal flow, selection, identifier snapshots, hierarchical sections. | Reload-based diffs, no arbitrary batch animations/reordering/full accessibility. |
+| Compositional lists/list cells | SDK list-only sections, supplementary headers, estimated self-sizing, accessories/editing and source trailing swipe APIs. | No arbitrary compositional groups; swipe animation, coordination/RTL/accessibility incomplete. |
+| Search/editable text | SDK UITextField, UISearchBar/Controller and existing tiled UITextView extended for SDL input/IME, responder ownership/events/delegates. | Append/end editing only; no selection, clipboard, grapheme deletion, secure text, full UITextInput or keyboard-frame avoidance. |
+| Fonts/labels | UIFont system descriptors, native Apple faces, balanced captions, correct unlimited wrapping and attributed paragraph gaps. | Full font descriptors/Dynamic Type/NSParagraphStyle are absent. |
+| Margins/guides/traits | Live built-in guides, native-probed safe-area/inherited margins, child trait overrides, interface level and forced style. | Readable width uses a documented portable measured-text policy; not Apple's complete typography system. Elevated color families are incomplete. |
+| Navigation/toolbar | Source search accessory, fixed trailing groups, menus, close item and actual portable UIToolbar. | Material/geometry/animation fidelity, shared toolbar grouping and appearance objects incomplete. |
+| Activity/segmented/color picker | Actual SDK components; source call sites retained. | Color picker is an RGBA-slider prototype, without Apple's grid/spectrum/eyedropper. Segmented rendering is an initial portable appearance. |
+| Visual effects | Source material calls use the existing portable BackdropEffectView; configured capsule radii now reach the actual material shaders. | A full UIVisualEffectView/contentView facade is still missing. Uneven material optical contours remain approximate. |
+| Shape/gradient/pinch | SDK gradient and shape layers/path snapshots, trim/animations, two-touch pinch and multiple gesture targets. | Conic/path morph/dash features and exact native pinch thresholds/pair replacement absent. |
+| Alerts/payment | SDK alert-style UIAlertController/actions; source paid overlay and confirmation. | Action sheets absent. Authenticated payment is not ported; unauthenticated payment reports authorization required. No test executes a purchase. |
+| App dependencies | Source-shaped MVVM helpers, UIImageColors/FluidGradient ports, measured TagListView packing and HTML helper. | HTML parser supports text/bold/breaks/paragraphs, not arbitrary CSS/tables/links/attachments. The source capitalizedSentence helper covers Latin/Cyrillic backend tag names; general locale-sensitive casing, marquee scrolling and complete third-party behavior remain absent. |
+| UIKit launch definition | Existing minimal link adapter in app/NXKitCompatibility.cpp. | Move default hook into SDK after accounting for legacy consumers. |
+| Symbols | Native provider first; explicit consumer fallback assets for other platforms. | Authored fallback glyphs are visibly different; no claim that SF Symbols are available on Switch. |
+| Network/cache | Portable application services, strict HTTPS, bounded retries, image coalescing/cache and downloaded chapter manifests. | Production cancellation, memory-pressure behavior, pause/resume/background downloads incomplete. |
+| Auth/providers | Explicit unported paths, never simulated success or silently substituted data. | Web auth/secure tokens, account details, server bookmarks/likes/payment, NewManga and MangaDex require further source ports. |
+
+Original send/reply buttons that have no bound action in the Swift source remain unbound; this port does not invent posting behavior. Native XIB files are reference authorities, not instructions to import Apple's nib format or hardcode an iPhone size.
+
+The current cell audit follows the same rule. Profile uses the source `textWithVisibility` nil-or-empty rule, system-green currency, aspect-fit avatar binding through optional application Services, and selection only when an action exists. Shared History/Downloads cells derive their viewport and margins from UIKit, retain the source centered cover/badge alignment and template-logo tint, and do not reserve a guessed disclosure width. DownloadDetails deletion is restricted by the source selection predicate. Its digit-run chapter comparator replaces floating-point sorting to preserve labels such as `1.9` and `1.10`; full locale-sensitive nonnumeric collation remains incomplete. The final current build and unauthenticated comparison captures cover these changes; authenticated behavior remains unverified.
+
+The settled native Profile measurement is content height 492.6667 with 48-point unauthenticated rows. The initial 496-point content/49.6667-point rows were transient; they are not a reason to insert a compensating app constant.
+
+## Simulator parity pass, 2026-11-16
+
+This pass follows the original Swift/XIB responsibilities and UIKit calls. The
+Description expand control and Reader title now use the original legacy UIButton
+path instead of a plain configuration. NXKit gained working setTitle/titleForState,
+normal-state fallback, nil configuration preservation and titleLabel font lifetime.
+The Chapters menu follows the source's hidden spacer groups: Download leads in
+normal mode; Cancel leads while Select All and Download trail during editing.
+Chapter fitting includes the source's visible icon/progress content. No fixed
+56-point row, selector subtraction or header offset was added to imitate a
+potentially transient native fitting result.
+
+UIKit omissions are implemented in the SDK. Sidebar section margins/spacing,
+inline navigation scroll association, collapsed search clipping, list accessories,
+rejected-touch cleanup, toolbar spacing/overflow and large filled-button corners
+were corrected from native evidence. Toolbar overflow is a minimum implementation
+for trailing groups separated by flexible space; arbitrary custom-view menu
+representations, priorities and full joined-background behavior remain Partial.
+
+Sheets have portable detents, custom resolvers, live safe areas, grabber, floating
+material, outside dismissal and a header drag path. Native custom-detent geometry
+is measured. The sheet transition deliberately uses a **fade prototype**: live
+detent changes previously replaced the slide transform and cancelled presentation.
+Fade keeps transition ownership independent from layout. Native slide motion,
+scroll-to-sheet drag handoff, keyboard avoidance, tablet adaptation and exact
+material/corner optics remain incomplete. The original contentSize Combine
+subscription is translated by a lifetime-bound main-thread CADisplayLink observer;
+the app still calls sheet detents/animateChanges/invalidateDetents and derives
+height from current content, margins and button bounds.
+
+ReManga comments use the source adapter's two-stage HTML import sequence. Escaped
+markup is decoded before the attributed-text import, avoiding literal HTML tags
+in the Reader comments. The portable importer still supports a limited formatting
+subset; full Foundation HTML/CSS import is not implemented.
+
+The original RGBA color-picker prototype remains intentionally incomplete. Native
+ReaderComments and ColorPicker reference captures could not be obtained reliably
+with the current headless Simulator inspection path; their parity is unverified.
+All continued testing after the user's steering is Simulator-only. The later request separately authorizes refreshing the iPhone installation, without physical testing.
+
+Maximum-height sheets use a private opaque semantic background and identity transform, selected from the live maximum detent. Smaller sheets retain floating glass. Sidebar multiselect reserves the standard 44-point leading slot, uses regular-weight unchecked symbols in tertiary ink and selected inherited accent, and starts separators at the actual content margin. These corrections are shared UIKit behavior and are covered by focused regression executables; there are no ReManga-specific dimensions in the SDK.

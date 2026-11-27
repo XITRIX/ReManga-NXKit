@@ -1,0 +1,667 @@
+{
+  "schema_version": 1,
+  "capture_context": {
+    "reference": "Original native working tree based on 720f8e9; source left untouched.",
+    "sdk": "NXKit base 1e613eb3 plus the source-port patch.",
+    "device": "iPhone 17 Pro Simulator / iOS 27",
+    "appearance": "dark",
+    "native_scale": 3,
+    "port_scale": 3
+  },
+  "source_audit_changes": [
+    {
+      "finding": "Profile currency uses the source systemGreen color and nil-or-empty visibility; account subtitles use the same visibility rule.",
+      "evidence": "ProfileUserAccountCell.xib and UILabel+Extensions.swift",
+      "validation": "Source audit; matched runtime validation required."
+    },
+    {
+      "finding": "Profile avatar binding now loads through injected Services, preserves scaleAspectFit, and rejects stale reuse callbacks.",
+      "evidence": "ProfileUserAccountCell.swift imageUrl binding and XIB content mode",
+      "validation": "Source audit; authenticated profile coverage remains unverified."
+    },
+    {
+      "finding": "Profile user-account selection requires a bound action, matching the source MvvmSelectable predicate.",
+      "evidence": "MvvmSelectable.swift canBeSelected and ProfileUserAccountViewModel",
+      "validation": "Source audit; current-build interaction verification pending."
+    },
+    {
+      "finding": "History/download list sizing uses live content margins and the viewport after UIKit accessory layout; tall-row covers and badges remain centered and backend logos use the source label tint.",
+      "evidence": "ListViewMangaCell.xib stack alignment, spacing and source image dimensions",
+      "validation": "Source audit; compare populated rows and long titles."
+    },
+    {
+      "finding": "DownloadDetails does not offer deletion for in-progress rows, and numeric chapter labels use natural ordering instead of floating-point sorting.",
+      "evidence": "DownloadDetailsViewController.swift canSelectItem guard and DownloadDetailsViewModel.swift localizedStandard comparators",
+      "validation": "Source audit; in-progress interaction and general locale collation remain separate checks."
+    }
+  ],
+  "screens": {
+    "catalog": {
+      "title": "Catalog",
+      "scenario": "Expanded title, resting top offset, same order and first title.",
+      "review_status": "reviewed-with-differences",
+      "native_state": "Fresh cold launch, same loaded title order, inactive empty search visible54 points, offset-222/adjusted top222/bottom83; native/catalog-cold.png.",
+      "port_state": "Fresh cold launch, same loaded title order, inactive empty search visible54 points, offset-222/adjusted top222/bottom83.",
+      "source_files": [
+        {
+          "original": "ReManga/Screens/Catalog/CatalogViewController.swift",
+          "port": "ReManga/Screens/Catalog/CatalogViewController.cpp"
+        },
+        {
+          "original": "ReManga/Screens/Catalog/Cells/MangaCell/MangaCell.swift",
+          "port": "ReManga/Screens/Catalog/Cells/MangaCell/MangaCell.cpp"
+        }
+      ],
+      "differences": [
+        "Lifecycle mismatch is resolved for this pair: use catalog-cold.png, not returned-navigation native/catalog.png. Expanded title/search and first artwork placement align.",
+        "Trailing navigation pill now matches native x282,width104,right386. First grid item frames agree at x16/145/274,y8,width112,height199.92. Native row origins218/428/637.667 versus port217.920/427.840/637.760 leave subpixel display rounding differences.",
+        "Visible covers, order and title wrapping match this resting capture. Search glyph rasterization/stroke and shared material/tab optics still differ slightly; no pixel-equivalence claim.",
+        "Tab platter placement (21,791,360,62) and label baselines align; symbol metrics and glass/highlight optics remain different. For example, unselected Downloads uses native26.333×30.333 at platter-relativey7.333 versus the port control image23.240×28 aty10.",
+        "Search activation/keyboard/clear/cancel, sort/filter actions, pagination, touch selection and returned-navigation lifecycle are not verified by this still."
+      ],
+      "state_mismatch": false,
+      "review_scope": "Read-only side-by-side PNG and hierarchy review of the identified captures; no interaction test, purchase/auth flow, or automatic pixel score. Host clocks, back-to-app labels and status indicators are excluded from app layout conclusions.",
+      "reviewed_captures": {
+        "native": {
+          "file": "native/catalog-cold.png",
+          "sha256": "26a6fd80d314abf89f2ecbbde3c07fd0903eaa575ce75fc29fa8705a23fa1c8b",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        },
+        "port": {
+          "file": "port/catalog.png",
+          "sha256": "a308354891a664300b6d9c985fe722286278c8d4563a730fa01b7bab0b5ddd8a",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        }
+      },
+      "native_capture_stem": "catalog-cold",
+      "reviewed_at": "2026-11-17T00:25:03+01:00"
+    },
+    "catalog-scrolled": {
+      "title": "Catalog after scrolling",
+      "scenario": "Same content offset and settled collapsed navigation state.",
+      "review_status": "reviewed-with-differences",
+      "native_state": "Dark, same loaded title order, inactive search/no keyboard, offset100, adjusted top116/bottom83; collapsed title/search.",
+      "port_state": "Dark, same loaded title order, inactive search/no keyboard, offset100, adjusted top116/bottom83; collapsed title/search.",
+      "source_files": [
+        {
+          "original": "ReManga/Screens/Catalog/CatalogViewController.swift",
+          "port": "ReManga/Screens/Catalog/CatalogViewController.cpp"
+        }
+      ],
+      "differences": [
+        "Collapsed search clipping is visibly fixed: no ghost magnifier/«Поиск» is drawn over artwork. UISearchBar has zero allocated height in both trees.",
+        "Trailing pill now matches x282,width104. Grid/content positions closely align at the same offset; native row origins218/428 versus port217.920/427.840 retain subpixel origin rounding differences.",
+        "Top scroll-pocket blur/fade remains different: background captions are brighter/more legible through the port bar. Bottom glass optical distortion/highlight and tab glyph metrics also differ.",
+        "Host dynamic-island/status appearance differs in the PNGs; it is not evidence of a source content-layout gap. Touch scrolling/collapse animation/selection remain unverified."
+      ],
+      "state_mismatch": false,
+      "review_scope": "Read-only side-by-side PNG and hierarchy review of the identified captures; no interaction test, purchase/auth flow, or automatic pixel score. Host clocks, back-to-app labels and status indicators are excluded from app layout conclusions.",
+      "reviewed_captures": {
+        "native": {
+          "file": "native/catalog-scrolled.png",
+          "sha256": "9080b8943c31bdd656e565693372dcba902f61e24540dcf12e0b229d0449df9a",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        },
+        "port": {
+          "file": "port/catalog-scrolled.png",
+          "sha256": "2c87f0ecc858d0cbb3869b3b2036f98f48ab9bfae32ac9809f5a7061c9b7f2a8",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        }
+      },
+      "reviewed_at": "2026-11-17T00:25:04+01:00"
+    },
+    "history": {
+      "title": "History",
+      "scenario": "Same populated/empty state, titles, chapters and recent-item order.",
+      "review_status": "reviewed-with-differences",
+      "native_state": "Dark, empty local history; expanded bar106, offset-168, adjusted top168/bottom83, content height0.",
+      "port_state": "Dark, empty local history; expanded bar106, offset-168, adjusted top168/bottom83, content height0.",
+      "source_files": [
+        {
+          "original": "ReManga/Screens/History/HistoryViewController.swift",
+          "port": "ReManga/Screens/History/HistoryViewController.cpp"
+        },
+        {
+          "original": "ReManga/Screens/Downloads/Cells/DownloadsMangaCell/ListViewMangaCell.swift",
+          "port": "ReManga/Screens/Downloads/Cells/DownloadsMangaCell/ListViewMangaCell.cpp"
+        }
+      ],
+      "differences": [
+        "Empty-state title and content placement align; both stores are empty, so this pair has no saved-data mismatch.",
+        "Tab platter placement (21,791,360,62) and label baselines align; symbol metrics and glass/highlight optics remain different. For example, unselected Downloads uses native26.333×30.333 at platter-relativey7.333 versus the port control image23.240×28 aty10.",
+        "Host clocks and visible status indicators differ between the captures; no app layout conclusion is drawn from them.",
+        "Populated rows, long-title self-sizing, continue spinner, resume and clear interactions remain unverified."
+      ],
+      "state_mismatch": false,
+      "review_scope": "Read-only side-by-side PNG and hierarchy review of the identified captures; no interaction test, purchase/auth flow, or automatic pixel score. Host clocks, back-to-app labels and status indicators are excluded from app layout conclusions.",
+      "reviewed_captures": {
+        "native": {
+          "file": "native/history.png",
+          "sha256": "80c81e77c8941a0e33299a179e5d1dde18698be4114c283dffed7865a904f990",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        },
+        "port": {
+          "file": "port/history.png",
+          "sha256": "dfc27feb23f883cc1df38e9b4b35889a8085bbf93a93275890dc44616133ad13",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        }
+      },
+      "reviewed_at": "2026-11-17T00:25:04+01:00"
+    },
+    "downloads": {
+      "title": "Downloads",
+      "scenario": "Same completed/in-progress chapter population.",
+      "review_status": "reviewed-with-differences",
+      "native_state": "Dark, empty local downloads; expanded bar106, offset-168, adjusted top168/bottom83, content height0.",
+      "port_state": "Dark, empty local downloads; expanded bar106, offset-168, adjusted top168/bottom83, content height0.",
+      "source_files": [
+        {
+          "original": "ReManga/Screens/Downloads/DownloadsViewController.swift",
+          "port": "ReManga/Screens/Downloads/DownloadsViewController.cpp"
+        },
+        {
+          "original": "ReManga/Screens/Downloads/Cells/DownloadsMangaCell/ListViewMangaCell.swift",
+          "port": "ReManga/Screens/Downloads/Cells/DownloadsMangaCell/ListViewMangaCell.cpp"
+        }
+      ],
+      "differences": [
+        "Empty-state title and content placement align; both stores are empty, so this pair has no saved-data mismatch.",
+        "Tab platter placement (21,791,360,62) and label baselines align; symbol metrics and glass/highlight optics remain different. For example, unselected Downloads uses native26.333×30.333 at platter-relativey7.333 versus the port control image23.240×28 aty10.",
+        "Host clocks and visible status indicators differ between the captures; no app layout conclusion is drawn from them.",
+        "Populated/completed/in-progress rows, queue updates, download selection/deletion and offline navigation remain unverified."
+      ],
+      "state_mismatch": false,
+      "review_scope": "Read-only side-by-side PNG and hierarchy review of the identified captures; no interaction test, purchase/auth flow, or automatic pixel score. Host clocks, back-to-app labels and status indicators are excluded from app layout conclusions.",
+      "reviewed_captures": {
+        "native": {
+          "file": "native/downloads.png",
+          "sha256": "53a4447b66b9171f6a46a928735220c798ed3af198fa9af614e19bc40276f0e6",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        },
+        "port": {
+          "file": "port/downloads.png",
+          "sha256": "e92eec1f739f2db701b696687df555cf82d5072e3168acb3a25820cbd1566e0a",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        }
+      },
+      "reviewed_at": "2026-11-17T00:25:05+01:00"
+    },
+    "profile": {
+      "title": "Profile",
+      "scenario": "Unauthenticated groups, same backend/tint, settled appearance refresh.",
+      "review_status": "reviewed-with-differences",
+      "native_state": "Dark, same unauthenticated groups/backend/tint; settled native offset-168, adjusted top168/bottom83, content492.6667, unauthenticated rows48.",
+      "port_state": "Dark, same unauthenticated groups/backend/tint; offset-168, adjusted top168/bottom83, content493, unauthenticated rows48.",
+      "source_files": [
+        {
+          "original": "ReManga/Screens/Profile/ProfileViewController.swift",
+          "port": "ReManga/Screens/Profile/ProfileViewController.cpp"
+        },
+        {
+          "original": "ReManga/Screens/Profile/Cells/ProfileAccountCell/ProfileAccountCell.swift",
+          "port": "ReManga/Screens/Profile/Cells/ProfileAccountCell/ProfileAccountCell.cpp"
+        },
+        {
+          "original": "ReManga/Screens/Profile/Cells/ProfileUserAccountCell/ProfileUserAccountCell.swift",
+          "port": "ReManga/Screens/Profile/Cells/ProfileUserAccountCell/ProfileUserAccountCell.cpp"
+        }
+      ],
+      "differences": [
+        "Source rows, logos, titles, account descriptions and group placement closely align. Color-strip y419 port versus418.667 native is0.333-point rounding; the earlier496-point cold native estimate is not a remaining3-point source gap.",
+        "Popup glyph correction is visible: the oversized14×17.277 image is gone. Final port glyph frame12.667×15.333 versus native13×15.667 leaves about one3×pixel of metric difference; accessory container remains14×14.",
+        "Tab platter placement (21,791,360,62) and label baselines align; symbol metrics and glass/highlight optics remain different. For example, unselected Downloads uses native26.333×30.333 at platter-relativey7.333 versus the port control image23.240×28 aty10.",
+        "Authenticated account/avatar binding, login, backend-menu selection and color-picker interactions remain unverified. This is the unauthenticated resting state only."
+      ],
+      "state_mismatch": false,
+      "review_scope": "Read-only side-by-side PNG and hierarchy review of the identified captures; no interaction test, purchase/auth flow, or automatic pixel score. Host clocks, back-to-app labels and status indicators are excluded from app layout conclusions.",
+      "reviewed_captures": {
+        "native": {
+          "file": "native/profile.png",
+          "sha256": "b88d75499190e635f233eb6079181b4d205ad0dcab87a6d17e7186df9c8908aa",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        },
+        "port": {
+          "file": "port/profile.png",
+          "sha256": "517b6cf6d12e1ee42c91e83aee0f090f35beed032416c562593c9343ad9f6bf5",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        }
+      },
+      "reviewed_at": "2026-11-17T00:25:01+01:00"
+    },
+    "filters": {
+      "title": "Catalog filters",
+      "scenario": "Same initial filter selection, all compared groups collapsed.",
+      "review_status": "reviewed-with-differences",
+      "native_state": "All groups collapsed, no selections, disabled Clear.",
+      "port_state": "All groups collapsed, no selections, disabled Clear.",
+      "source_files": [
+        {
+          "original": "ReManga/Screens/CatalogFilters/CatalogFiltersViewController.swift",
+          "port": "ReManga/Screens/CatalogFilters/CatalogFiltersViewController.cpp"
+        },
+        {
+          "original": "ReManga/Screens/CatalogFilters/Cells/CatalogFilterHeaderCell/CatalogFilterHeaderCell.swift",
+          "port": "ReManga/Screens/CatalogFilters/Cells/CatalogFilterHeaderCell/CatalogFilterHeaderCell.cpp"
+        }
+      ],
+      "differences": [
+        "Five collapsed groups, no selected filters, disabled Clear; 404-point custom detent and logical root (0,436,402,438) match native. Floating bounds derive from live container geometry.",
+        "Row/header/button placement now aligns; exact glass blur, edge highlights and close/disclosure symbol rasterization still differ.",
+        "Fade presentation is a documented SDK prototype. Expand/selection/clear and drag/keyboard coordination require additional end-to-end interaction coverage."
+      ],
+      "native_capture_aliases": [
+        "filters-collapsed"
+      ],
+      "state_mismatch": false,
+      "review_scope": "Side-by-side PNG and hierarchy review at 402×874 points, dark, 3×. Host clocks and back-to-app labels excluded. No pixel score or complete interaction claim.",
+      "reviewed_captures": {
+        "native": {
+          "file": "native/filters-collapsed.png",
+          "sha256": "6c64cdad002c86447bbd2cec54f4cf50e431f50320f6e55fbcc70e3b922911c2",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        },
+        "port": {
+          "file": "port/filters.png",
+          "sha256": "9d6882133fa8a777254c311910ff522d48517cbe0919ea8e9796e6c4b4cfc0bb",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        }
+      }
+    },
+    "filters-expanded": {
+      "title": "Expanded filters",
+      "scenario": "Same expanded group and selection; compare outline and row interaction.",
+      "review_status": "reviewed-with-differences",
+      "native_state": "Tags expanded, no selections, maximum detent, resting top offset.",
+      "port_state": "Tags expanded, no selections, maximum detent, resting top offset.",
+      "source_files": [
+        {
+          "original": "ReManga/Screens/CatalogFilters/CatalogFiltersViewController.swift",
+          "port": "ReManga/Screens/CatalogFilters/CatalogFiltersViewController.cpp"
+        },
+        {
+          "original": "ReManga/Screens/CatalogFilters/Cells/CatalogFilterItemCell/CatalogFilterItemCell.swift",
+          "port": "ReManga/Screens/CatalogFilters/Cells/CatalogFilterItemCell/CatalogFilterItemCell.cpp"
+        }
+      ],
+      "differences": [
+        "Tags expanded, no selected filters; selected maximum detent is full-width (0,62,402,812) with opaque semantic background, matching native.",
+        "Standard row height44, leading contentView x44, label x8 within content and separator x52/height1 now match measured native layout. Unselected circles use tertiary ink; native symbol bounds25.667 versus port26 leave a one-pixel metric difference at3×.",
+        "Close/disclosure symbol rasterization and sheet corners/material transition still differ. Automated SDK regressions cover geometry, detent transitions and tint; screenshot review does not verify persistence or every gesture."
+      ],
+      "state_mismatch": false,
+      "review_scope": "Side-by-side PNG and hierarchy review at 402×874 points, dark, 3×. Host clocks and back-to-app labels excluded. No pixel score or complete interaction claim.",
+      "reviewed_captures": {
+        "native": {
+          "file": "native/filters-expanded.png",
+          "sha256": "907e63963f7f59d5034a97101540bedd3807d868dbccc999300d1a13d9920ecc",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        },
+        "port": {
+          "file": "port/filters-expanded.png",
+          "sha256": "9285257c75bf0852680c03b593aa624aa0164f51e16734d36450edb8e767d64c",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        }
+      }
+    },
+    "details": {
+      "title": "Manga details",
+      "scenario": "Same title, description segment, loaded high-resolution cover and top offset.",
+      "review_status": "reviewed-with-differences",
+      "native_state": "Solo Leveling, Description selected, collapsed description/loaded cover, offset-116 and adjusted top116/bottom83.",
+      "port_state": "Same title/Description selection/collapse/cover and offset, after restoring the legacy system expand button.",
+      "source_files": [
+        {
+          "original": "ReManga/Screens/MangaDetails/Thin/MangaDetailsViewController_Thin.swift",
+          "port": "ReManga/Screens/MangaDetails/Thin/MangaDetailsViewController_Thin.cpp"
+        },
+        {
+          "original": "ReManga/Screens/MangaDetails/Cells/MangaDetailsDescriptionTextCell/MangaDetailsDescriptionTextCell.swift",
+          "port": "ReManga/Screens/MangaDetails/Cells/MangaDetailsDescriptionTextCell/MangaDetailsDescriptionTextCell.cpp"
+        }
+      ],
+      "differences": [
+        "Same Solo Leveling title and top offset-116/adjusted top116/bottom83. Source21-bold title and15-point aliases retain312-point width and label heights25.333/376; multilingual fallback/wrapping and RTL line placement remain different.",
+        "Header image height616.333 native versus610.250 port and gradient origin99 versus92.917 (same517.333 gradient height) leave the title/aliases/play block6.083 points higher in the port. Stat/inset starts494.333 native versus494.250 port. The image-height source formulas agree; a native settling/fitting probe is still needed before changing app geometry.",
+        "Stats cap height60 agrees. Selector starts554.333 native versus554.250 port; native cell47 versusport48 with32-point visible control frames. Source bottom16 is retained; UIKit intrinsic/alignment semantics remain unresolved.",
+        "Fluid-gradient phase/palette, material opacity and optical contours remain visibly different. Animation phases are unmatched, so these PNGs do not isolate a specific color or animation implementation cause.",
+        "Legacy expand-button sizing is confirmed: port «Раскрыть» now68.667×30 with15-point title, versus native69×30; previous configured20.333-point height is gone. Width differs by one3×pixel.",
+        "Description cell now151 points high versus native152.333 (label97 versus98.333). Tags begin753.250 port versus753.667 native, closing the earlier10.083-point displacement to0.417 points.",
+        "Expand/collapse tapping, bookmarks, play navigation, tags, translators and similar-title interactions remain unverified."
+      ],
+      "native_capture_aliases": [
+        "details-description"
+      ],
+      "state_mismatch": false,
+      "review_scope": "Read-only side-by-side PNG and hierarchy review of the identified captures; no interaction test, purchase/auth flow, or automatic pixel score. Host clocks, back-to-app labels and status indicators are excluded from app layout conclusions.",
+      "reviewed_captures": {
+        "native": {
+          "file": "native/details-description.png",
+          "sha256": "ae1cd82f2ebef4814992b7e4001561abc15c825612ac3e8d13500247bf550bb6",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        },
+        "port": {
+          "file": "port/details.png",
+          "sha256": "dd3985eb1bf757889a57ef78e095bf82666a7af3b07564eabb3303eb63659511",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        }
+      },
+      "reviewed_at": "2026-11-17T00:25:06+01:00",
+      "native_capture_stem": "details-description"
+    },
+    "chapters": {
+      "title": "Chapters",
+      "scenario": "Same title/branch, chapter order, scroll offset and editing state.",
+      "review_status": "reviewed-with-differences",
+      "native_state": "Solo Leveling, Chapters selected, not editing, first chapter36/tome12/AST/24-10-2019; offset-116.",
+      "port_state": "Same title/selection/first chapter metadata and offset; normal non-editing source menu restored.",
+      "source_files": [
+        {
+          "original": "ReManga/Screens/MangaDetails/Thin/MangaDetailsViewController_Thin.swift",
+          "port": "ReManga/Screens/MangaDetails/Thin/MangaDetailsViewController_Thin.cpp"
+        },
+        {
+          "original": "ReManga/Screens/MangaDetails/Cells/MangaDetailsChapterCell/MangaDetailsChapterCell.swift",
+          "port": "ReManga/Screens/MangaDetails/Cells/MangaDetailsChapterCell/MangaDetailsChapterCell.cpp"
+        }
+      ],
+      "differences": [
+        "Same Solo Leveling title and top offset-116/adjusted top116/bottom83. Source21-bold title and15-point aliases retain312-point width and label heights25.333/376; multilingual fallback/wrapping and RTL line placement remain different.",
+        "Header image height616.333 native versus610.250 port and gradient origin99 versus92.917 (same517.333 gradient height) leave the title/aliases/play block6.083 points higher in the port. Stat/inset starts494.333 native versus494.250 port. The image-height source formulas agree; a native settling/fitting probe is still needed before changing app geometry.",
+        "Stats cap height60 agrees. Selector starts554.333 native versus554.250 port; native cell47 versusport48 with32-point visible control frames. Source bottom16 is retained; UIKit intrinsic/alignment semantics remain unresolved.",
+        "Fluid-gradient phase/palette, material opacity and optical contours remain visibly different. Animation phases are unmatched, so these PNGs do not isolate a specific color or animation implementation cause.",
+        "Source menu correction is confirmed: Download is leading atx16, matching native, instead of the earlier portx172.667. Sort controls remain trailing. Editing-mode interaction has not been tested by this capture.",
+        "Download size104.667×28 port versus99.667×28 native remains a5-point width difference from mini image metrics (port22.667 versus native17.667), not an app fixed-width workaround.",
+        "First chapter row remains porty646.250,height53.667 versus nativey645.333,height56. Source15/13 fonts,8-point vertical edges and4-point text gap agree. Native top label stretches20.333 despite hidden icons; fitting/lifecycle retention must be probed before forcing56.",
+        "Visible icon/progress intrinsic fitting now follows source constraints, but all-hidden rows here do not verify locked/liked/downloaded/progress states. Bulk editing/download, ordering, selection eligibility, chapter navigation and reuse remain unverified. Native offscreen estimates and port materialization make total content heights unsuitable for direct comparison."
+      ],
+      "native_capture_aliases": [
+        "details-chapters"
+      ],
+      "state_mismatch": false,
+      "review_scope": "Read-only side-by-side PNG and hierarchy review of the identified captures; no interaction test, purchase/auth flow, or automatic pixel score. Host clocks, back-to-app labels and status indicators are excluded from app layout conclusions.",
+      "reviewed_captures": {
+        "native": {
+          "file": "native/details-chapters.png",
+          "sha256": "35fc9c5f683cd03d91491e3263d0d36162173147f9602efed62f8458e6412781",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        },
+        "port": {
+          "file": "port/chapters.png",
+          "sha256": "3066bb51a4507a0a9161280cea5a322e67d67ffa670fe2742936a58e6128e5d9",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        }
+      },
+      "reviewed_at": "2026-11-17T00:25:07+01:00",
+      "native_capture_stem": "details-chapters"
+    },
+    "comments": {
+      "title": "Title comments",
+      "scenario": "Same title, loaded comment page, reply expansion and scroll position.",
+      "review_status": "reviewed-with-differences",
+      "native_state": "Solo Leveling, Comments selected, empty composer/no keyboard; first authorKaraPuziK,date30/07/2024 and same body, Replies(1).",
+      "port_state": "Same title/selection/composer/first author/date/body, Replies(2); deeper comment/reply population differs.",
+      "source_files": [
+        {
+          "original": "ReManga/Screens/MangaDetails/Thin/MangaDetailsViewController_Thin.swift",
+          "port": "ReManga/Screens/MangaDetails/Thin/MangaDetailsViewController_Thin.cpp"
+        },
+        {
+          "original": "ReManga/Screens/MangaDetails/Cells/MangaDetailsCommentCell/MangaDetailsCommentCell.swift",
+          "port": "ReManga/Screens/MangaDetails/Cells/MangaDetailsCommentCell/MangaDetailsCommentCell.cpp"
+        }
+      ],
+      "differences": [
+        "Same Solo Leveling title and top offset-116/adjusted top116/bottom83. Source21-bold title and15-point aliases retain312-point width and label heights25.333/376; multilingual fallback/wrapping and RTL line placement remain different.",
+        "Header image height616.333 native versus610.250 port and gradient origin99 versus92.917 (same517.333 gradient height) leave the title/aliases/play block6.083 points higher in the port. Stat/inset starts494.333 native versus494.250 port. The image-height source formulas agree; a native settling/fitting probe is still needed before changing app geometry.",
+        "Stats cap height60 agrees. Selector starts554.333 native versus554.250 port; native cell47 versusport48 with32-point visible control frames. Source bottom16 is retained; UIKit intrinsic/alignment semantics remain unresolved.",
+        "Fluid-gradient phase/palette, material opacity and optical contours remain visibly different. Animation phases are unmatched, so these PNGs do not isolate a specific color or animation implementation cause.",
+        "Composer UITextView geometry matches(8,5,294.667,34), with content294.667×34. First comment starts662.250 port versus661.333 native, following the selector0.917-point shift.",
+        "First comment height142 port versus142.667 native; native body label301×40.667 at bubble-internalx9 versus port302×40 atx8. Name/date/base text follow source fonts, while exact text/padding metrics remain unmatched.",
+        "Observed content mismatch: first Replies count1native/2port. Cause is not isolated; match identical response/reply population before judging deeper rows. Native offscreen estimated cells also prevent a direct total-content-height comparison.",
+        "Posting, reply/vote actions, reply expansion, keyboard and authenticated flows remain unverified; no originally unbound action is presented as implemented."
+      ],
+      "native_capture_aliases": [
+        "details-comments"
+      ],
+      "state_mismatch": true,
+      "review_scope": "Read-only side-by-side PNG and hierarchy review of the identified captures; no interaction test, purchase/auth flow, or automatic pixel score. Host clocks, back-to-app labels and status indicators are excluded from app layout conclusions.",
+      "reviewed_captures": {
+        "native": {
+          "file": "native/details-comments.png",
+          "sha256": "231b163cc3e4c6c43efaaaf68295071b3950c44b691348cc13b79d4988fd7c92",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        },
+        "port": {
+          "file": "port/comments.png",
+          "sha256": "d34463f84dd65f65504877b44ce4892ec6a09b7eb03fb7dc2048146aa49afd8c",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        }
+      },
+      "reviewed_at": "2026-11-17T00:25:08+01:00",
+      "native_capture_stem": "details-comments"
+    },
+    "reader": {
+      "title": "Paid-chapter reader",
+      "scenario": "Same chapter and payment-overlay state, visible header and toolbar.",
+      "review_status": "reviewed-with-differences",
+      "native_state": "Поднятие уровня в одиночку, chapter 0, paid overlay, dark, settled header/toolbar, unauthenticated.",
+      "port_state": "Поднятие уровня в одиночку, chapter 0, paid overlay, dark, settled header/toolbar, unauthenticated.",
+      "source_files": [
+        {
+          "original": "ReManga/Screens/MangaReader/MangaReaderViewController.swift",
+          "port": "ReManga/Screens/MangaReader/MangaReaderViewController.cpp"
+        },
+        {
+          "original": "ReManga/Screens/Overlays/MangaPayment/MangaPaymentViewController.swift",
+          "port": "ReManga/Screens/Overlays/MangaPayment/MangaPaymentViewController.cpp"
+        }
+      ],
+      "differences": [
+        "Payment stack placement, 12-point large-button corners and three separated toolbar capsules now align with the source presentation. The legacy title no longer has an invented popup chevron.",
+        "Header capsule remains about 5.333 points shorter than native (44 versus 49.333); close-symbol and glass/border rasterization also differ. No app height override was added.",
+        "Live like count changed from 32212 to 32213. Price/balance values are absent in both unauthenticated captures. Purchase, login, and voting are unverified."
+      ],
+      "native_capture_aliases": [
+        "reader-chapter0"
+      ],
+      "state_mismatch": false,
+      "review_scope": "Read-only side-by-side PNG and hierarchy review. Host clocks/back-to-app labels excluded; no automatic pixel score or end-to-end touch claim.",
+      "reviewed_captures": {
+        "native": {
+          "file": "native/reader-chapter0.png",
+          "sha256": "ed81725fade2866083f9a50b3994decc89ab6c894e79153d0a28cdd8d1ea7980",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        },
+        "port": {
+          "file": "port/reader.png",
+          "sha256": "364c5c8a9bb33ae593ec68eaa3a0dfae4bb4eabde6f66090ec9a4134621d4aed",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        }
+      }
+    },
+    "reader-page": {
+      "title": "Reader pages",
+      "scenario": "Same available chapter/page, decoded image, zoom and bar visibility.",
+      "review_status": "reviewed-with-differences",
+      "native_state": "Система всемогущего дизайнера, chapter 1, first decoded page, resting offset, visible bars.",
+      "port_state": "Система всемогущего дизайнера, chapter 1, first decoded page, resting offset, visible bars.",
+      "source_files": [
+        {
+          "original": "ReManga/Screens/MangaReader/MangaReaderViewController.swift",
+          "port": "ReManga/Screens/MangaReader/MangaReaderViewController.cpp"
+        },
+        {
+          "original": "ReManga/Screens/MangaReader/Cells/MangaReaderPageCell/MangaReaderPageCell.swift",
+          "port": "ReManga/Screens/MangaReader/Cells/MangaReaderPageCell/MangaReaderPageCell.cpp"
+        }
+      ],
+      "differences": [
+        "The same first-page artwork, width, top origin and settled toolbar group overflow are present. Comments/bookmark overflow as a whole trailing group into the ellipsis capsule.",
+        "Header capsule remains 44 versus native 49.333 points tall; symbol rasterization and glass/material optics differ. Live like count is 59769 native versus 59770 port.",
+        "Still review does not verify pinch/reset, bar toggling, chapter navigation or overflow action routing end to end. SDK action/overflow regression coverage and the source reader smoke are recorded separately."
+      ],
+      "native_capture_aliases": [
+        "reader-second-title-settled"
+      ],
+      "state_mismatch": false,
+      "review_scope": "Read-only side-by-side PNG and hierarchy review. Host clocks/back-to-app labels excluded; no automatic pixel score or end-to-end touch claim.",
+      "reviewed_captures": {
+        "native": {
+          "file": "native/reader-second-title-settled.png",
+          "sha256": "0886fdeb324dbbad858a84b9b5d133f77ac54a535b12995a8ac9885688c30f5d",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        },
+        "port": {
+          "file": "port/reader-page.png",
+          "sha256": "32f79fbccbbe0a2a2ecc6672b66a38ec73f2fdc71221bf5c0bfa5b8a4b238b31",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        }
+      }
+    },
+    "reader-comments": {
+      "title": "Reader comments",
+      "scenario": "Same chapter comments, composer text, keyboard and presentation state.",
+      "review_status": "unverified",
+      "native_state": "Uncaptured: valid available chapter reached, but comments-sheet action could not be inspected reliably through debugger.",
+      "port_state": "Record content, scroll position and lifecycle state.",
+      "source_files": [
+        {
+          "original": "ReManga/Screens/MangaReaderComments/MangaReaderCommentsViewController.swift",
+          "port": "ReManga/Screens/MangaReaderComments/MangaReaderCommentsViewController.cpp"
+        }
+      ],
+      "differences": [
+        "Record sheet geometry, footer safe area, keyboard avoidance and reply state."
+      ]
+    },
+    "color-picker": {
+      "title": "Color picker",
+      "scenario": "Same selected color, appearance, presentation and picker mode.",
+      "review_status": "unverified",
+      "native_state": "Uncaptured: original color wheel action could not be reached reliably through debugger.",
+      "port_state": "Record content, scroll position and lifecycle state.",
+      "source_files": [
+        {
+          "original": "ReManga/Screens/Profile/Cells/ProfileColorPickerCell/ProfileColorPickerCell.swift",
+          "port": "ReManga/Screens/Profile/Cells/ProfileColorPickerCell/ProfileColorPickerCell.cpp"
+        }
+      ],
+      "differences": [
+        "The portable RGBA-slider picker is a minimum scenario implementation; native grid/spectrum parity remains unimplemented."
+      ]
+    },
+    "search": {
+      "title": "Search",
+      "scenario": "Same query, focus and keyboard state; wait for throttled search completion.",
+      "review_status": "reviewed-with-differences",
+      "native_state": "Empty active search with native keyboard first-use tutorial overlay.",
+      "port_state": "Empty focused search with ordinary system keyboard.",
+      "source_files": [
+        {
+          "original": "ReManga/Screens/Catalog/CatalogViewController.swift",
+          "port": "ReManga/Screens/Catalog/CatalogViewController.cpp"
+        }
+      ],
+      "differences": [
+        "Active search has a substantial shared UIKit gap: native replaces the large-title/navigation area with the search field and circular close button; port retains the large title, trailing navigation group and text Cancel action.",
+        "Native keyboard first-use tutorial and port ordinary keyboard are unmatched system states; keyboard pixels are excluded from layout conclusions.",
+        "Search result throttling, clear/cancel and IME interactions need matched runtime verification. No pixel parity is claimed."
+      ],
+      "native_capture_aliases": [
+        "catalog-search"
+      ],
+      "state_mismatch": true,
+      "review_scope": "Read-only side-by-side PNG and hierarchy review. Host clocks/back-to-app labels excluded; no automatic pixel score or end-to-end touch claim.",
+      "reviewed_captures": {
+        "native": {
+          "file": "native/catalog-search.png",
+          "sha256": "286d3379e1c26d50d6ef43064d182fce62a94a17c4cae7602b96a244c28e8ac4",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        },
+        "port": {
+          "file": "port/search.png",
+          "sha256": "ca53b795371bb43ba4d1d04342f8182651bb084e31fb79fba42d66520d4d8a50",
+          "pixel_dimensions": [
+            1206,
+            2622
+          ]
+        }
+      }
+    }
+  }
+}

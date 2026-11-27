@@ -1,0 +1,66 @@
+ReManga source/API parity pass — 2026-11-17
+SDK base: 1e613eb3fad1b456919186d4404ca844b5e6d763; uncommitted canonical and consumer changes.
+Testing: Simulator; physical iPhone installation only after explicit user request.
+
+SDK focused suite output:
+UIKitCoreCollectionTests:
+Collection, image and text-input tests passed
+UIKitCollectionListSearchTests:
+Collection list, tree, search, segment and label tests passed
+UIKitCoreSheetPresentationTests:
+Core sheet presentation tests passed
+UIKitSheetPresentationTests:
+UIKit sheet presentation tests passed
+UIKitToolbarOverflowTests:
+Toolbar overflow tests passed
+UIKitNavigationTests:
+UIKit navigation tests passed
+NXKitButtonTests:
+UIButton tests passed (1493 cases)
+NXKitLayoutPassTests:
+Layout pass tests passed
+NXKitScrollViewIndicatorTests:
+UIScrollView indicator tests passed
+
+Portable application tests:
+-- Configuring done (0.6s)
+-- Generating done (0.3s)
+-- Build files have been written to: /Users/daniilvinogradov/Documents/Dev/iOS/ReManga-NXKit/build/tests
+[1/3] Building CXX object CMakeFiles/ReMangaModelTests.dir/tests/ModelTests.cpp.o
+[2/3] Building CXX object CMakeFiles/ReMangaModelTests.dir/app/model/Models.cpp.o
+[3/3] Linking CXX executable ReMangaModelTests
+Internal ctest changing into directory: /Users/daniilvinogradov/Documents/Dev/iOS/ReManga-NXKit/build/tests
+Test project /Users/daniilvinogradov/Documents/Dev/iOS/ReManga-NXKit/build/tests
+    Start 1: ReMangaModelTests
+1/1 Test #1: ReMangaModelTests ................   Passed    0.51 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   1.29 sec
+
+Simulator source-controller smoke:
+2026-11-17 00:29:47.550 ReManga[27252:25304693] REMANGA_SMOKE catalog=30 materialized=12
+2026-11-17 00:29:55.618 ReManga[27252:25304693] REMANGA_SMOKE source_chapters=225 sections=3
+2026-11-17 00:30:19.713 ReManga[27252:25304693] REMANGA_SMOKE PASS source_pages=48 decoded=1 download=1 offline=1 offline_ui=1
+
+Final Simulator build/install and Filters recaptures: PASS.
+Final Switch build: PASS (compile/link/package only; no hardware test).
+Final signed iPhone build: PASS
+App installed:
+• bundleID: ru.xitrix.remanga.nxkit
+• installationURL: file:///private/var/containers/Bundle/Application/0E19E08F-52AF-44ED-9673-9BB89C3A43DE/ReManga.app/
+• launchServicesIdentifier: unknown
+• databaseUUID: 4D4C1D0F-6D32-4739-8009-CB3BF3260F40
+• databaseSequenceNumber: 11212
+• options:
+
+Artifact SHA-256 (build paths ignored by Git):
+585397007e5ea896cf14380faefedb91c6d9a16070ac392ef9c9455d1c9319c7  build/simulator/ReManga.app/ReManga
+a0bd62874fd80aa30d540a51870baeaeb9a7f2f06f09ea33d62605fa55b5e68e  build/ios/RelWithDebInfo-iphoneos/ReManga.app/ReManga
+5aa999600acb33b302e8c9835910e4d8120b5cc09ac2ef1b9d53bdf3e3f5b3de  build/switch/ReManga.nro
+489bcf4d7be6f03881cfdc46a0be7f16cf8a91263c481cc29c96a4f457653399  patches/NXKit-source-port.patch
+
+Review coverage: 13/15 pairs; 13 explicit reviews, all with differences. Native ReaderComments and ColorPicker missing.
+Search active navigation remains a known gap; no pixel equivalence or percentage is claimed.
+Model/reader smoke ran before final appearance-only sidebar/sheet changes; affected paths were rebuilt, recaptured and regression-tested afterward.
+Patch: pinned-base forward application and reverse check PASS; consumer application idempotent; whitespace checks PASS.

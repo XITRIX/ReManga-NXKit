@@ -1,0 +1,3 @@
+[submodule "ThirdParty/NXKit"]
+	path = ThirdParty/NXKit
+	url = https://github.com/XITRIX/NXKit.git

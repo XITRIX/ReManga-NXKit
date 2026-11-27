@@ -1,0 +1,106 @@
+<UICollectionView: <address>; frame = (0 0; 402 874); clipsToBounds = YES; autoresize = RM+BM; gestureRecognizers = <NSArray: <address>>; backgroundColor = <UIDynamicSystemColor: <address>; name = systemGroupedBackgroundColor>; layer = <CALayer: <address>>; contentOffset: {0, -168}; contentSize: {402, 496}; adjustedContentInset: {168, 0, 83, 0} topEdge=<style=automatic backgroundCapture=color<<UIDynamicSystemColor: <address>; name = systemGroupedBackgroundColor>>> bottomEdge=<style=automatic backgroundCapture=color<<UIDynamicSystemColor: <address>; name = systemGroupedBackgroundColor>>>; layout: <MvvmFoundation.MvvmCollectionViewLayout: <address>>; dataSource: <MvvmFoundation.MvvmCollectionViewDataSource: <address>>>
+   | <_UITouchPassthroughView: <address>; frame = (0 -168; 402 874); layer = <CALayer: <address>>>
+   |    | <_TtCC5UIKit20ScrollEdgeEffectView12BackdropView: <address>; identifier = 'Background source for <address>'; frame = (0 0; 402 102); userInteractionEnabled = NO; layer = <CABackdropLayer: <address>>>
+   |    | <_TtCC5UIKit20ScrollEdgeEffectView12BackdropView: <address>; identifier = 'Background source for <address>'; frame = (0 741; 402 133); userInteractionEnabled = NO; layer = <CABackdropLayer: <address>>>
+   | <_UICollectionViewListLayoutSectionBackgroundColorDecorationView: <address>; frame = (-16 -1748; 434 1809.67); userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <CALayer: <address>>>
+   | <_UICollectionViewListLayoutSectionBackgroundColorDecorationView: <address>; frame = (-16 61.6667; 434 171.667); userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <CALayer: <address>>>
+   | <_UICollectionViewListLayoutSectionBackgroundColorDecorationView: <address>; frame = (-16 233; 434 148.667); userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <CALayer: <address>>>
+   | <_UICollectionViewListLayoutSectionBackgroundColorDecorationView: <address>; frame = (-16 381.667; 434 1862.33); userInteractionEnabled = NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <CALayer: <address>>>
+   | <_TtGC7ReManga22ProfileColorPickerCellCS_27ProfileColorPickerViewModel_: <address>; baseClass = UICollectionViewListCell; frame = (16 422; 370 54); clipsToBounds = YES; layer = <CALayer: <address>>>
+   |    | <_UISystemBackgroundView: <address>; frame = (0 0; 370 54); layer = <CALayer: <address>>; configuration = <UIBackgroundConfiguration: <address>; Base Style = List Cell; backgroundColor = <UIDynamicSystemColor: <address>; name = tableCellGroupedBackgroundColor>>>
+   |    |    | <UIView: <address>; frame = (0 0; 370 54); userInteractionEnabled = NO; backgroundColor = <UIDynamicSystemColor: <address>; name = tableCellGroupedBackgroundColor>; layer = <CALayer: <address>>>
+   |    | <_UICollectionViewListCellContentView: <address>; frame = (0 0; 370 54); gestureRecognizers = <NSArray: <address>>; layer = <CALayer: <address>>>
+   |    |    | <UIView: <address>; frame = (0 0; 370 54); autoresize = RM+BM; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <CALayer: <address>>>
+   |    |    |    | <UIScrollView: <address>; frame = (0 0; 370 54); clipsToBounds = YES; autoresize = RM+BM; gestureRecognizers = <NSArray: <address>>; layer = <CALayer: <address>>; contentOffset: {-16, 0}; contentSize: {470, 54}; adjustedContentInset: {0, 16, 0, 16}>
+   |    |    |    |    | <UIView: <address>; frame = (0 0; 470 54); autoresize = RM+BM; layer = <CALayer: <address>>>
+   |    |    |    |    |    | <UIStackView: <address>; frame = (0 0; 470 54); opaque = NO; autoresize = RM+BM; layer = <CALayer: <address>>> axis=horiz distribution=fill alignment=center
+   |    |    |    |    |    |    | <UIControl: <address>; frame = (0 8; 38 38); autoresize = RM+BM; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <CALayer: <address>>>
+   |    |    |    |    |    |    |    | <UIImageView: <address>; frame = (0 0; 38 38); clipsToBounds = YES; opaque = NO; autoresize = RM+BM; userInteractionEnabled = NO; image = <UIImage:<address> CGImage "ColorWheel"; (96 96)@1>; layer = <CALayer: <address>>>
+   |    |    |    |    |    |    | <UIControl: <address>; frame = (54 8; 38 38); backgroundColor = <UIDynamicCatalogSystemColor: <address>; name = systemBlueColor>; layer = <CALayer: <address>>>
+   |    |    |    |    |    |    | <UIControl: <address>; frame = (108 8; 38 38); backgroundColor = <UIDynamicCatalogSystemColor: <address>; name = systemPurpleColor>; layer = <CALayer: <address>>>
+   |    |    |    |    |    |    | <UIControl: <address>; frame = (162 8; 38 38); backgroundColor = <UIDynamicCatalogSystemColor: <address>; name = systemPinkColor>; layer = <CALayer: <address>>>
+   |    |    |    |    |    |    | <UIControl: <address>; frame = (216 8; 38 38); backgroundColor = <UIDynamicCatalogSystemColor: <address>; name = systemRedColor>; layer = <CALayer: <address>>>
+   |    |    |    |    |    |    | <UIControl: <address>; frame = (270 8; 38 38); backgroundColor = <UIDynamicCatalogSystemColor: <address>; name = systemOrangeColor>; layer = <CALayer: <address>>>
+   |    |    |    |    |    |    | <UIControl: <address>; frame = (324 8; 38 38); backgroundColor = <UIDynamicCatalogSystemColor: <address>; name = systemYellowColor>; layer = <CALayer: <address>>>
+   |    |    |    |    |    |    | <UIControl: <address>; frame = (378 8; 38 38); backgroundColor = <UIDynamicCatalogSystemColor: <address>; name = systemGreenColor>; layer = <CALayer: <address>>>
+   |    |    |    |    |    |    | <UIControl: <address>; frame = (432 8; 38 38); backgroundColor = <UIDynamicCatalogSystemColor: <address>; name = systemCyanColor>; layer = <CALayer: <address>>>
+   | <_TtGC7ReManga24ProfileActiveBackendCellCS_29ProfileActiveBackendViewModel_: <address>; baseClass = UICollectionViewListCell; frame = (16 0; 370 44); clipsToBounds = YES; layer = <CALayer: <address>>>
+   |    | <_UISystemBackgroundView: <address>; frame = (0 0; 370 44); layer = <CALayer: <address>>; configuration = <UIBackgroundConfiguration: <address>; Base Style = List Cell; backgroundColor = <UIDynamicSystemColor: <address>; name = tableCellGroupedBackgroundColor>>>
+   |    |    | <UIView: <address>; frame = (0 0; 370 44); userInteractionEnabled = NO; backgroundColor = <UIDynamicSystemColor: <address>; name = tableCellGroupedBackgroundColor>; layer = <CALayer: <address>>>
+   |    | <_UICollectionViewListCellContentView: <address>; frame = (0 0; 340 44); gestureRecognizers = <NSArray: <address>>; layer = <CALayer: <address>>>
+   |    |    | <UIView: <address>; frame = (0 0; 340 44); autoresize = RM+BM; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <CALayer: <address>>>
+   |    |    |    | <UIStackView: <address>; frame = (16 0; 316 44); opaque = NO; autoresize = RM+BM; layer = <CALayer: <address>>> axis=horiz distribution=fill alignment=fill
+   |    |    |    |    | <UILabel: <address>; frame = (0 0; 223.667 44); text = 'Главный ресурс'; opaque = NO; autoresize = RM+BM; userInteractionEnabled = NO; layer = <_UILabelLayer: <address>>>
+   |    |    |    |    | <UILabel: <address>; frame = (239.667 0; 76.3333 44); text = 'Re:Manga'; opaque = NO; autoresize = RM+BM; userInteractionEnabled = NO; layer = <_UILabelLayer: <address>>>
+   |    | <_UICollectionViewListAccessoryDisclosure: <address>; frame = (340 15; 14 14); opaque = NO; userInteractionEnabled = NO; gestureRecognizers = <NSArray: <address>>; layer = <CALayer: <address>>>
+   |    |    | <UIImageView: <address>; frame = (0.666667 -0.666667; 13 15.6667); opaque = NO; userInteractionEnabled = NO; image = <UIImage:<address> symbol "chevron.up.chevron.down"; (13 16)@3{2}>; layer = <CALayer: <address>>>
+   | <_TtGC7ReManga18ProfileAccountCellCS_23ProfileAccountViewModel_: <address>; baseClass = UICollectionViewListCell; frame = (16 250.667; 370 64); clipsToBounds = YES; layer = <CALayer: <address>>>
+   |    | <_UISystemBackgroundView: <address>; frame = (0 0; 370 64); layer = <CALayer: <address>>; configuration = <UIBackgroundConfiguration: <address>; Base Style = List Cell; backgroundColor = <UIDynamicSystemColor: <address>; name = tableCellGroupedBackgroundColor>>>
+   |    |    | <UIView: <address>; frame = (0 0; 370 64); userInteractionEnabled = NO; backgroundColor = <UIDynamicSystemColor: <address>; name = tableCellGroupedBackgroundColor>; layer = <CALayer: <address>>>
+   |    | <_UICollectionViewListCellContentView: <address>; frame = (0 0; 370 64); gestureRecognizers = <NSArray: <address>>; layer = <CALayer: <address>>>
+   |    |    | <UIView: <address>; frame = (0 0; 370 64); autoresize = RM+BM; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <CALayer: <address>>>
+   |    |    |    | <UIStackView: <address>; frame = (16 12; 338 40); opaque = NO; autoresize = RM+BM; layer = <CALayer: <address>>> axis=horiz distribution=fill alignment=center
+   |    |    |    |    | <UIImageView: <address>; frame = (0 1; 38 38); clipsToBounds = YES; opaque = NO; autoresize = RM+BM; userInteractionEnabled = NO; tintColor = <UIDynamicCatalogSystemColor: <address>; name = labelColor>; image = <UIImage:<address> CGImage "NewManga"; (29 15)@3>; layer = <CALayer: <address>>>
+   |    |    |    |    | <UIStackView: <address>; frame = (54 0; 284 40); opaque = NO; autoresize = RM+BM; layer = <CALayer: <address>>> axis=vert distribution=fill alignment=leading
+   |    |    |    |    |    | <UILabel: <address>; frame = (0 0; 89.3333 20.3333); text = 'NewManga'; opaque = NO; autoresize = RM+BM; userInteractionEnabled = NO; layer = <_UILabelLayer: <address>>>
+   |    |    |    |    |    | <UILabel: <address>; frame = (0 24.3333; 259 15.6667); text = 'Новый и преспективный ист...'; opaque = NO; autoresize = RM+BM; userInteractionEnabled = NO; layer = <_UILabelLayer: <address>>>
+   | <_TtGC7ReManga22ProfileUserAccountCellCS_27ProfileUserAccountViewModel_: <address>; baseClass = UICollectionViewListCell; frame = (16 314.667; 370 49.6667); clipsToBounds = YES; layer = <CALayer: <address>>>
+   |    | <_UISystemBackgroundView: <address>; frame = (0 0; 370 49.6667); layer = <CALayer: <address>>; configuration = <UIBackgroundConfiguration: <address>; Base Style = List Cell; backgroundColor = <UIDynamicSystemColor: <address>; name = tableCellGroupedBackgroundColor>>>
+   |    |    | <UIView: <address>; frame = (0 0; 370 49.6667); userInteractionEnabled = NO; backgroundColor = <UIDynamicSystemColor: <address>; name = tableCellGroupedBackgroundColor>; layer = <CALayer: <address>>>
+   |    | <_UICollectionViewListCellContentView: <address>; frame = (0 0; 340 49.6667); gestureRecognizers = <NSArray: <address>>; layer = <CALayer: <address>>>
+   |    |    | <UIView: <address>; frame = (0 0; 340 49.6667); autoresize = RM+BM; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <CALayer: <address>>>
+   |    |    |    | <UIStackView: <address>; frame = (16 8; 316 33.6667); opaque = NO; autoresize = RM+BM; layer = <CALayer: <address>>> axis=horiz distribution=fill alignment=center
+   |    |    |    |    | <UIImageView: <address>; frame = (-32 1; 32 32); clipsToBounds = YES; hidden = YES; autoresize = RM+BM; userInteractionEnabled = NO; image = <(null):<address> (null) anonymous; (0 0)@0>; layer = <CALayer: <address>>>
+   |    |    |    |    | <UIStackView: <address>; frame = (0 8; 316 18); opaque = NO; autoresize = RM+BM; layer = <CALayer: <address>>> axis=vert distribution=fill alignment=fill
+   |    |    |    |    |    | <UILabel: <address>; frame = (0 0; 316 18); text = 'Залогинься плз'; opaque = NO; autoresize = RM+BM; userInteractionEnabled = NO; layer = <_UILabelLayer: <address>>>
+   |    |    |    |    |    | <UILabel: <address>; frame = (0 18; 316 0); hidden = YES; opaque = NO; autoresize = RM+BM; userInteractionEnabled = NO; layer = <_UILabelLayer: <address>>>
+   |    | <_UICollectionViewListAccessoryDisclosure: <address>; frame = (340 18; 14 14); opaque = NO; userInteractionEnabled = NO; layer = <CALayer: <address>>>
+   |    |    | <UIImageView: <address>; frame = (1.66667 0; 10.3333 14); opaque = NO; userInteractionEnabled = NO; image = <UIImage:<address> symbol "chevron.forward"; (10 14)@3{2}>; layer = <CALayer: <address>>>
+   | <_TtGC7ReManga18ProfileAccountCellCS_23ProfileAccountViewModel_: <address>; baseClass = UICollectionViewListCell; frame = (16 102; 370 64); clipsToBounds = YES; layer = <CALayer: <address>>>
+   |    | <_UISystemBackgroundView: <address>; frame = (0 0; 370 64); layer = <CALayer: <address>>; configuration = <UIBackgroundConfiguration: <address>; Base Style = List Cell; backgroundColor = <UIDynamicSystemColor: <address>; name = tableCellGroupedBackgroundColor>>>
+   |    |    | <UIView: <address>; frame = (0 0; 370 64); userInteractionEnabled = NO; backgroundColor = <UIDynamicSystemColor: <address>; name = tableCellGroupedBackgroundColor>; layer = <CALayer: <address>>>
+   |    | <_UICollectionViewListCellContentView: <address>; frame = (0 0; 370 64); gestureRecognizers = <NSArray: <address>>; layer = <CALayer: <address>>>
+   |    |    | <UIView: <address>; frame = (0 0; 370 64); autoresize = RM+BM; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <CALayer: <address>>>
+   |    |    |    | <UIStackView: <address>; frame = (16 12; 338 40); opaque = NO; autoresize = RM+BM; layer = <CALayer: <address>>> axis=horiz distribution=fill alignment=center
+   |    |    |    |    | <UIImageView: <address>; frame = (0 1; 38 38); clipsToBounds = YES; opaque = NO; autoresize = RM+BM; userInteractionEnabled = NO; tintColor = <UIDynamicCatalogSystemColor: <address>; name = labelColor>; image = <UIImage:<address> vector anonymous; (496 496)@3{1}>; layer = <CALayer: <address>>>
+   |    |    |    |    | <UIStackView: <address>; frame = (54 0; 284 40); opaque = NO; autoresize = RM+BM; layer = <CALayer: <address>>> axis=vert distribution=fill alignment=leading
+   |    |    |    |    |    | <UILabel: <address>; frame = (0 0; 79.6667 20.3333); text = 'Re:Manga'; opaque = NO; autoresize = RM+BM; userInteractionEnabled = NO; layer = <_UILabelLayer: <address>>>
+   |    |    |    |    |    | <UILabel: <address>; frame = (0 24.3333; 205.667 15.6667); text = 'Самый крупный источник ма...'; opaque = NO; autoresize = RM+BM; userInteractionEnabled = NO; layer = <_UILabelLayer: <address>>>
+   | <_TtGC7ReManga22ProfileUserAccountCellCS_27ProfileUserAccountViewModel_: <address>; baseClass = UICollectionViewListCell; frame = (16 166; 370 49.6667); clipsToBounds = YES; layer = <CALayer: <address>>>
+   |    | <_UISystemBackgroundView: <address>; frame = (0 0; 370 49.6667); layer = <CALayer: <address>>; configuration = <UIBackgroundConfiguration: <address>; Base Style = List Cell; backgroundColor = <UIDynamicSystemColor: <address>; name = tableCellGroupedBackgroundColor>>>
+   |    |    | <UIView: <address>; frame = (0 0; 370 49.6667); userInteractionEnabled = NO; backgroundColor = <UIDynamicSystemColor: <address>; name = tableCellGroupedBackgroundColor>; layer = <CALayer: <address>>>
+   |    | <_UICollectionViewListCellContentView: <address>; frame = (0 0; 340 49.6667); gestureRecognizers = <NSArray: <address>>; layer = <CALayer: <address>>>
+   |    |    | <UIView: <address>; frame = (0 0; 340 49.6667); autoresize = RM+BM; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <CALayer: <address>>>
+   |    |    |    | <UIStackView: <address>; frame = (16 8; 316 33.6667); opaque = NO; autoresize = RM+BM; layer = <CALayer: <address>>> axis=horiz distribution=fill alignment=center
+   |    |    |    |    | <UIImageView: <address>; frame = (-32 1; 32 32); clipsToBounds = YES; hidden = YES; autoresize = RM+BM; userInteractionEnabled = NO; image = <(null):<address> (null) anonymous; (0 0)@0>; layer = <CALayer: <address>>>
+   |    |    |    |    | <UIStackView: <address>; frame = (0 8; 316 18); opaque = NO; autoresize = RM+BM; layer = <CALayer: <address>>> axis=vert distribution=fill alignment=fill
+   |    |    |    |    |    | <UILabel: <address>; frame = (0 0; 316 18); text = 'Залогинься плз'; opaque = NO; autoresize = RM+BM; userInteractionEnabled = NO; layer = <_UILabelLayer: <address>>>
+   |    |    |    |    |    | <UILabel: <address>; frame = (0 18; 316 0); hidden = YES; opaque = NO; autoresize = RM+BM; userInteractionEnabled = NO; layer = <_UILabelLayer: <address>>>
+   |    | <_UICollectionViewListAccessoryDisclosure: <address>; frame = (340 18; 14 14); opaque = NO; userInteractionEnabled = NO; layer = <CALayer: <address>>>
+   |    |    | <UIImageView: <address>; frame = (1.66667 0; 10.3333 14); opaque = NO; userInteractionEnabled = NO; image = <UIImage:<address> symbol "chevron.forward"; (10 14)@3{2}>; layer = <CALayer: <address>>>
+   | <_UICollectionViewListSeparatorView: <address>; frame = (32 165; 338 1); backgroundColor = <UIDynamicSystemColor: <address>; name = separatorColor>; layer = <CALayer: <address>>>
+   | <_UICollectionViewListSeparatorView: <address>; frame = (32 313.667; 338 1); backgroundColor = <UIDynamicSystemColor: <address>; name = separatorColor>; layer = <CALayer: <address>>>
+   | <UICollectionViewListCell: <address>; frame = (16 61.6667; 370 40.3333); layer = <CALayer: <address>>>
+   |    | <_UISystemBackgroundView: <address>; frame = (0 0; 370 40.3333); layer = <CALayer: <address>>; configuration = <UIBackgroundConfiguration: <address>; Base Style = List Header; cornerRadius = 26>>
+   |    | <UIListContentView: <address>; frame = (0 0; 370 40.3333); gestureRecognizers = <NSArray: <address>>; layer = <CALayer: <address>>; configuration = <UIListContentConfiguration: <address>; text = 'Аккаунты'>>
+   |    |    | <UILabel: <address>; frame = (16 10; 81.3333 20.3333); text = 'Аккаунты'; userInteractionEnabled = NO; monochromatic=none, suppressed=YES, rendering=NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer: <address>>>
+   | <UICollectionViewListCell: <address>; frame = (16 381.667; 370 40.3333); layer = <CALayer: <address>>>
+   |    | <_UISystemBackgroundView: <address>; frame = (0 0; 370 40.3333); layer = <CALayer: <address>>; configuration = <UIBackgroundConfiguration: <address>; Base Style = List Header; cornerRadius = 26>>
+   |    | <UIListContentView: <address>; frame = (0 0; 370 40.3333); gestureRecognizers = <NSArray: <address>>; layer = <CALayer: <address>>; configuration = <UIListContentConfiguration: <address>; text = 'Оформление'>>
+   |    |    | <UILabel: <address>; frame = (16 10; 109.667 20.3333); text = 'Оформление'; userInteractionEnabled = NO; monochromatic=none, suppressed=YES, rendering=NO; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer: <address>>>
+   | <_UITouchPassthroughView: <address>; frame = (0 -168; 402 874); layer = <CALayer: <address>>>
+   |    | <UIKit.ScrollEdgeEffectView: <address>; frame = (0 0; 402 102); alpha = 0; layer = <CALayer: <address>>> edge = top lumaStyle = (none) elements = <address>
+   |    |    | <CALayer: <address>> (layer)
+   |    |    |    | <CABackdropLayer: <address>> (layer)
+   |    |    |    |    | <CAGradientLayer: <address>> (layer)
+   |    |    |    | <CABackdropLayer: <address>> (layer)
+   |    | <UIKit.ScrollEdgeEffectView: <address>; frame = (0 741; 402 133); alpha = 0; layer = <CALayer: <address>>> edge = bottom lumaStyle = (none) elements = <address>
+   |    |    | <CALayer: <address>> (layer)
+   |    |    |    | <CABackdropLayer: <address>> (layer)
+   |    |    |    |    | <CAGradientLayer: <address>> (layer)
+   |    |    |    | <CABackdropLayer: <address>> (layer)
+   | <_UIScrollViewScrollIndicator: <address>; frame = (396 574; 3 46); alpha = 0; autoresize = LM; gestureRecognizers = <NSArray: <address>>; layer = <CALayer: <address>>>
+   |    | <UIView: <address>; frame = (0 0; 3 46); backgroundColor = UIExtendedGrayColorSpace 1 0.5; layer = <CALayer: <address>>>
+   | <_UIScrollViewScrollIndicator: <address>; frame = (334.333 617; 7 3); alpha = 0; autoresize = TM; gestureRecognizers = <NSArray: <address>>; layer = <CALayer: <address>>>
+   |    | <UIView: <address>; frame = (0 0; 7 3); backgroundColor = UIExtendedGrayColorSpace 1 0.5; layer = <CALayer: <address>>>
+

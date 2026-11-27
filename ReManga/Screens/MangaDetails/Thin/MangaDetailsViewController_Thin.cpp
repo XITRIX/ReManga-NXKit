@@ -1,0 +1,284 @@
+#include "MangaDetailsViewController_Thin.h"
+#include "UIImageColors.h"
+#include <UILayoutGuide.h>
+using namespace NXKit;
+namespace ReManga {
+class MangaDetailsViewController::BackgroundView : public UIView {
+public:
+  std::weak_ptr<MangaDetailsViewController> parent;
+  void layoutSubviews() override {
+    UIView::layoutSubviews();
+    if (auto self = parent.lock())
+      self->layoutBackground();
+  }
+};
+class MangaDetailsViewController::Delegates : public UICollectionViewDelegate {
+public:
+  std::weak_ptr<MangaDetailsViewController> parent;
+  void scrollViewDidScroll(std::shared_ptr<UIScrollView>) override {
+    if (auto self = parent.lock())
+      self->updateBackgroundImageSize();
+  }
+  bool collectionViewShouldSelectItemAtIndexPath(
+      const std::shared_ptr<UICollectionView> &, IndexPath p) override {
+    if (auto self = parent.lock())
+      if (auto vm = self->dataSource->itemIdentifierForIndexPath(p))
+        return self->viewModel->shouldSelectModel(*vm);
+    return false;
+  }
+  void collectionViewDidSelectItemAtIndexPath(
+      const std::shared_ptr<UICollectionView> &c, IndexPath p) override {
+    if (auto self = parent.lock()) {
+      self->viewModel->selectedItems = c->indexPathsForSelectedItems();
+      if (auto vm = self->dataSource->itemIdentifierForIndexPath(p))
+        self->viewModel->itemSelected(*vm);
+    }
+  }
+  void collectionViewDidDeselectItemAtIndexPath(
+      const std::shared_ptr<UICollectionView> &c, IndexPath) override {
+    if (auto self = parent.lock())
+      self->viewModel->selectedItems = c->indexPathsForSelectedItems();
+  }
+};
+MangaDetailsViewController::MangaDetailsViewController(
+    std::shared_ptr<MangaDetailsViewModel> vm)
+    : BaseViewController(std::move(vm)) {
+  navigationItem()->setLargeTitleDisplayMode(
+      UINavigationItemLargeTitleDisplayMode::never);
+}
+void MangaDetailsViewController::viewDidLoad() {
+  auto weak = weak_from_base<MangaDetailsViewController>();
+  if (auto p = parent().lock())
+    p->setOverrideTraitCollection(
+        UITraitCollection::traitCollectionWithUserInterfaceLevel(
+            UIUserInterfaceLevel::elevated),
+        shared_from_this());
+  collectionView = new_shared<UICollectionView>(
+      NXRect{}, std::make_shared<UICollectionViewFlowLayout>());
+  collectionView->setPreservesSuperviewLayoutMargins(true);
+  collectionView->setAlwaysBounceVertical(true);
+  collectionView->setAllowsMultipleSelectionDuringEditing(true);
+  view()->addSubview(collectionView);
+  setContentScrollView(collectionView);
+  imageViewHolder = new_shared<BackgroundView>();
+  imageViewHolder->parent = weak;
+  imageViewHolder->setPreservesSuperviewLayoutMargins(true);
+  imageViewHolder->setUserInteractionEnabled(true);
+  imageView = new_shared<UIImageView>();
+  imageView->setContentMode(UIViewContentMode::scaleAspectFill);
+  imageView->setClipsToBounds(true);
+  imageView->setBackgroundColor(UIColor::secondarySystemGroupedBackground);
+  imageViewHolder->addSubview(imageView);
+  gradientView = new_shared<GradientView>();
+  gradientView->startColor = UIColor::clear;
+  gradientView->endColor = UIColor::black;
+  gradientView->updateColors();
+  gradientView->setPreservesSuperviewLayoutMargins(true);
+  imageViewHolder->addSubview(gradientView);
+  titleLabel = new_shared<UILabel>();
+  titleLabel->setFont(UIFont::boldSystemFontOfSize(21));
+  titleLabel->setOverrideUserInterfaceStyle(UIUserInterfaceStyle::dark);
+  titleLabel->setNumberOfLines(0);
+  gradientView->addSubview(titleLabel);
+  subtitleLabel = new_shared<UILabel>();
+  subtitleLabel->setFont(UIFont::systemFontOfSize(15));
+  subtitleLabel->setOverrideUserInterfaceStyle(UIUserInterfaceStyle::dark);
+  subtitleLabel->setTextColor(UIColor::secondaryLabel);
+  subtitleLabel->setNumberOfLines(0);
+  gradientView->addSubview(subtitleLabel);
+  auto configuration =
+      UIButtonConfiguration::prominentGlassButtonConfiguration();
+  configuration.setCornerStyle(UIButtonConfigurationCornerStyle::capsule);
+  bookmarkButton =
+      UIButton::buttonWithConfiguration(configuration, UIAction("", [] {}));
+  bookmarkButton->setHidden(true);
+  gradientView->addSubview(bookmarkButton);
+  continueButton =
+      UIButton::buttonWithConfiguration(configuration, UIAction("", [weak] {
+                                          if (auto self = weak.lock())
+                                            self->viewModel->continueReading();
+                                        }));
+  gradientView->addSubview(continueButton);
+  continueButtonLoadingIndicator = new_shared<UIActivityIndicatorView>();
+  continueButtonLoadingIndicator->setColor(UIColor::white);
+  gradientView->addSubview(continueButtonLoadingIndicator);
+  headerCapView = new_shared<UIView>();
+  headerCapView->setClipsToBounds(true);
+  headerCapView->setCornerConfiguration(
+      UICornerConfiguration::uniformTopRadius(UICornerRadius::fixed(16)));
+  imageViewHolder->addSubview(headerCapView);
+  fluidGradientViewHolder = new_shared<UIView>();
+  headerCapView->addSubview(fluidGradientViewHolder);
+  activityIndicator =
+      new_shared<UIActivityIndicatorView>(UIActivityIndicatorViewStyle::large);
+  imageViewHolder->addSubview(activityIndicator);
+  collectionView->setBackgroundView(imageViewHolder);
+  dataSource = std::make_shared<MvvmCollectionViewDataSource>(collectionView);
+  collectionView->dataSource = dataSource;
+  collectionView->setCollectionViewLayout(
+      std::make_shared<MvvmCollectionViewLayout>(dataSource));
+  delegates = std::make_shared<Delegates>();
+  delegates->parent = weak;
+  collectionView->delegate = delegates;
+  navTitleLabel = new_shared<UILabel>();
+  navTitleLabel->setFont(UIFont::systemFontOfSize(17, UIFontWeightSemibold));
+  navTitleLabel->setTextAlignment(NSTextAlignment::center);
+  navTitleLabel->setHidden(true);
+  navigationItem()->setTitleView(navTitleLabel);
+  disposeBag.push_back(viewModel->title.bind([weak](const auto &title) {
+    if (auto self = weak.lock()) {
+      self->titleLabel->setText(title);
+      self->navTitleLabel->setText(title);
+      self->imageViewHolder->setNeedsLayout();
+    }
+  }));
+  disposeBag.push_back(viewModel->detail.bind([weak](const auto &text) {
+    if (auto self = weak.lock()) {
+      self->subtitleLabel->setText(text);
+      self->imageViewHolder->setNeedsLayout();
+    }
+  }));
+  disposeBag.push_back(viewModel->items.bind([weak](const auto &sections) {
+    if (auto self = weak.lock()) {
+      self->dataSource->applyModels(sections);
+      self->updateCollectionViewInset();
+    }
+  }));
+  disposeBag.push_back(
+      viewModel->chaptersMenuVM->downloadState.bind([weak](bool editing) {
+        if (auto self = weak.lock())
+          self->collectionView->setEditing(editing);
+      }));
+  disposeBag.push_back(viewModel->isChaptersFetchingDone.bind([weak](
+                                                                  bool done) {
+    if (auto self = weak.lock()) {
+      auto config = *self->continueButton->configuration();
+      config.setImage(done ? UIImage::systemImageNamed("play.fill") : nullptr);
+      self->continueButton->setConfiguration(config);
+      if (done)
+        self->continueButtonLoadingIndicator->stopAnimating();
+      else
+        self->continueButtonLoadingIndicator->startAnimating();
+    }
+  }));
+  disposeBag.push_back(viewModel->image.bind([weak](const auto &path) {
+    if (auto self = weak.lock(); self && !path.empty()) {
+      self->activityIndicator->startAnimating();
+      const auto ticket = ++self->imageGeneration;
+      self->viewModel->services->image(path, [weak, ticket](auto result) {
+        if (auto self = weak.lock(); self && ticket == self->imageGeneration) {
+          self->activityIndicator->stopAnimating();
+          if (result) {
+            self->imageView->setImage(result.value);
+            self->updateGradientBlobsView(result.value);
+          }
+        }
+      });
+    }
+  }));
+  viewModel->selectAll = [weak] {
+    if (auto self = weak.lock()) {
+      auto sections = self->dataSource->snapshot().sectionIdentifiers();
+      for (size_t s = 0; s < sections.size(); ++s)
+        for (size_t i = 0; i < sections[s]->items.size(); ++i)
+          if (auto vm = std::dynamic_pointer_cast<MangaDetailsChapterViewModel>(
+                  sections[s]->items[i]);
+              vm && self->viewModel->shouldSelectModel(vm))
+            self->collectionView->selectItemAtIndexPath({int(i), int(s)});
+      self->viewModel->selectedItems =
+          self->collectionView->indexPathsForSelectedItems();
+    }
+  };
+  BaseViewController::viewDidLoad();
+  viewModel->binding();
+}
+void MangaDetailsViewController::viewDidLayoutSubviews() {
+  collectionView->setFrame(view()->bounds());
+  updateCollectionViewInset();
+  updateBackgroundImageSize();
+  BaseViewController::viewDidLayoutSubviews();
+}
+void MangaDetailsViewController::viewWillAppear(bool animated) {
+  BaseViewController::viewWillAppear(animated);
+  if (dataSource)
+    dataSource->deselectItems();
+}
+NXFloat MangaDetailsViewController::contentOffset() const {
+  return std::min(collectionView->bounds().width() * 1.41f,
+                  collectionView->layoutMarginsGuide()->layoutFrame().height() *
+                      3 / 4);
+}
+void MangaDetailsViewController::updateCollectionViewInset() {
+  const auto height = std::max(0.f, contentOffset());
+  if (viewModel->insetVM->height.value() != height)
+    viewModel->insetVM->height.accept(height);
+}
+void MangaDetailsViewController::updateBackgroundImageSize() {
+  if (!imageViewHolder)
+    return;
+  imageViewHolder->setNeedsLayout();
+  layoutBackground();
+  const auto alpha = std::clamp(
+      (collectionView->contentOffset().y + collectionView->contentInset().top) /
+          8,
+      0.f, 1.f);
+  navTitleLabel->setHidden(alpha <= 0);
+  navTitleLabel->setAlpha(alpha);
+  if (collectionView->contentOffset().y + collectionView->bounds().height() >
+      collectionView->contentSize().height - 400)
+    viewModel->bottomReached();
+}
+void MangaDetailsViewController::layoutBackground() {
+  if (!imageView)
+    return;
+  const auto b = imageViewHolder->bounds();
+  const auto h =
+      std::max(0.f, -collectionView->contentOffset().y + contentOffset());
+  imageView->setFrame({0, 0, b.width(), h});
+  activityIndicator->setFrame({(b.width() - 37) / 2, (h - 37) / 2, 37, 37});
+  const auto margins = collectionView->layoutMargins();
+  const auto buttonCount = bookmarkButton->isHidden() ? 1 : 2;
+  const auto textWidth = std::max(0.f, b.width() - margins.left -
+                                           margins.right - buttonCount * 58);
+  const auto titleHeight = titleLabel->sizeThatFits({textWidth, 10000}).height;
+  const auto subtitleHeight =
+      subtitleLabel->sizeThatFits({textWidth, 10000}).height;
+  const auto stackHeight = std::max(50.f, titleHeight + subtitleHeight);
+  const auto gradientHeight = 88 + stackHeight + 12 + 16;
+  gradientView->setFrame({0, h - gradientHeight, b.width(), gradientHeight});
+  const auto textY = 88 + stackHeight - titleHeight - subtitleHeight;
+  titleLabel->setFrame({margins.left, textY, textWidth, titleHeight});
+  subtitleLabel->setFrame(
+      {margins.left, textY + titleHeight, textWidth, subtitleHeight});
+  continueButton->setFrame(
+      {b.width() - margins.right - 50, 88 + stackHeight - 50, 50, 50});
+  continueButtonLoadingIndicator->setFrame(
+      {b.width() - margins.right - 35, 88 + stackHeight - 35, 20, 20});
+  bookmarkButton->setFrame(
+      {b.width() - margins.right - 108, 88 + stackHeight - 50, 50, 50});
+  headerCapView->setFrame(
+      {0, h - 16, b.width(), std::max(0.f, b.height() - h + 16)});
+  fluidGradientViewHolder->setFrame(headerCapView->bounds());
+  if (fluidGradientView)
+    fluidGradientView->view()->setFrame(fluidGradientViewHolder->bounds());
+}
+void MangaDetailsViewController::updateGradientBlobsView(
+    const std::shared_ptr<UIImage> &image) {
+  if (fluidGradientView) {
+    fluidGradientView->willMoveToParent(nullptr);
+    fluidGradientView->view()->removeFromSuperview();
+    fluidGradientView->removeFromParent();
+    fluidGradientView = nullptr;
+  }
+  auto colors = getColors(image);
+  if (!colors)
+    return;
+  fluidGradientView = new_shared<UIFluidGradientView>(
+      std::vector{colors->background, colors->primary},
+      std::vector{colors->secondary, colors->detail}, .3, 1);
+  addChild(fluidGradientView);
+  fluidGradientViewHolder->addSubview(fluidGradientView->view());
+  fluidGradientView->view()->setFrame(fluidGradientViewHolder->bounds());
+  fluidGradientView->didMoveToParent(shared_from_this());
+}
+} // namespace ReManga

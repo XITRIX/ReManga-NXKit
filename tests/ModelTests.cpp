@@ -1,0 +1,156 @@
+#include "model/Models.hpp"
+#include "services/Http.hpp"
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+using namespace ReManga;
+void check(bool value, const char *message) {
+  if (!value)
+    throw std::runtime_error(message);
+}
+Json fixture(const char *name) {
+  std::ifstream f(std::string(FIXTURE_PATH) + "/" + name);
+  Json j;
+  f >> j;
+  return j;
+}
+int main() {
+  try {
+    auto catalog = parseCatalog(fixture("catalog.json"));
+    check(catalog.items.size() == 3, "v2 catalog count");
+    check(catalog.hasNext, "v2 pagination");
+    check(catalog.items.front().slug == "solo-leveling_", "details uses slug");
+    check(catalog.items.front().cover.starts_with("https://remanga.org/media/"),
+          "cover URL resolution");
+    auto duplicated = fixture("catalog.json");
+    duplicated["results"].push_back(duplicated["results"][0]);
+    check(parseCatalog(duplicated).items.size() == 3,
+          "stable ID deduplication");
+    bool threw = false;
+    try {
+      parseCatalog(Json::object());
+    } catch (...) {
+      threw = true;
+    }
+    check(threw, "reject malformed envelope");
+    auto manga = parseManga(fixture("details.json"));
+    check(manga.id == "2060" && !manga.branches.empty(), "detail and branch");
+    auto restored = parseManga(mangaJSON(manga));
+    check(restored.title == manga.title && restored.slug == manga.slug,
+          "library round trip");
+    auto chapters = parseChapters(fixture("chapters.json"));
+    check(chapters.items.size() == 38 && !chapters.hasNext,
+          "chapter pagination");
+    check(chapters.items.back().id == "120199", "chapter stable identity");
+    auto chapter = chapters.items.back();
+    check(parseChapter(chapterJSON(chapter)).title() == chapter.title(),
+          "chapter round trip");
+    Json library = Json::object();
+    rememberReading(library, {manga, chapter, 2});
+    check(library["history"].size() == 1 && library["history"][0].is_object(),
+          "history inserts one object, not separate key/value arrays");
+    rememberReading(library, {manga, chapter, 7});
+    auto loaded = Json::parse(library.dump());
+    check(loaded["history"].size() == 1 && loaded["history"][0]["page"] == 7,
+          "history updates and persists the latest page");
+    library["history"].push_back(Json::array({"corrupt", "legacy record"}));
+    rememberReading(library, {manga, chapter, 9});
+    check(library["history"].size() == 1, "recover malformed history records");
+    auto pages = parsePages(Json{
+        {"server", {{"link", "https://img.example/volume/"}}},
+        {"pages",
+         Json::array({Json::array({Json{{"link", "first.webp"},
+                                        {"width", 800},
+                                        {"height", 1200}},
+                                   Json{{"link", "/second.webp"},
+                                        {"width", 800},
+                                        {"height", 600}}}),
+                      Json::array({Json{
+                          {"link", "bad"}, {"width", 0}, {"height", 10}}})})}});
+    check(pages.size() == 2,
+          "flatten page groups and reject invalid dimensions");
+    check(pages[0].url == "https://img.example/volume/first.webp" &&
+              pages[1].url == "https://img.example/second.webp",
+          "reader server URL resolution");
+    auto alternate = parsePages(Json{
+        {"server",
+         {{"link", "https://primary.example/"},
+          {"fallback_link", "https://alternate.example/"}}},
+        {"pages",
+         Json::array({Json::array({Json{
+             {"link", "pages/1.webp"}, {"width", 800}, {"height", 1200}}})})}});
+    check(alternate.size() == 1 && alternate[0].fallbackURL ==
+                                       "https://alternate.example/pages/1.webp",
+          "API-declared HTTPS page fallback");
+    check(resolveURL("http://unsafe.invalid").empty() &&
+              resolveURL("file://local").empty(),
+          "reject insecure schemes");
+    check(encode("<29.04.2026>hello world") == "%3C29.04.2026%3Ehello%20world",
+          "encode slugs");
+    check(encode("манга") == "%D0%BC%D0%B0%D0%BD%D0%B3%D0%B0",
+          "encode UTF-8 query");
+    check(plainText("<p>A &amp; B</p><br/>C") == "A & B\n\nC",
+          "description HTML conversion");
+    auto encodedComment = parseComments(Json::array({
+        {{"id", 1}, {"text", "&lt;p dir=&quot;ltr&quot;&gt;Спасибо&lt;/p&gt;"}}
+    }));
+    check(encodedComment.size() == 1 &&
+              encodedComment[0].html == "<p dir=\"ltr\">Спасибо</p>" &&
+              encodedComment[0].text == "Спасибо\n",
+          "ReManga comments decode escaped markup before attributed import");
+    for (double width : {320., 393., 430., 599., 600., 1024., 1280.}) {
+      auto g = GridGeometry::make(width, 16);
+      check(g.columns == (width < 600 ? 3 : 5),
+            "adaptive reference column count");
+      check(2 * g.margin + g.columns * g.itemWidth + (g.columns - 1) * g.gap <=
+                width,
+            "grid fits current bounds");
+      check(g.height(0) == 0 && g.height(g.columns + 1) > g.itemHeight,
+            "empty and wrapped grid");
+    }
+    int attempts = 0;
+    auto recovered = requestWithRetry([&]() -> HTTPResponse {
+      if (++attempts < 3)
+        throw HTTPTransportError("handshake", true);
+      return {200, {}};
+    });
+    check(recovered.status == 200 && attempts == 3,
+          "transient transport retry recovers within bound");
+    attempts = 0;
+    bool permanent = false;
+    try {
+      requestWithRetry([&]() -> HTTPResponse {
+        ++attempts;
+        throw HTTPTransportError("permanent", false);
+      });
+    } catch (const HTTPTransportError &) {
+      permanent = true;
+    }
+    check(permanent && attempts == 1,
+          "permanent transport errors are not retried");
+    attempts = 0;
+    bool exhausted = false;
+    try {
+      requestWithRetry([&]() -> HTTPResponse {
+        ++attempts;
+        throw HTTPTransportError("handshake", true);
+      });
+    } catch (const HTTPTransportError &) {
+      exhausted = true;
+    }
+    check(exhausted && attempts == 3,
+          "transport retries stop after three attempts");
+    attempts = 0;
+    auto denied = requestWithRetry([&] {
+      ++attempts;
+      return HTTPResponse{403, {}};
+    });
+    check(denied.status == 403 && attempts == 1,
+          "HTTP access restrictions are not retried");
+    std::cout << "PASS: catalog, details, chapters, page geometry, "
+                 "persistence, URLs, UTF-8 and responsive grid\n";
+  } catch (const std::exception &e) {
+    std::cerr << "FAIL: " << e.what() << '\n';
+    return 1;
+  }
+}

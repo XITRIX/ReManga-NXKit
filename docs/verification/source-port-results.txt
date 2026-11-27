@@ -1,0 +1,57 @@
+ReManga source-port verification — 2026-11-16
+SDK base: 1e613eb3fad1b456919186d4404ca844b5e6d763
+Reference: existing native working tree based on 720f8e9 (left untouched)
+Simulator: iPhone 17 Pro / iOS 27 / arm64 / 402x874 @3x
+Final simulator RelWithDebInfo build and Switch Release NRO build: exit 0
+Patch clean-base apply / reverse / consumer idempotency: PASS
+
+UIKitCore/UIKitCoreCollectionTests exit=0
+Collection, image and text-input tests passed
+
+UIKitCore/UIKitCoreShapeGradientTests exit=0
+Shape and gradient raster/presentation tests passed
+
+UIKitCore/UIKitCoreLabelConfigurationTests exit=0
+Label configuration cases=67 failures=0
+
+UIKitCore/NXKitLayoutPassTests exit=0
+Layout pass tests passed
+
+UIKitCore/NXKitScrollViewIndicatorTests exit=0
+UIScrollView indicator tests passed
+
+UIKit/UIKitCollectionListSearchTests exit=0
+Collection list, tree, search, segment and label tests passed
+
+UIKit/NXKitCornerRenderingTests exit=0
+Corner rendering tests passed
+
+UIKit/UIKitNavigationTests exit=0
+UIKit navigation tests passed
+
+
+Model/transport CTest:
+ changing into directory: /Users/daniilvinogradov/Documents/Dev/iOS/ReManga-NXKit/build/tests
+Test project /Users/daniilvinogradov/Documents/Dev/iOS/ReManga-NXKit/build/tests
+    Start 1: ReMangaModelTests
+1/1 Test #1: ReMangaModelTests ................   Passed    0.77 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =   0.97 sec
+
+Final installed simulator source-controller smoke:
+2026-11-16 21:23:56.148 ReManga[31163:24725347] Unbalanced calls to begin/end appearance transitions for <SDL_uikitviewcontroller: 0x1055b4000>.
+2026-11-16 21:23:56.149 ReManga[31163:24725347] Unbalanced calls to begin/end appearance transitions for <SDL_uikitviewcontroller: 0x1055b4000>.
+2026-11-16 21:23:58.740 ReManga[31163:24725347] REMANGA_SMOKE catalog=30 materialized=12
+2026-11-16 21:24:00.644 ReManga[31163:24725347] REMANGA_SMOKE source_chapters=225 sections=3
+2026-11-16 21:24:16.122 ReManga[31163:24725347] REMANGA_SMOKE PASS source_pages=48 decoded=1 download=1 offline=1 offline_ui=1
+ru.xitrix.remanga.nxkit: 31163
+
+Earlier concurrent-build navigation timing assertion failed; isolated and final sequential runs passed. Tolerance unchanged.
+Build platforms sequentially: scripts share build/host-tools.
+No physical Switch or current-source physical iPhone run; pixel parity incomplete.
+
+SHA256 patches/NXKit-source-port.patch: bf01c94a4830e0fe36bc8fa930ebddf6a74a46c08a60df585048271cfaff5fec
+SHA256 build/switch/ReManga.nro: 83cdec28c6e54712fa602481440f681120f06fcf9b02c2d3cc19dbfaa691e936
+SHA256 build/simulator/ReManga.app/ReManga: 7859466e596731f1742423474b09e3aa416c8a4fac76bf7f1a77338f081e3e83

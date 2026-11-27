@@ -1,0 +1,146 @@
+(lldb) process attach --pid 90862
+Process 90862 stopped
+* thread #1, queue = 'com.apple.main-thread', stop reason = signal SIGSTOP
+       frame #0: 0x0000000100754b5c libsystem_kernel.dylib`mach_msg2_trap + 8
+libsystem_kernel.dylib`mach_msg2_trap:
+->  0x100754b5c <+8>: ret    
+
+libsystem_kernel.dylib`macx_swapon:
+    0x100754b60 <+0>: mov    x16, #-0x30               ; =-48 
+    0x100754b64 <+4>: svc    #0x80
+    0x100754b68 <+8>: ret    
+Target 0: (ReManga) stopped.
+Executable binary set to "/Users/daniilvinogradov/Library/Developer/CoreSimulator/Devices/B68043FC-77A2-4B45-851C-8F706438D763/data/Containers/Bundle/Application/7DA8CD2F-E412-412E-9519-209FD2D61600/ReManga.app/ReManga".
+Architecture set to: arm64-apple-ios-simulator.
+(lldb) command source -s 0 '/tmp/remanga-native-reader-second-title-tree.lldb'
+Executing commands in '/tmp/remanga-native-reader-second-title-tree.lldb'.
+(lldb) expr -l objc++ -- UIWindow *$win=(UIWindow*)[[[UIApplication sharedApplication] windows] firstObject]
+(lldb) expr -l objc++ -- UIViewController *$root=$win.rootViewController
+(lldb) expr -O -l objc++ -- (id)$root
+<_TtGC14MvvmFoundation20MvvmTabBarControllerC7ReManga19MainTabBarViewModel_: 0x102db0000>
+
+(lldb) expr -O -l objc++ -- (id)$root.presentedViewController
+<_TtGC7ReManga25MangaReaderViewControllerCS_20MangaReaderViewModel_: 0x10e6a4a00>
+
+(lldb) expr -O -l objc++ -- (id)[(NSObject*)$win performSelector:@selector(recursiveDescription)]
+<UIWindow: 0x102dc8000; frame = (0 0; 402 874); autoresize = W+H; tintColor = <UIDynamicCatalogSystemColor: 0x102e54800; name = systemBlueColor>; gestureRecognizers = <NSArray: 0x7001ffafe0>; layer = <UIWindowLayer: 0x102e56600>>
+   | <UITransitionView: 0x10663fe00; frame = (0 0; 402 874); autoresize = W+H; layer = <CALayer: 0x106657570>>
+   |    | <UIDropShadowView: 0x106652d00; frame = (0 0; 402 874); autoresize = W+H; layer = <CALayer: 0x106657450>>
+   | <UITransitionView: 0x7001ee8800; frame = (0 0; 402 874); autoresize = W+H; layer = <CALayer: 0x7001de7780>>
+   |    | <UIView: 0x7001e73b80; frame = (0 0; 402 874); autoresize = W+H; backgroundColor = <UIDynamicSystemColor: 0x102e57440; name = systemBackgroundColor>; layer = <CALayer: 0x7001c0a7f0>>
+   |    |    | <UICollectionView: 0x7001ed8000; frame = (0 0; 402 874); clipsToBounds = YES; autoresize = RM+BM; gestureRecognizers = <NSArray: 0x7001e96ac0>; backgroundColor = <UIDynamicSystemColor: 0x102e57440; name = systemBackgroundColor>; layer = <CALayer: 0x7001ebd2f0>; contentOffset: {0, -116}; contentSize: {402, 99005}; adjustedContentInset: {116, 0, 82, 0} topEdge=<style=automatic backgroundCapture=color<<UIDynamicSystemColor: 0x102e57440; name = systemBackgroundColor>>>; layout: <UICollectionViewFlowLayout: 0x7001df7700>; dataSource: <_TtGC5UIKit34UICollectionViewDiffableDataSourceSiGV14MvvmFoundation24MvvmCellViewModelWrapperCS1_13MvvmViewModel__: 0x7001b92660>>
+   |    |    |    | <_UITouchPassthroughView: 0x7001e70c40; frame = (0 -116; 402 874); layer = <CALayer: 0x7001ebd3e0>>
+   |    |    |    |    | <_TtCC5UIKit20ScrollEdgeEffectView12BackdropView: 0x7001f55f80; identifier = 'Background source for 0x0000007001ee4f00'; frame = (0 0; 402 102); userInteractionEnabled = NO; layer = <CABackdropLayer: 0x7001fa6e00>>
+   |    |    |    | <_TtGC7ReManga19MangaReaderPageCellCS_24MangaReaderPageViewModel_: 0x7001fac600; baseClass = UICollectionViewCell; frame = (0 0; 402 971); layer = <CALayer: 0x7001fc6e20>>
+   |    |    |    |    | <UIView: 0x7001ffd180; frame = (0 0; 402 971); gestureRecognizers = <NSArray: 0x7001b91960>; layer = <CALayer: 0x7001fc6e80>>
+   |    |    |    |    |    | <UIView: 0x7001ffd340; frame = (0 0; 402 971); autoresize = RM+BM; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <CALayer: 0x7001fc7ed0>>
+   |    |    |    |    |    |    | <UIImageView: 0x7001ee6080; frame = (0 0; 402 971); clipsToBounds = YES; opaque = NO; autoresize = RM+BM; image = <UIImage:0x7001e91ae0 CGImage anonymous; (690 1666)@1>; layer = <CALayer: 0x17fb0b540>>
+   |    |    |    |    |    |    | <UIActivityIndicatorView: 0x7001ee5b80; frame = (182.667 467; 37 37); hidden = YES; opaque = NO; autoresize = RM+BM; tintColor = <UIDynamicCatalogSystemColor: 0x102e57c80; name = secondaryLabelColor>; layer = <CALayer: 0x7001fc7a80>>
+   |    |    |    |    |    |    |    | <UIImageView: 0x7001ee5e00; frame = (0 0; 37 37); opaque = NO; userInteractionEnabled = NO; image = <UIImage:0x169612300 CGImage anonymous; (37 37)@3>; layer = <CALayer: 0x7001fc7ae0>>
+   |    |    |    | <_UITouchPassthroughView: 0x7001e70a80; frame = (0 -116; 402 874); layer = <CALayer: 0x7001ebd3b0>>
+   |    |    |    |    | <UIKit.ScrollEdgeEffectView: 0x7001ee4f00; frame = (0 0; 402 102); alpha = 0; layer = <CALayer: 0x7001f73150>> edge = top lumaStyle = (none) elements = 0x17fa93980
+   |    |    |    |    |    | <CALayer: 0x7001f72f40> (layer)
+   |    |    |    |    |    |    | <CABackdropLayer: 0x7001fa6e80> (layer)
+   |    |    |    |    |    |    |    | <CAGradientLayer: 0x7001f73030> (layer)
+   |    |    |    |    |    |    | <CABackdropLayer: 0x7001fa6ec0> (layer)
+   |    |    |    | <_UIScrollViewScrollIndicator: 0x7001ee8e00; frame = (396 666; 3 7); alpha = 0; autoresize = LM; gestureRecognizers = <NSArray: 0x17fa63360>; layer = <CALayer: 0x7001cdb720>>
+   |    |    |    |    | <UIView: 0x7001e70700; frame = (0 0; 3 7); backgroundColor = UIExtendedGrayColorSpace 1 0.5; layer = <CALayer: 0x7001cd9cb0>>
+   |    |    |    | <_UIScrollViewScrollIndicator: 0x7001ee8a00; frame = (334.333 752; 7 3); alpha = 0; autoresize = TM; gestureRecognizers = <NSArray: 0x7001e97f80>; layer = <CALayer: 0x7001cdbb10>>
+   |    |    |    |    | <UIView: 0x7001e71c00; frame = (0 0; 7 3); backgroundColor = UIExtendedGrayColorSpace 1 0.5; layer = <CALayer: 0x7001cdb690>>
+   |    |    | <UINavigationBar: 0x7001bf7600; frame = (0 62; 402 54); opaque = NO; autoresize = RM+BM; gestureRecognizers = <NSArray: 0x7001b8d500>; layer = <CALayer: 0x7001ebf750>> delegate=0x7001b91710 no-scroll-edge-support
+   |    |    |    | <_UIBarBackground: 0x7001ee4780; frame = (0 -62; 402 116); userInteractionEnabled = NO; layer = <CALayer: 0x7001ebfdb0>>
+   |    |    |    | <UIKit.NavigationBarContentView: 0x16a524000; frame = (0 0; 402 54); gestureRecognizers = <NSArray: 0x7001e96ca0>; layer = <CALayer: 0x7001ebfba0>> contentView=0x000000016a524000
+   |    |    |    |    | <UIKit.NavigationBarTransitionContainer: 0x7001ee4500; frame = (0 0; 402 54); autoresize = W+H; layer = <CALayer: 0x7001ebfae0>>
+   |    |    |    |    |    | <_UINavigationBarHostedViewContainer: 0x7001e72bc0; frame = (0 0; 402 54); layer = <CALayer: 0x7001ebf8a0>>
+   |    |    |    |    |    |    | <_UINavigationBarHostedViewWrapper: 0x7001eeaa00; frame = (113 -2.66667; 176 49.3333); layer = <CALayer: 0x7001fc4c60>>
+   |    |    |    |    |    |    |    | <_UINavigationBarTitleControl: 0x7001fac000; frame = (0 0; 176 49.3333); layer = <CALayer: 0x7001f72d00>>
+   |    |    |    |    |    |    |    |    | <_UIIntrinsicContentSizeInvalidationForwardingWrapperView: 0x7001f564c0; frame = (0 0; 176 49.3333); layer = <CALayer: 0x7001f73de0>>
+   |    |    |    |    |    |    |    |    | <ReManga.MangaReaderHeaderView: 0x7001e71f80; frame = (0 0; 175.667 49.3333); autoresize = RM+BM; layer = <CALayer: 0x7001ebed60>>
+   |    |    |    |    |    |    |    |    |    | <UIView: 0x7001e72140; frame = (8 0; 159.667 49.3333); autoresize = RM+BM; layer = <CALayer: 0x7001ebed90>>
+   |    |    |    |    |    |    |    |    |    |    | <UIVisualEffectView: 0x7001df7c00; frame = (0 0; 159.667 49.3333); opaque = NO; autoresize = RM+BM; userInteractionEnabled = NO; layer = <CALayer: 0x7001ebe9a0>> clientRequestedContentView effect=none
+   |    |    |    |    |    |    |    |    |    |    |    | <_UIVisualEffectContentView: 0x7001e27800; frame = (0 0; 159.667 49.3333); clipsToBounds = YES; opaque = NO; autoresize = W+H; layer = <CALayer: 0x7001ebea60>>
+   |    |    |    |    |    |    |    |    |    |    | <UIStackView: 0x7001e72300; frame = (8 8; 143.667 33.3333); opaque = NO; autoresize = RM+BM; layer = <CALayer: 0x7001ebedc0>> axis=horiz distribution=fill alignment=fill
+   |    |    |    |    |    |    |    |    |    |    |    | <UIButton: 0x7001bf7000; frame = (0 0; 34.3333 33.3333); opaque = NO; autoresize = RM+BM; gestureRecognizers = <NSArray: 0x7001e96620>; layer = <CALayer: 0x7001ebedf0>> configuration=<UIButtonConfiguration: 0x7001fe6f80> baseStyle=plain macStyle=automatic buttonSize=mini cornerStyle=dynamic image=<UIImage:0x17aca55e0 symbol(system: chevron.left)> preferredSymbolConfigurationForImage=weight=Semibold contentInsets=default imagePlacement=leading imagePadding=0 titlePadding=1 titleAlignment=automatic automaticallyUpdateForSelection background=<UIBackgroundConfiguration: 0x7001ed39c0; Base Style = Custom; cornerRadius = 14>
+   |    |    |    |    |    |    |    |    |    |    |    |    | <_UISystemBackgroundView: 0x7001e27e00; frame = (0 0; 34.3333 33.3333); userInteractionEnabled = NO; layer = <CALayer: 0x7001ebf000>; configuration = <UIBackgroundConfiguration: 0x7001ed1340; Base Style = Custom; cornerRadius = 14>>
+   |    |    |    |    |    |    |    |    |    |    |    |    |    | <UIView: 0x7001e724c0; frame = (0 0; 34.3333 33.3333); clipsToBounds = YES; userInteractionEnabled = NO; layer = <CALayer: 0x7001ebef70>>
+   |    |    |    |    |    |    |    |    |    |    |    |    |    |    | <UIImageView: 0x7001ee4000; frame = (10 6.66667; 14.3333 20); opaque = NO; userInteractionEnabled = NO; tintColor = kCGColorSpaceModelRGB 0.921569 0.921569 0.960784 0.298039; monochromatic=none, suppressed=YES, rendering=NO; image = <UIImage:0x7001e908c0 symbol "chevron.left"; (14 20)@3{2}>; layer = <CALayer: 0x7001ebef40>>
+   |    |    |    |    |    |    |    |    |    |    |    | <UIButton: 0x7001bf6a00; frame = (42.3333 0; 59 33.3333); opaque = NO; autoresize = RM+BM; tintColor = <UIDynamicCatalogSystemColor: 0x102e57c00; name = labelColor>; gestureRecognizers = <NSArray: 0x7001e956a0>; layer = <CALayer: 0x7001ebe490>>
+   |    |    |    |    |    |    |    |    |    |    |    |    | <UIButtonLabel: 0x7001eeac00; frame = (0 6; 59 21); text = 'Глава 1'; opaque = NO; userInteractionEnabled = NO; layer = <_UILabelLayer: 0x7001fb0800>>
+   |    |    |    |    |    |    |    |    |    |    |    | <UIButton: 0x7001bf7300; frame = (109.333 0; 34.3333 33.3333); opaque = NO; autoresize = RM+BM; gestureRecognizers = <NSArray: 0x7001e967a0>; layer = <CALayer: 0x7001ebf090>> configuration=<UIButtonConfiguration: 0x7001fe5a40> baseStyle=plain macStyle=automatic buttonSize=mini cornerStyle=dynamic image=<UIImage:0x17aef94a0 symbol(system: chevron.right)> preferredSymbolConfigurationForImage=weight=Semibold contentInsets=default imagePlacement=leading imagePadding=0 titlePadding=1 titleAlignment=automatic automaticallyUpdateForSelection background=<UIBackgroundConfiguration: 0x7001ed3720; Base Style = Custom; cornerRadius = 14>
+   |    |    |    |    |    |    |    |    |    |    |    |    | <_UISystemBackgroundView: 0x17e3b3200; frame = (0 0; 34.3333 33.3333); userInteractionEnabled = NO; layer = <CALayer: 0x7001ebf2a0>; configuration = <UIBackgroundConfiguration: 0x7001ed15e0; Base Style = Custom; cornerRadius = 14>>
+   |    |    |    |    |    |    |    |    |    |    |    |    |    | <UIView: 0x7001e72680; frame = (0 0; 34.3333 33.3333); clipsToBounds = YES; userInteractionEnabled = NO; layer = <CALayer: 0x7001ebf210>>
+   |    |    |    |    |    |    |    |    |    |    |    |    |    |    | <UIImageView: 0x7001ee4280; frame = (10 6.66667; 14.3333 20); opaque = NO; userInteractionEnabled = NO; image = <UIImage:0x7001e90a00 symbol "chevron.right"; (14 20)@3{2}>; layer = <CALayer: 0x7001ebf1e0>>
+   |    |    |    |    |    | <UIView: 0x7001e72a00; frame = (0 0; 402 54); userInteractionEnabled = NO; layer = <CALayer: 0x7001ebf870>>
+   |    |    |    |    |    | <UIKit.NavigationBarPlatterContainer_v2: 0x17e3b3400; frame = (0 0; 402 54); layer = <CALayer: 0x7001ebfa50>>
+   |    |    |    |    |    |    | <_TtGC5UIKitP10$1c5763a3c27PlatterContainerHostingViewVS_P10$1c5763c1027NavigationBarPlatterContent_: 0x17f964c00; frame = (0 0; 402 54); gestureRecognizers = <NSArray: 0x7001e96b80>; layer = <CALayer: 0x7001ebf8d0>>
+   |    |    |    |    |    |    |    | <SwiftUI._UIInheritedView: 0x7001ffc380; frame = (0 0; 402 54); anchorPoint = (0, 0); autoresizesSubviews = NO; layer = <CALayer: 0x7001fc71e0>>
+   |    |    |    |    |    |    |    |    | <SwiftUI._UIInheritedView: 0x7001ffc540; frame = (0 0; 402 54); anchorPoint = (0, 0); autoresizesSubviews = NO; layer = <SwiftUI.SDFLayer: 0x17af70600>>
+   |    |    |    |    |    |    |    |    |    | <SwiftUI._UIInheritedView: 0x7001ffc700; frame = (0 0; 0 0); anchorPoint = (0, 0); autoresizesSubviews = NO; layer = <CALayer: 0x7001fc7240>>
+   |    |    |    |    |    |    |    |    |    |    | <_TtC5UIKitP33_F83AB3ECBB2C378B4FCEB681A4D7DB7430UIPlatformGlassInteractionView: 0x7001eeb400; frame = (342 0; 44 44); anchorPoint = (0, 0); layer = <CALayer: 0x7001fc71b0>>
+   |    |    |    |    |    |    |    |    |    |    |    | <SwiftUI._UIInheritedView: 0x7001ffc8c0; frame = (0 0; 44 44); anchorPoint = (0, 0); autoresizesSubviews = NO; layer = <CALayer: 0x7001fc7840>>
+   |    |    |    |    |    |    |    |    |    |    |    |    | <_TtGC5UIKit22UICorePlatformViewHostGVS_32PlatformViewRepresentableAdaptorVS_P10$1c5763d6033NavigationBarPlatterRepresentable__: 0x7001fac300; frame = (4 4; 36 36); anchorPoint = (0, 0); layer = <CALayer: 0x7001fc6ee0>>
+   |    |    |    |    |    |    |    |    |    |    |    |    |    | <NavigationButtonBar.ItemWrapperView: 0x0000007001f56300; itemView: <_UIButtonBarButton 0x7001ee5180; frame: {{0, 0}, {36, 36}}; barButtonItem: <UIBarButtonItem: 0x7001e701c0> target=0x7001ebd290 action=action: systemItem=Close>>
+   |    |    |    |    |    |    |    |    |    |    |    |    |    |    | <_UIButtonBarButton 0x7001ee5180; frame: {{0, 0}, {36, 36}}; barButtonItem: <UIBarButtonItem: 0x7001e701c0> target=0x7001ebd290 action=action: systemItem=Close>
+   |    |    |    |    |    |    |    |    |    |    |    |    |    |    |    | <_UIModernBarButton: 0x7001c14a80; frame = (2 7.66667; 32 21.3333); opaque = NO; userInteractionEnabled = NO; gestureRecognizers = <NSArray: 0x17fb110e0>; layer = <CALayer: 0x7001f73960>>
+   |    |    |    |    |    |    |    |    |    |    |    |    |    |    |    |    | <UIImageView: 0x7001ee5400; frame = (4.33333 0; 22.6667 21.3333); opaque = NO; userInteractionEnabled = NO; monochromatic=vibrant, suppressed=YES, rendering=NO; image = <UIImage:0x7001e917c0 symbol "xmark"; (23 21)@3{2}>; layer = <CALayer: 0x7001f73a80>>
+   |    |    |    |    |    |    |    |    |    | <CALayer: 0x7001fc72a0> (layer)
+   |    |    |    |    |    |    |    |    |    |    | <CABackdropLayer: 0x7001fc2980> (layer)
+   |    |    |    |    |    |    |    |    |    |    |    | <CASDFLayer: 0x7001fc72d0> (layer)
+   |    |    |    |    |    |    |    |    |    |    |    |    | <CALayer: 0x7001fc7300> (layer)
+   |    |    |    |    |    |    |    |    |    |    |    |    |    | <CASDFElementLayer: 0x7001fc7600> (layer)
+   |    |    |    |    |    |    |    |    |    |    | <CALayer: 0x7001fc73c0> (layer)
+   |    |    |    |    |    |    |    |    |    |    |    | <CALayer: 0x7001fc73f0> (layer)
+   |    |    |    |    |    |    |    |    |    |    |    |    | <CASDFLayer: 0x7001fc7420> (layer)
+   |    |    |    |    |    |    |    |    |    |    |    |    |    | <CALayer: 0x7001fc7480> (layer)
+   |    |    |    |    |    |    |    |    |    |    |    |    |    |    | <CASDFElementLayer: 0x7001fc7660> (layer)
+   |    |    |    |    |    |    |    |    |    |    |    |    | <CASDFLayer: 0x7001fc7510> (layer)
+   |    |    |    |    |    |    |    |    |    |    |    |    |    | <_TtC7SwiftUIP33_05C1F5BE6EE7940FED05100EA822F7B314SDFPortalLayer: 0x7001fc29c0> (layer)
+   |    |    |    |    |    |    |    |    |    |    | <_TtC7SwiftUIP33_05C1F5BE6EE7940FED05100EA822F7B314SDFPortalLayer: 0x7001fc2a00> (layer)
+   |    |    |    |    |    |    |    |    |    |    | <CASDFLayer: 0x7001fc75a0> (layer)
+   |    |    |    |    |    |    |    |    |    |    |    | <_TtC7SwiftUIP33_05C1F5BE6EE7940FED05100EA822F7B314SDFPortalLayer: 0x7001fc2a40> (layer)
+   |    |    |    |    |    |    | <_UIPointerInteractionAssistantEffectContainerView: 0x7001e72d80; frame = (0 0; 0 0); userInteractionEnabled = NO; layer = <CALayer: 0x7001ebfab0>>
+   |    |    |    | <_UIPointerInteractionAssistantEffectContainerView: 0x7001f55c00; frame = (0 0; 0 0); userInteractionEnabled = NO; layer = <CALayer: 0x7001f72ca0>>
+   |    |    | <UIToolbar: 0x7001ee4c80; frame = (0 792; 402 48); opaque = NO; autoresize = RM+BM; layer = <CALayer: 0x7001c0a460>> standardAppearance=0x7001eba0d0
+   |    |    |    | <_TtGC5UIKit17UICoreHostingViewVCS_21ToolbarVisualProvider8RootView_: 0x7001e73480; frame = (0 0; 402 48); gestureRecognizers = <NSArray: 0x7001e96fa0>; layer = <CALayer: 0x7001c0b870>>
+   |    |    |    |    | <SwiftUI._UIInheritedView: 0x7001f55180; frame = (16 0; 370 48); anchorPoint = (0, 0); autoresizesSubviews = NO; layer = <CALayer: 0x7001f70ea0>>
+   |    |    |    |    |    | <SwiftUI._UIInheritedView: 0x7001f55340; frame = (0 0; 370 48); anchorPoint = (0, 0); autoresizesSubviews = NO; layer = <SwiftUI.SDFLayer: 0x7001dea580>>
+   |    |    |    |    |    |    | <SwiftUI._UIInheritedView: 0x7001f55500; frame = (0 0; 0 0); anchorPoint = (0, 0); autoresizesSubviews = NO; layer = <CALayer: 0x7001f70f00>>
+   |    |    |    |    |    |    |    | <_TtC5UIKitP33_F83AB3ECBB2C378B4FCEB681A4D7DB7430UIPlatformGlassInteractionView: 0x7001ee9a00; frame = (0 0; 115 48); anchorPoint = (0, 0); layer = <CALayer: 0x7001f70990>>
+   |    |    |    |    |    |    |    |    | <SwiftUI._UIInheritedView: 0x7001f556c0; frame = (0 0; 115 48); anchorPoint = (0, 0); autoresizesSubviews = NO; layer = <CALayer: 0x7001f712f0>>
+   |    |    |    |    |    |    |    |    |    | <_TtGC5UIKit22UICorePlatformViewHostGVS_32PlatformViewRepresentableAdaptorVS_30ToolbarCustomViewRepresentable__: 0x7001bf7900; frame = (5 5; 105 38); anchorPoint = (0, 0); layer = <CALayer: 0x7001ebd920>>
+   |    |    |    |    |    |    |    |    |    |    | <_TtC5UIKitP33_D15BA238EFE5BC7B837F42425FD1D61017CustomViewWrapper: 0x7001f541c0; frame = (0 0; 105 38); autoresize = W+H; layer = <CALayer: 0x7001ebd7a0>>
+   |    |    |    |    |    |    |    |    |    |    |    | <UIButton: 0x7001bf6d00; frame = (0 0; 105 38); opaque = NO; autoresize = RM+BM; gestureRecognizers = <NSArray: 0x7001e961e0>; layer = <CALayer: 0x7001ebe5e0>> configuration=<UIButtonConfiguration: 0x7001fa8dc0> baseStyle=plain macStyle=automatic buttonSize=medium cornerStyle=dynamic title=<0x7001e95ec0>:' 59769' image=<UIImage:0x1696e0780 symbol(system: heart)> contentInsets=default imagePlacement=leading imagePadding=0 titlePadding=1 titleAlignment=automatic automaticallyUpdateForSelection background=<UIBackgroundConfiguration: 0x7001ed25a0; Base Style = Custom; cornerRadius = 17>
+   |    |    |    |    |    |    |    |    |    |    |    |    | <_UISystemBackgroundView: 0x7001e27600; frame = (0 0; 105 38); userInteractionEnabled = NO; layer = <CALayer: 0x7001ebe850>; configuration = <UIBackgroundConfiguration: 0x7001ed0d20; Base Style = Custom; cornerRadius = 17>>
+   |    |    |    |    |    |    |    |    |    |    |    |    |    | <UIView: 0x7001e71880; frame = (0 0; 105 38); clipsToBounds = YES; userInteractionEnabled = NO; layer = <CALayer: 0x7001ebe7c0>>
+   |    |    |    |    |    |    |    |    |    |    |    |    |    |    | <UIImageView: 0x7001df7980; frame = (12 7.33333; 26.6667 23.6667); opaque = NO; userInteractionEnabled = NO; monochromatic=vibrant, suppressed=NO, rendering=YES; image = <UIImage:0x7001e906e0 symbol "heart"; (27 24)@3{2}>; layer = <CALayer: 0x7001ebe790>>
+   |    |    |    |    |    |    |    |    |    |    |    |    |    |    | <UILabel: 0x7001e71a40; frame = (38.6667 8.66667; 54.3333 20.3333); text = ' 59769'; userInteractionEnabled = NO; monochromatic=vibrant, suppressed=NO, rendering=YES; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer: 0x7001e61e80>>
+   |    |    |    |    |    |    |    | <_TtC5UIKitP33_F83AB3ECBB2C378B4FCEB681A4D7DB7430UIPlatformGlassInteractionView: 0x7001ee9c00; frame = (127 0; 164 48); anchorPoint = (0, 0); layer = <CALayer: 0x7001f70c00>>
+   |    |    |    |    |    |    |    |    | <SwiftUI._UIInheritedView: 0x7001f55880; frame = (0 0; 164 48); anchorPoint = (0, 0); autoresizesSubviews = NO; layer = <CALayer: 0x7001f716e0>>
+   |    |    |    |    |    |    |    |    |    | <_TtGC5UIKit22UICorePlatformViewHostGVS_32PlatformViewRepresentableAdaptorVS_30ToolbarCustomViewRepresentable__: 0x17f977300; frame = (5 5; 154 38); anchorPoint = (0, 0); layer = <CALayer: 0x7001de74b0>>
+   |    |    |    |    |    |    |    |    |    |    | <_TtC5UIKitP33_D15BA238EFE5BC7B837F42425FD1D61017CustomViewWrapper: 0x7001f54380; frame = (0 0; 154 38); autoresize = W+H; layer = <CALayer: 0x7001de73f0>>
+   |    |    |    |    |    |    |    |    |    |    |    | <UIButton: 0x7001bf6700; frame = (0 0; 154 38); opaque = NO; autoresize = RM+BM; gestureRecognizers = <NSArray: 0x7001e95e80>; layer = <CALayer: 0x7001ebe160>> configuration=<UIButtonConfiguration: 0x17fb248c0> baseStyle=plain macStyle=automatic buttonSize=medium cornerStyle=dynamic title=<0x7002b64760>:'Коментарии 317' contentInsets=default imagePlacement=leading imagePadding=0 titlePadding=1 titleAlignment=automatic automaticallyUpdateForSelection background=<UIBackgroundConfiguration: 0x7004ed6140; Base Style = Custom; cornerRadius = 17>
+   |    |    |    |    |    |    |    |    |    |    |    |    | <_UISystemBackgroundView: 0x7001e27400; frame = (0 0; 154 38); userInteractionEnabled = NO; layer = <CALayer: 0x7001ebe370>; configuration = <UIBackgroundConfiguration: 0x7001ed0620; Base Style = Custom; cornerRadius = 17>>
+   |    |    |    |    |    |    |    |    |    |    |    |    |    | <UIView: 0x7001e71340; frame = (0 0; 154 38); clipsToBounds = YES; userInteractionEnabled = NO; layer = <CALayer: 0x7001ebe310>>
+   |    |    |    |    |    |    |    |    |    |    |    |    |    |    | <UILabel: 0x7001e71180; frame = (12 8.66667; 130 20.3333); text = 'Коментарии 317'; userInteractionEnabled = NO; monochromatic=vibrant, suppressed=NO, rendering=YES; backgroundColor = UIExtendedGrayColorSpace 0 0; layer = <_UILabelLayer: 0x7001e61c80>>
+   |    |    |    |    |    |    |    | <_TtC5UIKitP33_F83AB3ECBB2C378B4FCEB681A4D7DB7430UIPlatformGlassInteractionView: 0x7001e26600; frame = (322 0; 48 48); anchorPoint = (0, 0); layer = <CALayer: 0x7001fc5860>>
+   |    |    |    |    |    |    |    |    | <SwiftUI._UIInheritedView: 0x7001ffda40; frame = (0 0; 48 48); anchorPoint = (0, 0); autoresizesSubviews = NO; layer = <CALayer: 0x7001fc6160>>
+   |    |    |    |    |    |    |    |    |    | <_TtGC5UIKit22UICorePlatformViewHostGVS_32PlatformViewRepresentableAdaptorVS_P10$1c57751ac20ButtonRepresentation__: 0x7001facc00; frame = (5 5; 38 38); anchorPoint = (0, 0); layer = <CALayer: 0x700280f2d0>>
+   |    |    |    |    |    |    |    |    |    |    | <_TtC5UIKitP33_DDE14AA6B49FCAFC5A54255A118E1D8713ButtonWrapper: 0x7001e26000; frame = (0 0; 38 38); autoresize = W+H; layer = <CALayer: 0x700280f990>>
+   |    |    |    |    |    |    |    |    |    |    |    | <_UIButtonBarButton 0x7001ee6580; frame: {{0, 0}, {38, 38}}; barButtonItem: <UIBarButtonItem: 0x7001e70fc0> menuOnTouchDown menu=0x7001c7a200 image=<UIImage:0x1696e0320 symbol(system: ellipsis) {18.333333333333332, 6} baseline=-3,contentInsets={1.3333333333333333, 1.3333333333333333, 1.333333333333333, 1.3333333333333321},alignmentRectInsets={-7.3333333333333321, 0, -7, 0} renderingMode=automatic(template)>>
+   |    |    |    |    |    |    |    |    |    |    |    |    | <_UIModernBarButton: 0x7001c15880; frame = (1 15; 36 8.33333); opaque = NO; userInteractionEnabled = NO; gestureRecognizers = <NSArray: 0x169483560>; layer = <CALayer: 0x700280ea30>>
+   |    |    |    |    |    |    |    |    |    |    |    |    |    | <UIImageView: 0x7001ee6300; frame = (6 0; 24 8.33333); opaque = NO; userInteractionEnabled = NO; monochromatic=vibrant, suppressed=NO, rendering=YES; image = <UIImage:0x7001e93520 symbol "ellipsis"; (24 8)@3{2}>; layer = <CALayer: 0x700280d800>>
+   |    |    |    |    |    |    | <CALayer: 0x7001f70f60> (layer)
+   |    |    |    |    |    |    |    | <CABackdropLayer: 0x7001e8f3c0> (layer)
+   |    |    |    |    |    |    |    |    | <CASDFLayer: 0x7001f70f90> (layer)
+   |    |    |    |    |    |    |    |    |    | <CALayer: 0x7001f70fc0> (layer)
+   |    |    |    |    |    |    |    |    |    |    | <CASDFElementLayer: 0x7001f710e0> (layer)
+   |    |    |    |    |    |    |    |    |    |    | <CASDFElementLayer: 0x7001f71140> (layer)
+   |    |    |    |    |    |    |    |    |    |    | <CASDFElementLayer: 0x7001f71170> (layer)
+   |    |    |    |    |    |    |    | <_TtC7SwiftUIP33_05C1F5BE6EE7940FED05100EA822F7B314SDFPortalLayer: 0x7001e8f340> (layer)
+   |    |    |    |    |    |    |    | <CASDFLayer: 0x7001f71080> (layer)
+   |    |    |    |    |    |    |    |    | <_TtC7SwiftUIP33_05C1F5BE6EE7940FED05100EA822F7B314SDFPortalLayer: 0x7001e8f300> (layer)
+   |    |    |    | <_UIPointerInteractionAssistantEffectContainerView: 0x7001e73640; frame = (0 0; 0 0); userInteractionEnabled = NO; layer = <CALayer: 0x7001c0a8b0>>
+
+(lldb) detach
+Process 90862 detached
+(lldb) quit

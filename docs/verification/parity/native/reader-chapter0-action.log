@@ -1,0 +1,38 @@
+(lldb) process attach --pid 90862
+Process 90862 stopped
+* thread #1, queue = 'com.apple.main-thread', stop reason = signal SIGSTOP
+       frame #0: 0x00000001c3b2ecec QuartzCore`CA::AttrList::get(unsigned int, _CAValueType, void*) const + 16
+QuartzCore`CA::AttrList::get:
+->  0x1c3b2ecec <+16>: ldr    x0, [x0]
+    0x1c3b2ecf0 <+20>: cbz    x0, 0x1c3b2ef80           ; <+676>
+    0x1c3b2ecf4 <+24>: ldr    w8, [x0, #0x8]
+    0x1c3b2ecf8 <+28>: and    w9, w8, #0xffffff
+Target 0: (ReManga) stopped.
+Executable binary set to "/Users/daniilvinogradov/Library/Developer/CoreSimulator/Devices/B68043FC-77A2-4B45-851C-8F706438D763/data/Containers/Bundle/Application/7DA8CD2F-E412-412E-9519-209FD2D61600/ReManga.app/ReManga".
+Architecture set to: arm64-apple-ios-simulator.
+(lldb) command source -s 0 '/tmp/remanga-native-reader-chapter0-action.lldb'
+Executing commands in '/tmp/remanga-native-reader-chapter0-action.lldb'.
+(lldb) expr -l objc++ -- UITabBarController *$tabs=(UITabBarController*)[[[[UIApplication sharedApplication] windows] firstObject] rootViewController]
+(lldb) expr -l objc++ -- UIViewController *$controller=[(UINavigationController*)$tabs.selectedViewController topViewController]
+(lldb) expr -l objc++ -- UICollectionView *$collection=(UICollectionView*)[$controller.view.subviews firstObject]
+(lldb) expr -l objc++ -- NSMutableArray *$queue=[NSMutableArray arrayWithArray:$collection.subviews]
+(lldb) expr -l objc++ -- UISegmentedControl *$segments=nil; while($queue.count){UIView *v=[$queue firstObject];[$queue removeObjectAtIndex:0];if([v isKindOfClass:[UISegmentedControl class]]){$segments=(UISegmentedControl*)v;break;}[$queue addObjectsFromArray:v.subviews];}
+(lldb) expr -l objc++ -- (void)[$segments setSelectedSegmentIndex:1]
+(lldb) expr -l objc++ -- (void)[$segments sendActionsForControlEvents:4096]
+(lldb) expr -l objc++ -- (void)[$collection layoutIfNeeded]
+(lldb) expr -l objc++ -- NSInteger $count=[$collection numberOfItemsInSection:2]
+(lldb) expr -O -l objc++ -- @($count)
+39
+
+(lldb) expr -l objc++ -- (void)[(NSObject*)$collection.delegate performSelector:@selector(collectionView:didSelectItemAtIndexPath:) withObject:$collection withObject:(NSIndexPath*)[NSIndexPath indexPathForItem:$count-1 inSection:2]]
+(lldb) detach
+Process 90862 detached
+(lldb) quit
+warning: (arm64) /Users/daniilvinogradov/Documents/Dev/iOS/ReManga-NXKit/build/reference/Build/Intermediates.noindex/ReManga.build/Debug-iphonesimulator/ReManga.build/Objects-normal/arm64/NSMutableAttributedString+Extensions.o '/Users/daniilvinogradov/Documents/Dev/iOS/ReManga/-NXKit/build/reference/SDKExplicitPrecompiledModules/ObjectiveC-BYM1B3DS73NYQLQXOHI88MUMH.pcm' does not exist
+warning: (arm64) /Users/daniilvinogradov/Documents/Dev/iOS/ReManga-NXKit/build/reference/Build/Intermediates.noindex/ReManga.build/Debug-iphonesimulator/ReManga.build/Objects-normal/arm64/NSMutableAttributedString+Extensions.o Unable to locate module needed for external types.
+Debugging will be degraded due to missing types. Rebuilding the project will regenerate the needed module files.
+warning: (arm64) /Users/daniilvinogradov/Documents/Dev/iOS/ReManga-NXKit/build/reference/Build/Intermediates.noindex/Kingfisher.build/Debug-iphonesimulator/Kingfisher-t.build/Objects-normal/arm64/ImageDrawing.o '/Users/daniilvinogradov/Documents/Dev/iOS/ReManga/-NXKit/build/reference/SDKExplicitPrecompiledModules/SwiftShims-1XVEKITYBL1TZ01ABR3YXCD94.pcm' does not exist
+warning: (arm64) /Users/daniilvinogradov/Documents/Dev/iOS/ReManga-NXKit/build/reference/Build/Intermediates.noindex/Kingfisher.build/Debug-iphonesimulator/Kingfisher-t.build/Objects-normal/arm64/ImageDrawing.o Unable to locate module needed for external types.
+Debugging will be degraded due to missing types. Rebuilding the project will regenerate the needed module files.
+warning: (arm64) /Users/daniilvinogradov/Documents/Dev/iOS/ReManga-NXKit/build/reference/Build/Intermediates.noindex/Kingfisher.build/Debug-iphonesimulator/Kingfisher-t.build/Objects-normal/arm64/ImageDrawing.o '/Users/daniilvinogradov/Documents/Dev/iOS/ReManga/-NXKit/build/reference/SDKExplicitPrecompiledModules/_Builtin_stddef-66E7IEIKU86OYI1OWXWUUP2YB.pcm' does not exist
+warning: (arm64) /Users/daniilvinogradov/Documents/Dev/iOS/ReManga-NXKit/build/reference/Build/Intermediates.noindex/Kingfisher.build/Debug-iphonesimulator/Kingfisher-t.build/Objects-normal/arm64/ImageDrawing.o '/Users/daniilvinogradov/Documents/Dev/iOS/ReManga/-NXKit/build/reference/SDKExplicitPrecompiledModules/_DarwinFoundation2-BBD290VZE46AHSHK870229SYQ.pcm' does not exist

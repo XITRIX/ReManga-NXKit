@@ -1,0 +1,56 @@
+(lldb) process attach --pid 90862
+Process 90862 stopped
+* thread #1, queue = 'com.apple.main-thread', stop reason = signal SIGSTOP
+       frame #0: <addr> libsystem_kernel.dylib`mach_msg2_trap + 8
+libsystem_kernel.dylib`mach_msg2_trap:
+->  <addr> <+8>: ret    
+
+libsystem_kernel.dylib`macx_swapon:
+    <addr> <+0>: mov    x16, #-<addr>               ; =-48 
+    <addr> <+4>: svc    #<addr>
+    <addr> <+8>: ret    
+Target 0: (ReManga) stopped.
+Executable binary set to "/Users/daniilvinogradov/Library/Developer/CoreSimulator/Devices/B68043FC-77A2-4B45-851C-8F706438D763/data/Containers/Bundle/Application/7DA8CD2F-E412-412E-9519-209FD2D61600/ReManga.app/ReManga".
+Architecture set to: arm64-apple-ios-simulator.
+(lldb) command source -s 0 '/tmp/remanga-native-text-probe.lldb'
+Executing commands in '/tmp/remanga-native-text-probe.lldb'.
+(lldb) expr -l objc++ -- UITextView *$probe=(UITextView*)[[UITextView alloc] initWithFrame:(CGRect){{0,0},{300,200}}]
+(lldb) expr -l objc++ -- (void)[$probe setFont:(UIFont*)[UIFont systemFontOfSize:(double)15]]
+(lldb) expr -l objc++ -- (void)[$probe setText:@"A temporary text layout probe with enough words to wrap over several lines. This captures the native text sizing semantics with a trailing scroll content inset."]
+(lldb) expr -l objc++ -- struct CaptureSize {double width; double height;}; CaptureSize $fit=((CaptureSize(*)(id,SEL,CaptureSize))[$probe methodForSelector:@selector(sizeThatFits:)])($probe,@selector(sizeThatFits:), CaptureSize{300,1000});
+warning: (arm64) /Users/daniilvinogradov/Documents/Dev/iOS/ReManga-NXKit/build/reference/Build/Intermediates.noindex/ReManga.build/Debug-iphonesimulator/ReManga.build/Objects-normal/arm64/NSMutableAttributedString+Extensions.o '/Users/daniilvinogradov/Documents/Dev/iOS/ReManga/-NXKit/build/reference/SDKExplicitPrecompiledModules/ObjectiveC-BYM1B3DS73NYQLQXOHI88MUMH.pcm' does not exist
+warning: (arm64) /Users/daniilvinogradov/Documents/Dev/iOS/ReManga-NXKit/build/reference/Build/Intermediates.noindex/ReManga.build/Debug-iphonesimulator/ReManga.build/Objects-normal/arm64/NSMutableAttributedString+Extensions.o Unable to locate module needed for external types.
+Debugging will be degraded due to missing types. Rebuilding the project will regenerate the needed module files.
+warning: (arm64) /Users/daniilvinogradov/Documents/Dev/iOS/ReManga-NXKit/build/reference/Build/Intermediates.noindex/Kingfisher.build/Debug-iphonesimulator/Kingfisher-t.build/Objects-normal/arm64/ImageDrawing.o '/Users/daniilvinogradov/Documents/Dev/iOS/ReManga/-NXKit/build/reference/SDKExplicitPrecompiledModules/SwiftShims-1XVEKITYBL1TZ01ABR3YXCD94.pcm' does not exist
+warning: (arm64) /Users/daniilvinogradov/Documents/Dev/iOS/ReManga-NXKit/build/reference/Build/Intermediates.noindex/Kingfisher.build/Debug-iphonesimulator/Kingfisher-t.build/Objects-normal/arm64/ImageDrawing.o Unable to locate module needed for external types.
+Debugging will be degraded due to missing types. Rebuilding the project will regenerate the needed module files.
+warning: (arm64) /Users/daniilvinogradov/Documents/Dev/iOS/ReManga-NXKit/build/reference/Build/Intermediates.noindex/Kingfisher.build/Debug-iphonesimulator/Kingfisher-t.build/Objects-normal/arm64/ImageDrawing.o '/Users/daniilvinogradov/Documents/Dev/iOS/ReManga/-NXKit/build/reference/SDKExplicitPrecompiledModules/_Builtin_stddef-66E7IEIKU86OYI1OWXWUUP2YB.pcm' does not exist
+warning: (arm64) /Users/daniilvinogradov/Documents/Dev/iOS/ReManga-NXKit/build/reference/Build/Intermediates.noindex/Kingfisher.build/Debug-iphonesimulator/Kingfisher-t.build/Objects-normal/arm64/ImageDrawing.o '/Users/daniilvinogradov/Documents/Dev/iOS/ReManga/-NXKit/build/reference/SDKExplicitPrecompiledModules/_DarwinFoundation2-BBD290VZE46AHSHK870229SYQ.pcm' does not exist
+(lldb) p $fit
+(CaptureSize)  (width = 293, height = 105.66666666666667)
+(lldb) expr -O -l objc++ -- NSStringFromCGSize($probe.contentSize)
+{300, 106}
+
+(lldb) expr -O -l objc++ -- NSStringFromCGSize([(NSTextContainer*)$probe.textContainer size])
+{300, 1.7976931348623157e+308}
+
+(lldb) expr -O -l objc++ -- NSStringFromUIEdgeInsets($probe.textContainerInset)
+{8, 0, 8, 0}
+
+(lldb) expr -O -l objc++ -- @([(NSTextContainer*)$probe.textContainer lineFragmentPadding])
+5
+
+(lldb) expr -l objc++ -- (void)[$probe setContentInset:(UIEdgeInsets){0,0,0,60}]
+(lldb) expr -l objc++ -- (void)[$probe layoutIfNeeded]
+(lldb) expr -l objc++ -- struct CaptureSize2 {double width; double height;}; CaptureSize2 $fit2=((CaptureSize2(*)(id,SEL,CaptureSize2))[$probe methodForSelector:@selector(sizeThatFits:)])($probe,@selector(sizeThatFits:), CaptureSize2{300,1000});
+(lldb) p $fit2
+(CaptureSize2)  (width = 293, height = 105.66666666666667)
+(lldb) expr -O -l objc++ -- NSStringFromCGSize($probe.contentSize)
+{240, 106}
+
+(lldb) expr -O -l objc++ -- NSStringFromCGSize([(NSTextContainer*)$probe.textContainer size])
+{240, 1.7976931348623157e+308}
+
+(lldb) detach
+Process 90862 detached
+(lldb) quit
