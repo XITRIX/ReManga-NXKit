@@ -5,6 +5,13 @@
 * nlohmann/json 3.11.3: ThirdParty/json/json.hpp, MIT license (full notice in header).
   Source: https://github.com/nlohmann/json/releases/tag/v3.11.3.
 * libcurl: Switch HTTP/TLS transport supplied by devkitPro; see the curl license.
+* Switch 2 build: [libounce and OunceVK](https://github.com/ouncebrew/ounce-devkit)
+  supply the Switch 2 runtime and Vulkan driver. Their notices accompany the SDK packages.
+* Inter 4.0: The Inter Project Authors, SIL Open Font License 1.1.
+  The font files and license are embedded in the Switch 2 NRO.
+  Source: https://github.com/rsms/inter/releases/tag/v4.0.
+* Switch 2 HTTPS trust bundle: Mozilla CA certificates from 5 November 2026,
+  in PEM format from https://curl.se/docs/caextract.html.
 * Native ReManga reference: local source revision 720f8e9. The app icon and provider
   logos are reused from the user's reference application; Swift code is not linked.
   C++ application code translates the reference source. Fallback line icons are authored app-local SVGs.

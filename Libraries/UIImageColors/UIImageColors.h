@@ -1,11 +1,11 @@
 #pragma once
 #include <UIColor.h>
-#include <UIImage.h>
+#include "include/core/SkImage.h"
 #include <optional>
 namespace ReManga {
 struct UIImageColors {
   NXKit::UIColor background, primary, secondary, detail;
 };
 std::optional<UIImageColors>
-getColors(const std::shared_ptr<NXKit::UIImage> &image);
+getColors(const sk_sp<SkImage> &image, NXKit::NXFloat displayScale);
 } // namespace ReManga

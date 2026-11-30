@@ -30,6 +30,9 @@ HTTPResponse requestHTTPS(const std::string &url) {
   curl_easy_setopt(h, CURLOPT_MAXREDIRS, 4L);
   curl_easy_setopt(h, CURLOPT_PROTOCOLS, CURLPROTO_HTTPS);
   curl_easy_setopt(h, CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTPS);
+#ifdef PLATFORM_SWITCH2
+  curl_easy_setopt(h, CURLOPT_CAINFO, "romfs:/cacert.pem");
+#endif
   curl_easy_setopt(h, CURLOPT_NOSIGNAL, 1L);
   curl_easy_setopt(h, CURLOPT_CONNECTTIMEOUT, 12L);
   curl_easy_setopt(h, CURLOPT_TIMEOUT, 40L);

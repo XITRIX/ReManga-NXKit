@@ -28,6 +28,28 @@ The current cell audit follows the same rule. Profile uses the source `textWithV
 
 The settled native Profile measurement is content height 492.6667 with 48-point unauthenticated rows. The initial 496-point content/49.6667-point rows were transient; they are not a reason to insert a compensating app constant.
 
+NXKit starts preparing the two-member glass SkSL program in the background
+when the first container is created, using the same path on all platforms.
+ReManga's iPhone profile identified the compilation hitch in shared code.
+NXKit also reuses rasterized native symbols during layout. ReManga prepares
+image pixels and the Details palette in the existing asset workers.
+The cover can appear before its gradient palette is ready. Cache, view and
+gradient updates stay on the main queue, and the Details controller ignores
+palette results from superseded cover requests.
+
+The kaiHEN build uses libounce and OunceVK through the Switch 2 toolchain.
+It shares NXKit's SDL and Graphite/Vulkan code with the original Switch
+target and keys its shader cache to the Switch 2 driver. The Switch 2 NRO
+includes Inter in four weights and uses ReManga's authored portable
+symbols. The embedded Mozilla CA bundle supplies libcurl's trust roots
+for HTTPS.
+
+Nintendo Vulkan presentation uses a GPU copy when the swapchain cannot be
+sampled or used as a Graphite input attachment. Each swapchain image has
+its own render texture and semaphores in that path. This supports OunceVK's
+transfer-only presentation path while retaining backdrop sampling on the
+render texture.
+
 ## Simulator parity pass, 2026-11-16
 
 This pass follows the original Swift/XIB responsibilities and UIKit calls. The
@@ -69,3 +91,21 @@ with the current headless Simulator inspection path; their parity is unverified.
 All continued testing after the user's steering is Simulator-only. The later request separately authorizes refreshing the iPhone installation, without physical testing.
 
 Maximum-height sheets use a private opaque semantic background and identity transform, selected from the live maximum detent. Smaller sheets retain floating glass. Sidebar multiselect reserves the standard 44-point leading slot, uses regular-weight unchecked symbols in tertiary ink and selected inherited accent, and starts separators at the actual content margin. These corrections are shared UIKit behavior and are covered by focused regression executables; there are no ReManga-specific dimensions in the SDK.
+
+UIButton uses the inherited drawing environment and updates its configuration from the existing trait, tint and control-state callbacks. The build helper skips the legacy source-port patch for NXKit revision `be5081a` and its descendants because that revision incorporates the patch. Older revisions still use the patch checks.
+
+The shared navigation bar consumes accessory height from the bottom row first and uses that order for scroll settling. The large-title transition follows its own row height. The shrinking search capsule clips its centered, full-size contents. The viewport bounds also limit the hit regions.
+
+In a navigation bar, search uses the visible fraction of its row to resize the capsule and bottom padding together. The same fraction drives field-content opacity in both scroll directions, with zero opacity when half the row remains.
+
+Push and pop temporarily place each live search bar on its screen's title carrier. That carrier supplies the slide and reveal mask for both timed transitions and reversible edge swipes. After settlement, the visible search bar returns above the glass for normal hit testing.
+
+The mounted search field animates into the inline navigation row on activation without replacing the text input view. The navigation controller freezes its ordinary collapse calculation while search is active and resumes it on dismissal. The glass X dismisses search and the inline clear icon only edits the query.
+
+The active search field and X use the same glass container. The clipped editable field is a child of its glass, so foreground drawing follows the same transform as the material. The backdrop opacity animates independently of the field's contents. The X continues to use UIButton's glass tracking.
+
+The top and any enabled soft bottom scroll-edge effects extend their blur and fade 12 points into the content. The viewport clips that extension, while actual chrome geometry still determines activation and layout.
+
+Active navigation search ends the top soft pocket at the top of the search row. The status-bar area can still blur and fade, while the row retains its scroll inset and its glass samples the content directly.
+
+Search dismissal uses the active scroll view's adjusted top. At the top, the large title and search row expand with the content. After scrolling, dismissal preserves the content offset and restores the inline title, honoring an explicitly pinned search row.

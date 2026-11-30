@@ -33,6 +33,6 @@ private:
   NXKit::NXFloat contentOffset() const;
   size_t imageGeneration = 0;
   void layoutBackground();
-  void updateGradientBlobsView(const std::shared_ptr<NXKit::UIImage> &);
+  void updateGradientBlobsView(const std::optional<UIImageColors> &);
 };
 } // namespace ReManga

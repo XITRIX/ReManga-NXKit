@@ -3,6 +3,9 @@
 #include "Core/PortableSymbols.h"
 #include "Utils/Properties.h"
 #include "ui/Screens.hpp"
+#ifdef PLATFORM_SWITCH2
+#include "platforms/switch2/Typography.hpp"
+#endif
 #include <SDL3/SDL.h>
 #include <cstdlib>
 #include <romfs/romfs.hpp>
@@ -16,6 +19,9 @@ bool App::applicationDidFinishLaunchingWithOptions(
     SDL_SetWindowTitle(windows[i], "ReManga");
   SDL_free(windows);
   DEFAULT_ROMFS_REGISTRATION
+#ifdef PLATFORM_SWITCH2
+  installSwitch2Typography();
+#endif
   registerPortableSymbols();
   Image::assetResolver = [](const auto &name, auto traits) {
     if (name == "ReManga")

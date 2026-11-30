@@ -13,6 +13,7 @@ Reference: native ReManga working tree based on `720f8e9`; SDK base `1e613eb3`. 
 | Profile | Original unauthenticated groups/rows, logos and 38-point color strip; no invented bell/About/local-bookmark rows. | Authentication, account/bookmark/detail screens, alternate backends and native color-picker UI. |
 | Backend selection | Persisted source popup values. Selecting an unported backend now visibly reports the missing adapter and clears ReManga content. | NewManga/MangaDex adapters are not implemented; the app never silently relabels ReManga data. |
 | Cross-platform | Shared C++ UIKit screens, Apple HTTP transport, libcurl on Switch, portable symbol provider. | Switch hardware/focus/network verification; fallback icons differ from Apple's system catalog. |
+| Switch 2 (kaiHEN) | Shared C++ UIKit screens with libounce, OunceVK, Inter and the authored portable symbols. | Console launch, live HTTPS, input and visual parity remain unverified. Inter and the icons differ from the native iOS assets. |
 
 Screenshots in `reference/` are from the unchanged Swift app. `verification/source-port-*.png` are from the source port. Older prototype captures, if retained, are not evidence for this implementation. Use the same device, theme, content, scroll position and navigation lifecycle before drawing visual conclusions.
 
@@ -22,6 +23,30 @@ The current source audit restored Profile currency/subtitle visibility, currency
 
 The offline [side-by-side report](verification/parity/index.html) uses the editable [manifest](verification/parity/manifest.json) to keep capture availability separate from explicit visual review. A pair of screenshots alone does not verify interaction behavior or pixel parity.
 
-The final comparison report contains 13 reviewed native/port pairs out of 15 scenarios, each tied to capture hashes. ReaderComments and ColorPicker lack valid native counterparts and remain unverified. Search is reviewed with an explicit state mismatch: active native search replaces navigation chrome, while the current portable implementation retains the large title and text Cancel action. No percentage or pixel-equivalence claim is made.
+The 17 November comparison report contains 13 reviewed native/port pairs out of 15 scenarios, each tied to capture hashes. ReaderComments and ColorPicker lack valid native counterparts and remain unverified. The Search pair predates the 29 November activation update.
 
 This pass restored native collapsed Filters geometry (404-point custom detent plus live safe area), maximum-detent full-width opaque presentation, sidebar text/accessory spacing and separator alignment. Reader toolbar capsules/overflow and paid-button corners follow native evidence. Remaining measured gaps include Reader header height (44 versus 49.333 points), Details header fitting (about 6.083 points), chapter-row fitting and subpixel grid origins. Exact symbol metrics and materials still differ. App-specific compensating heights were not introduced.
+
+The Catalog idle rendering fix is in the NXKit submodule. Drawing an unchanged button no longer queues a configuration update. Measuring the idle refresh rate on a physical iPhone remains open for this checkout.
+
+Catalog search collapses before the large navigation title. The search text and icons stay full size and centered as the shrinking bounds clip them from the top and bottom. A matched native-device capture of the intermediate scroll positions remains open.
+
+The search capsule starts shrinking with the first scroll movement. Its text and icons fade from full opacity to zero over the first half of the collapse.
+
+Search follows the large title and its screen during animated pushes, pops and edge swipes. A cancelled swipe restores the source screen's search.
+
+Catalog search activation moves the field to the 54-point inline navigation row, fades the ordinary chrome, and brings in the trailing 44-point glass close button. For an empty query, `UITextField` blinks the caret before the placeholder. The matched Simulator recordings confirm the resting geometry and show differences in early activation frame pacing and the timing of the title's return.
+
+The active search field and X render through one glass container, with separate touch feedback and hit targets. The text, caret, magnifier and inline Clear move with the field's glass when pressed.
+
+The shared glass renderer starts preparing its two-member SkSL program in the background across platforms. Startup cost and first-draw timing on Android and Switch remain unmeasured.
+
+Vertical soft scroll-edge effects extend 12 points past the live chrome boundary to improve readability.
+
+During active search, the top soft pocket ends above the search row so its glass renders over direct content.
+
+Closing search at the top restores the expanded title and search field. Closing after scrolling keeps the current content position and returns to the inline title.
+
+Details displays the cover as soon as its raster is ready and installs the
+fluid gradient when the palette returns from the asset worker. The sampling
+resolution, selected colors and gradient recipe are preserved.

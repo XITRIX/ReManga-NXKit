@@ -43,7 +43,8 @@ public:
   void willDismissSearchController(
       const std::shared_ptr<UISearchController> &) override {
     ++searchToken;
-    if (auto self = parent.lock())
+    if (auto self = parent.lock();
+        self && !self->viewModel->searchQuery.value().empty())
       self->viewModel->searchQuery.accept("");
   }
   void updateSearchResultsForSearchController(

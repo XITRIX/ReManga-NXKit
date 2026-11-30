@@ -3,6 +3,10 @@ set -eu
 cd "$(dirname "$0")/.."
 patch_file="$PWD/patches/NXKit-source-port.patch"
 sdk_dir="$PWD/ThirdParty/NXKit"
+# This NXKit revision already includes the source-port patch.
+if git -C "$sdk_dir" merge-base --is-ancestor be5081aebc7723356294e6635facaac837c7c100 HEAD 2>/dev/null; then
+    exit 0
+fi
 if [ ! -f "$patch_file" ]; then
     echo "Missing source-port SDK patch: $patch_file" >&2
     exit 1

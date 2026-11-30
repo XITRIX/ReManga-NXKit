@@ -331,28 +331,22 @@ void Services::image(std::string url,
   _pendingImages[url].push_back(std::move(done));
   const auto fallback = _fallbacks.contains(url) ? _fallbacks.at(url) : "";
   work([this, url, fallback] {
-    std::vector<std::byte> bytes;
-    std::string error;
+    Result<std::shared_ptr<NXKit::UIImage>> r;
     try {
-      bytes = cachedBytes(url, fallback);
-    } catch (const std::exception &e) {
-      error = e.what();
-    }
-    onMain([this, url, bytes = std::move(bytes), error = std::move(error)] {
-      Result<std::shared_ptr<NXKit::UIImage>> r;
-      r.error = error;
-      if (r.error.empty()) {
-        r.value = NXKit::UIImage::fromData(
-            std::make_shared<NXKit::NXData>(bytes.data(), bytes.size()), 1);
-        if (!r.value || r.value->size().width <= 0 ||
-            r.value->size().height <= 0) {
-          r.value = nullptr;
-          r.error = "Изображение не поддерживается";
-          std::error_code ignored;
-          fs::remove(cachePath(url), ignored);
-          fs::remove(cachePath(url).string() + ".json", ignored);
-        }
+      const auto bytes = cachedBytes(url, fallback);
+      r.value = NXKit::UIImage::fromData(
+          std::make_shared<NXKit::NXData>(bytes.data(), bytes.size()), 1);
+      if (!r.value || r.value->size().width <= 0 || r.value->size().height <= 0) {
+        r.value.reset();
+        r.error = "Изображение не поддерживается";
+        std::error_code ignored;
+        fs::remove(cachePath(url), ignored);
+        fs::remove(cachePath(url).string() + ".json", ignored);
       }
+    } catch (const std::exception &e) {
+      r.error = e.what();
+    }
+    onMain([this, url, r = std::move(r)] {
       if (r.value) {
         const size_t cost = static_cast<size_t>(r.value->size().width *
                                                 r.value->size().height * 4);
@@ -373,6 +367,18 @@ void Services::image(std::string url,
       for (auto &callback : callbacks)
         callback(r);
     });
+  });
+}
+void Services::imageColors(
+    const std::shared_ptr<NXKit::UIImage> &image,
+    std::function<void(std::optional<UIImageColors>)> done) {
+  // Copy the immutable raster and density before entering an asset worker.
+  const auto pixels = image && image->cgImage() ? image->cgImage()->pointee : nullptr;
+  const auto context = NXKit::SkiaCtx::main();
+  const auto scale = context ? context->getScaleFactor() : 1;
+  work([pixels, scale, done = std::move(done)] {
+    auto palette = getColors(pixels, scale);
+    onMain([done, palette = std::move(palette)] { done(palette); });
   });
 }
 void Services::download(Manga manga, Chapter chapter,

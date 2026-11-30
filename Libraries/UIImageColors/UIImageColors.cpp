@@ -1,22 +1,25 @@
 // C++ translation of jathu/UIImageColors. See LICENSE in this directory.
 // Copyright Jathu Satkunarajah; based on Panic's Cocoa algorithm.
 #include "UIImageColors.h"
-#include "include/core/SkBitmap.h"
 #include "include/core/SkCanvas.h"
+#include "include/core/SkPixmap.h"
 #include "include/core/SkSurface.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <map>
+#include <unordered_map>
 using namespace NXKit;
 namespace ReManga {
 namespace {
 struct RGB {
   double r, g, b;
-  int key() const { return int(r) * 1000000 + int(g) * 1000 + int(b); }
+  static constexpr int key(int red, int green, int blue) {
+    return (red << 16) | (green << 8) | blue;
+  }
+  int key() const { return key(int(r), int(g), int(b)); }
   static RGB from(int key) {
-    return {double(key / 1000000), double((key / 1000) % 1000),
-            double(key % 1000)};
+    return {double((key >> 16) & 255), double((key >> 8) & 255),
+            double(key & 255)};
   }
   bool dark() const { return .2126 * r + .7152 * g + .0722 * b < 127.5; }
   bool blackOrWhite() const {
@@ -78,82 +81,86 @@ struct RGB {
   }
 };
 } // namespace
-std::optional<UIImageColors> getColors(const std::shared_ptr<UIImage> &image) {
-  if (!image || !image->cgImage() || image->size().width <= 0 ||
-      image->size().height <= 0)
+std::optional<UIImageColors> getColors(const sk_sp<SkImage> &image,
+                                       NXFloat displayScale) {
+  if (!image || image->width() <= 0 || image->height() <= 0)
     return {};
-  const auto scale = SkiaCtx::main() ? SkiaCtx::main()->getScaleFactor() : 1;
-  const auto size = image->size();
-  const auto factor = 250 * scale / std::max(size.width, size.height);
-  const int width = std::max(1, int(size.width * factor)),
-            height = std::max(1, int(size.height * factor));
+  const auto factor = 250 * displayScale / std::max(image->width(), image->height());
+  const int width = std::max(1, int(image->width() * factor)),
+            height = std::max(1, int(image->height() * factor));
   auto surface = SkSurfaces::Raster(SkImageInfo::MakeN32Premul(width, height));
+  if (!surface) return {};
   surface->getCanvas()->clear(SK_ColorTRANSPARENT);
-  surface->getCanvas()->drawImageRect(image->cgImage()->pointee,
-                                      SkRect::MakeWH(width, height),
+  surface->getCanvas()->drawImageRect(image, SkRect::MakeWH(width, height),
                                       SkSamplingOptions(SkFilterMode::kLinear));
-  SkBitmap pixels;
-  pixels.allocN32Pixels(width, height);
-  if (!surface->readPixels(pixels, 0, 0))
+  SkPixmap pixels;
+  if (!surface->peekPixels(&pixels))
     return {};
-  std::map<int, int> counts;
-  for (int x = 0; x < width; ++x)
-    for (int y = 0; y < height; ++y) {
+  std::unordered_map<int, int> counts;
+  for (int y = 0; y < height; ++y)
+    for (int x = 0; x < width; ++x) {
       auto c = pixels.getColor(x, y);
       if (SkColorGetA(c) >= 127)
-        ++counts[int(SkColorGetR(c)) * 1000000 + int(SkColorGetG(c)) * 1000 +
-                 int(SkColorGetB(c))];
+        ++counts[RGB::key(SkColorGetR(c), SkColorGetG(c), SkColorGetB(c))];
     }
-  using Count = std::pair<int, int>;
-  std::vector<Count> sorted;
-  const auto order = [](const Count &a, const Count &b) {
-    return a.second > b.second;
+  struct RankedColor {
+    int color;
+    int frequency;
+    int sourceColor;
   };
-  for (const auto &pair : counts)
-    if (pair.second > int(height * .01))
-      sorted.push_back(pair);
-  std::stable_sort(sorted.begin(), sorted.end(), order);
-  Count edge = sorted.empty() ? Count{0, 1} : sorted.front();
-  if (RGB::from(edge.first).blackOrWhite())
+  std::vector<RankedColor> sorted;
+  const auto order = [](const RankedColor &a, const RankedColor &b) {
+    // Preserve ascending source RGB order for ties, including after saturation.
+    if (a.frequency == b.frequency)
+      return a.sourceColor < b.sourceColor;
+    return a.frequency > b.frequency;
+  };
+  for (const auto &[color, frequency] : counts)
+    if (frequency > int(height * .01))
+      sorted.push_back({color, frequency, color});
+  std::sort(sorted.begin(), sorted.end(), order);
+  auto edge = sorted.empty() ? RankedColor{0, 1, 0} : sorted.front();
+  if (RGB::from(edge.color).blackOrWhite())
     for (size_t i = 1; i < sorted.size(); ++i) {
-      if (double(sorted[i].second) / edge.second <= .3)
+      if (double(sorted[i].frequency) / edge.frequency <= .3)
         break;
-      if (!RGB::from(sorted[i].first).blackOrWhite()) {
+      if (!RGB::from(sorted[i].color).blackOrWhite()) {
         edge = sorted[i];
         break;
       }
     }
-  std::array<int, 4> proposed = {edge.first, -1, -1, -1};
-  const auto background = RGB::from(edge.first);
+  std::array<int, 4> proposed = {edge.color, -1, -1, -1};
+  const auto background = RGB::from(edge.color);
   const auto darkText = !background.dark();
   sorted.clear();
-  for (const auto &pair : counts) {
-    auto rgb = RGB::from(pair.first).saturated(.15);
+  for (const auto &[sourceColor, frequency] : counts) {
+    auto rgb = RGB::from(sourceColor).saturated(.15);
     if (rgb.dark() == darkText) {
-      auto found = counts.find(rgb.key());
-      sorted.emplace_back(rgb.key(), found == counts.end() ? 0 : found->second);
+      const auto color = rgb.key();
+      const auto found = counts.find(color);
+      sorted.push_back({color, found == counts.end() ? 0 : found->second, sourceColor});
     }
   }
-  std::stable_sort(sorted.begin(), sorted.end(), order);
-  for (auto pair : sorted) {
-    auto color = RGB::from(pair.first);
+  std::sort(sorted.begin(), sorted.end(), order);
+  for (const auto &candidate : sorted) {
+    auto color = RGB::from(candidate.color);
     if (proposed[1] == -1) {
       if (color.contrasting(background))
-        proposed[1] = pair.first;
+        proposed[1] = candidate.color;
     } else if (proposed[2] == -1) {
       if (color.contrasting(background) &&
           RGB::from(proposed[1]).distinct(color))
-        proposed[2] = pair.first;
+        proposed[2] = candidate.color;
     } else if (proposed[3] == -1 && color.contrasting(background) &&
                RGB::from(proposed[1]).distinct(color) &&
                RGB::from(proposed[2]).distinct(color)) {
-      proposed[3] = pair.first;
+      proposed[3] = candidate.color;
       break;
     }
   }
   for (size_t i = 1; i < 4; ++i)
     if (proposed[i] == -1)
-      proposed[i] = background.dark() ? 255255255 : 0;
+      proposed[i] = background.dark() ? RGB::key(255, 255, 255) : 0;
   return UIImageColors{
       RGB::from(proposed[0]).color(), RGB::from(proposed[1]).color(),
       RGB::from(proposed[2]).color(), RGB::from(proposed[3]).color()};

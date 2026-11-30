@@ -1,5 +1,137 @@
 # Source-port verification · 16 November 2026
 
+## Switch 2 launch fix · 30 November 2026
+
+The first installed NRO returned to HBMenu. The linked OunceVK WSI advertises
+`0x13` for swapchain image usage: color attachment, transfer source and
+transfer destination. NXKit previously required `0x97`, which includes
+sampling and input attachments. The updated build renders to a Graphite
+texture and copies to the acquired swapchain image on the GPU when direct
+rendering is unavailable. The Switch 2 NRO rebuilt and ReManga model tests
+passed. A physical launch remains unverified. The next attempted launch
+writes renderer output to `/switch/ReManga-startup.log` once main is reached.
+
+## Switch 2 kaiHEN build · 29 November 2026
+
+Built the Release NRO with devkitA64 15.2.0, libounce 20261127, OunceVK
+20261123.1 and Graphite/Vulkan Skia from the pinned source. The ELF is
+AArch64 with no dynamic library dependencies. Inspected the NRO header,
+icon, NACP and RomFS. Each of the four Inter fonts, its license and the
+118-certificate CA bundle matched its source bytes. Portable search and
+toolbar fallback icons are also embedded. ReManga model tests passed.
+Launch, rendering, input and HTTPS remain unverified on a physical Switch 2.
+
+## Portable glass shader preparation · 29 November 2026
+
+The macOS glass-container and navigation suites passed with the shared
+preparation path. The arm64 iPhone app built. The changed source compiled
+with the Android arm64 NDK and devkitA64, and devkitA64 linked a minimal
+Switch executable using the same C++ future and worker APIs. Android and
+Switch renderer execution and timing remain unverified.
+
+## Interactive search field contents · 29 November 2026
+
+The navigation regression records the field content's raster drawing position
+during a routed glass press and after release. It verifies that the field
+contents follow the glass, the backdrop fades independently on activation,
+and Clear and the trailing X each respond to their own touch. The navigation,
+collection/search, gesture, glass-container and scroll-edge suites and
+ReManga model tests passed. Xcode signed, installed and launched the updated
+arm64 build on `iPhone Pro XITRIX`.
+
+On the installed build (iPhone 15 Pro Max, iOS 27.2), one search activation
+initially showed a blinking caret without a visible software keyboard. LLDB
+confirmed that SDL's UIKit field was first responder and had received a
+347-point keyboard frame. The keyboard appeared after resuming. It also
+opened on the first tap after a fresh launch without the debugger and after
+foregrounding with search open. A native key updated the query. Return hid
+the keyboard while keeping the results open, and tapping the field brought
+it back. The cause of the initial missing keyboard remains unconfirmed.
+
+## Interaction hitch profile on iPhone · 29 November 2026
+
+The RelWithDebInfo build ran on an iPhone 15 Pro Max with iOS 27.2, a 120 Hz
+display and Low Power Mode off. The replay opened and dismissed search at
+the top and after scrolling, scrolled the Catalog, Details and Chapters,
+exercised an animated Details push and pop and an interactive edge pop,
+and visited History, Downloads and Profile. It used SDL finger events for
+drags and the app's responder and controller paths for the other actions.
+The phone reported successful edge pop and an unchanged offset when closing
+search after scrolling. The empty library tabs supplied tab-switch coverage.
+
+| Measurement | Before | After |
+| --- | ---: | ---: |
+| CPU render phase of the first focused search frame | 108–112 ms | 2.6–2.7 ms |
+| Peak layout pass on opening Chapters | 58–72 ms | 35–45 ms |
+| Details palette extraction on the main thread | 266–267 ms | Moved to the asset worker |
+
+The first search render spent 106 ms compiling the two-member SkSL program.
+The final first-focus frame still spent 25 ms on Metal submission. In the
+debugger-attached run, the first native keyboard activation alone took 1.4 s
+and later activations took 66–68 ms. The final replay measured 8.3 ms median
+presentation intervals for Catalog, Details and Chapters scroll. The 95th
+percentile in those phases was 16.7 ms. Details push and dismissal of search
+while scrolling still had isolated intervals of 42–50 ms. These are frame
+diagnostics from the scripted phases, with pauses above 125 ms excluded from
+interval summaries. Natural refresh-rate changes can contribute to the
+remaining intervals.
+
+Six macOS suites passed for label and symbol configuration, the dispatch
+queue, collection/search, scroll edges, navigation and glass containers.
+ReManga model tests passed. Forty-five palette comparisons at 1×, 2× and 3×
+produced the same colors as the original sampler. The iPhone replay checked
+cached symbol metrics, scale separation and independent image wrappers.
+Xcode signed, installed and launched the regular optimized build on the
+same iPhone after the replay.
+
+## Search dismissal and scroll position · 29 November 2026
+
+On the iPhone 18 Pro Simulator, closing Catalog search at the top restored the large title and search field. After scrolling, closing search showed the inline title and kept the manga covers at the same vertical positions. The macOS navigation regression verifies that the content stays in place and the large title stays hidden during dismissal, even one point below the top. The macOS navigation, scroll-edge and collection/search suites, ReManga model tests, and arm64 iPhone build passed. Xcode signed, installed and launched the updated build on `iPhone Pro XITRIX`.
+
+## Top scroll pocket during search · 29 November 2026
+
+The macOS scroll-edge and navigation suites and ReManga model tests passed. The raster test compares active search with and without the soft pocket and confirms identical content beneath the search row, with filtering still visible above it. Dismissal restores the 12-point extension. The signed arm64 iPhone build passed.
+
+## 12-point soft scroll edges · 29 November 2026
+
+The macOS scroll-edge and navigation suites and ReManga model tests passed with the 12-point extension. Xcode signed, installed and launched the update on `iPhone Pro XITRIX`.
+
+## Vertical soft scroll edges · 29 November 2026
+
+The macOS scroll-edge and navigation suites and ReManga model tests passed. The raster check verifies reduced contrast at the original chrome boundary and sharp content beyond the 20-point extension. Geometry checks cover unclipped and viewport-clipped extents, style resolution, and activation at the first point of actual occlusion. The arm64 iPhone build passed.
+
+## Shared search glass · 29 November 2026
+
+ReManga model tests and five focused macOS suites passed for navigation, collection/search, button, gesture and glass-container behavior. The navigation test routes touches through the window to both controls and verifies independent glass deformation, text-field action delivery and dismissal through the X. Xcode signed, installed and launched the updated app on `iPhone Pro XITRIX` (iPhone 15 Pro Max, iOS 27.2), where opening search displayed both glass surfaces and the keyboard. The iPhone 18 Pro Simulator run verified that tapping the field opens the keyboard and tapping X dismisses it.
+
+## Search activation and editing · 29 November 2026
+
+Ran the Swift reference at `720f8e9` and the updated port on the iPhone 18 Pro Simulator (iOS 27.0, light appearance, 402×874 points). Compared recordings of opening and closing empty Catalog search frame by frame. Both moved the field from y=168 to y=62 while the Catalog rose with it, replaced the title and navigation actions with a search-only row, and settled with a 44-point glass X. The port's Simulator recording skips early activation frames, especially on first focus. The native title also returns later during dismissal.
+
+Verified that the port shows the caret before the empty placeholder and toggles it about every half second. The iOS keyboard entered a query and updated the Catalog, inline clear kept the keyboard open, and the glass X dismissed the keyboard and restored the Catalog without a blank frame on empty dismissal.
+
+ReManga model tests and the macOS navigation, collection/search and button tests passed. The full interactive-navigation suite still reported the baseline glass-width assertion. The arm64 iPhone build and iPhone 18 Pro Simulator run passed.
+
+## Search push and pop · 29 November 2026
+
+The model, collection/search and navigation tests passed. A focused interactive search run passed for swipe reversal, commit, cancellation and restoration of a previously scrolled search field. The full interactive navigation suite reported one glass-width assertion in both the unchanged baseline and the updated build. The arm64 iPhone build passed, and Xcode installed and launched the update on `iPhone Pro XITRIX`. The on-device transition frames were not captured.
+
+## Search collapse timing · 29 November 2026
+
+ReManga model tests and the macOS navigation, collection/search and button tests passed. The navigation tests verify that the capsule shrinks at the first point of scroll, the icon and text reach zero opacity halfway through collapse, and expansion reverses the fade. Xcode produced a signed iPhone build. It could not reach the paired iPhone over the local network during deployment, so the latest build was not verified on device.
+
+## Catalog search collapse · 28 November 2026
+
+ReManga model tests and the macOS `UIKitNavigationTests`, `UIKitCollectionListSearchTests` and `NXKitButtonTests` passed. The navigation regression exercises both collapse stages, pinned search, reverse expansion, symmetric clipping of full-size centered text and symbols, and Clear and Cancel hit targets. Xcode rebuilt, signed, installed and launched the clipping update on the paired device `iPhone Pro XITRIX` using the iPhoneOS 27.1 SDK. Xcode reported a new running process after installation. The intermediate frames have no matched native Simulator or physical-device capture.
+
+## Idle button rendering · 28 November 2026
+
+The supplied patch applies to NXKit `be5081a` and passes the reverse application check. ReManga model tests passed. The existing macOS `NXKitButtonTests` binary from the patch session passed 1,494 cases after all three patched UIButton source files were confirmed byte-for-byte identical to its build checkout.
+
+An arm64 ReManga build against the iPhoneOS 27.1 SDK succeeded with CMake/Ninja and the existing iOS Skia archives. The standard Xcode build stopped because the sandbox denied writes to DerivedData. No physical-device run or idle refresh-rate measurement was performed for this checkout.
+
+## Source-port baseline
+
 Reference: the native ReManga working tree based on `720f8e9`, including its existing user changes, which were left untouched. SDK base: `1e613eb3`; the consumer applies `patches/NXKit-source-port.patch`. Both repositories remain uncommitted. The earlier prototype's macOS/physical-iPhone results do not verify this source rewrite.
 
 ## Earlier source-port verification

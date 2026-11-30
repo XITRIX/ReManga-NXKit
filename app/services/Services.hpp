@@ -1,5 +1,6 @@
 #pragma once
 #include "model/Models.hpp"
+#include "UIImageColors.h"
 #include <UIKit.h>
 #include <condition_variable>
 #include <deque>
@@ -34,6 +35,8 @@ public:
                       int page = 1, int count = 20);
   void tags(Completion<std::vector<Tag>>);
   void image(std::string url, Completion<std::shared_ptr<NXKit::UIImage>>);
+  void imageColors(const std::shared_ptr<NXKit::UIImage> &,
+                   std::function<void(std::optional<UIImageColors>)>);
   void download(Manga, Chapter, std::function<void(size_t, size_t)> progress,
                 Completion<bool>);
   void removeDownload(const std::string &id);

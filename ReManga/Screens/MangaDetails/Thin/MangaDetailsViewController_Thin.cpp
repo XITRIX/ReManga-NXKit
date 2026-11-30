@@ -170,7 +170,10 @@ void MangaDetailsViewController::viewDidLoad() {
           self->activityIndicator->stopAnimating();
           if (result) {
             self->imageView->setImage(result.value);
-            self->updateGradientBlobsView(result.value);
+            self->viewModel->services->imageColors(result.value, [weak, ticket](auto palette) {
+              if (auto self = weak.lock(); self && ticket == self->imageGeneration)
+                self->updateGradientBlobsView(palette);
+            });
           }
         }
       });
@@ -263,14 +266,13 @@ void MangaDetailsViewController::layoutBackground() {
     fluidGradientView->view()->setFrame(fluidGradientViewHolder->bounds());
 }
 void MangaDetailsViewController::updateGradientBlobsView(
-    const std::shared_ptr<UIImage> &image) {
+    const std::optional<UIImageColors> &colors) {
   if (fluidGradientView) {
     fluidGradientView->willMoveToParent(nullptr);
     fluidGradientView->view()->removeFromSuperview();
     fluidGradientView->removeFromParent();
     fluidGradientView = nullptr;
   }
-  auto colors = getColors(image);
   if (!colors)
     return;
   fluidGradientView = new_shared<UIFluidGradientView>(
