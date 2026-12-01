@@ -15,6 +15,21 @@ Reference: native ReManga working tree based on `720f8e9`; SDK base `1e613eb3`. 
 | Cross-platform | Shared C++ UIKit screens, Apple HTTP transport, libcurl on Switch, portable symbol provider. | Switch hardware/focus/network verification; fallback icons differ from Apple's system catalog. |
 | Switch 2 (kaiHEN) | Shared C++ UIKit screens with libounce, OunceVK, Inter and the authored portable symbols. | Console launch, live HTTPS, input and visual parity remain unverified. Inter and the icons differ from the native iOS assets. |
 
+Switch 2 shader baking uses NXKit's offscreen rendering cases. An optional
+coverage run replays Catalog, Search, Filters, Details, Reader, and the
+library tabs with offline data and reports pipelines the shared seed missed.
+The packaged cache is specific to the renderer and compatible driver.
+
+Switch 2 requests the native handheld drawable with the existing logical UI
+geometry. Shared label fitting preserves line coverage at the fitted width,
+and the app reads its bundled Inter fonts from mounted RomFS before drawing.
+The console confirmed the 1920×1080 drawable. The baseline and font-loading
+follow-up still needs a matched console capture.
+
+Switch covers can decode WebP through the shared image path. The current
+Catalog serves a mix of WebP and JPEG, and the updated build still needs a
+physical Catalog check.
+
 Screenshots in `reference/` are from the unchanged Swift app. `verification/source-port-*.png` are from the source port. Older prototype captures, if retained, are not evidence for this implementation. Use the same device, theme, content, scroll position and navigation lifecycle before drawing visual conclusions.
 
 Native comparison found and fixed shared defects in zero-viewport large-title initialization, offscreen Retina self-sizing, grouped section margins, header separators, initial explicit-inset anchoring, default tab symbol sizing, elevated traits and controller-root override preservation during attachment. Profile starts with the native 106-point bar, content offset -168 and 16-point group insets. The settled native Profile hierarchy measures 492.6667 points of content and 48-point unauthenticated rows; the port's rounded 493-point content measurement does not establish a remaining 3-point source-layout gap. The earlier 496-point/49.6667-row native capture was a transient initial state. No compensating app row height was added. Accessory, separator and material appearance still require matched visual review.
@@ -39,6 +54,10 @@ Catalog search activation moves the field to the 54-point inline navigation row,
 
 The active search field and X render through one glass container, with separate touch feedback and hit targets. The text, caret, magnifier and inline Clear move with the field's glass when pressed.
 
+During the 220 ms focus transition, the shrinking field keeps the placeholder at
+its original glyph size. The transition requests up to 120 FPS and follows the
+iOS display link.
+
 The shared glass renderer starts preparing its two-member SkSL program in the background across platforms. Startup cost and first-draw timing on Android and Switch remain unmeasured.
 
 Vertical soft scroll-edge effects extend 12 points past the live chrome boundary to improve readability.
@@ -46,6 +65,26 @@ Vertical soft scroll-edge effects extend 12 points past the live chrome boundary
 During active search, the top soft pocket ends above the search row so its glass renders over direct content.
 
 Closing search at the top restores the expanded title and search field. Closing after scrolling keeps the current content position and returns to the inline title.
+
+Compact landscape navigation on rounded displays uses a separate bar region
+computed by NXKit from the window geometry. Details keeps its cover and list
+backgrounds edge to edge. Cell content follows the live side safe areas and
+list margins. Exact native bar placement across devices remains unverified.
+
+Navigation bars in windows without a system top inset reserve the standard
+16-point edge margin for glass button expansion. The console uses the shared
+navigation layout, and physical-device verification of the press is pending.
+
+The Details “Похожее” carousel spans the full row, scrolls within the live
+side margins, and carries its horizontal indicator under the floating tab bar.
+A vertical indicator can sit at an unobstructed trailing window edge even
+when the content has a trailing safe-area inset. Native rounded-screen
+bounding path placement remains a separate parity gap.
+
+Scroll indicators stay visible when a smoothed touch drag on Switch hands off
+to inertia. The fade starts after deceleration, edge bounce, or slow-release
+settling finishes. The touch-release sequence still needs a matched console
+and iOS check.
 
 Details displays the cover as soon as its raster is ready and installs the
 fluid gradient when the palette returns from the asset worker. The sampling

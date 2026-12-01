@@ -34,7 +34,8 @@ MangaDetailsTitleSimilarsCell::MangaDetailsTitleSimilarsCell() {
   collectionView->setAlwaysBounceHorizontal(true);
   collectionView->setContentInsetAdjustmentBehavior(
       UIScrollViewContentInsetAdjustmentBehavior::scrollableAxes);
-  contentView()->addSubview(collectionView);
+  // The reference cell pins the carousel to the row edges.
+  addSubview(collectionView);
   delegates = std::make_shared<Delegates>();
   delegates->parent = weak_from_base<MangaDetailsTitleSimilarsCell>();
   collectionView->delegate = delegates;
@@ -72,5 +73,7 @@ void MangaDetailsTitleSimilarsCell::layoutSubviews() {
   collectionView->setFrame(bounds());
   auto insets = layoutMargins() - safeAreaInsets();
   collectionView->setContentInset({0, insets.left, 0, insets.right});
+  collectionView->setHorizontalScrollIndicatorInsets(
+      {0, insets.left, 0, insets.right});
 }
 } // namespace ReManga

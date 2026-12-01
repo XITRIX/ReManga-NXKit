@@ -101,7 +101,8 @@ target_sources(ReManga PRIVATE
     ReManga/Screens/Overlays/Error/ErrorViewController.cpp)
 target_include_directories(ReManga PRIVATE ReManga Libraries Libraries/MvvmFoundation Libraries/UIImageColors app ThirdParty/json)
 if(PLATFORM_SWITCH2)
-    target_sources(ReManga PRIVATE app/platforms/switch2/Typography.cpp)
+    target_sources(ReManga PRIVATE app/platforms/switch2/Typography.cpp
+        app/platforms/switch2/ShaderBakeRequest.cpp app/ui/ShaderBake.cpp)
 endif()
 if(PLATFORM_IOS)
     # Avoid discovering the development Mac's libusb through host pkg-config.
@@ -110,6 +111,20 @@ if(PLATFORM_IOS)
 endif()
 setup_project()
 target_link_libraries(ReManga Xitrix::UIKit)
+
+if(PLATFORM_SWITCH2)
+    file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/ReMangaShaderABI.hpp"
+        CONTENT "#pragma once\n#define REMANGA_SWITCH_SHADER_ABI \"${NXKIT_SWITCH_SHADER_ABI}\"\n")
+    target_include_directories(ReManga PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
+    set(shader_tool "${NXKIT_HOST_PYTHON}" "${UIKIT_PATH}/scripts/switch/shared_shader_bake.py"
+        --build-dir "${CMAKE_CURRENT_BINARY_DIR}" --cmake "${CMAKE_COMMAND}" --app-target ReManga
+        "--address=${NXKIT_SWITCH_ADDRESS}" "--ftp-port=${NXKIT_SWITCH_FTP_PORT}"
+        "--sd-root=${NXKIT_SWITCH_SD_ROOT}")
+    add_custom_target(ReManga.switch-shaders
+        COMMAND ${shader_tool} bundle USES_TERMINAL VERBATIM)
+    add_custom_target(ReManga.switch-shader-verify
+        COMMAND ${shader_tool} verify USES_TERMINAL VERBATIM)
+endif()
 
 if(APPLE)
     enable_language(OBJCXX)

@@ -41,8 +41,9 @@ std::string key(const std::string &s) {
 }
 
 } // namespace
-Services::Services(fs::path root)
-    : _root(std::move(root)), _state(readJSON(_root / "library.json")) {
+Services::Services(fs::path root, Transport transport)
+    : _root(std::move(root)), _transport(std::move(transport)),
+      _state(readJSON(_root / "library.json")) {
   if (!_state.is_object())
     _state = Json::object();
   fs::create_directories(_root / "cache");
@@ -89,7 +90,7 @@ void Services::work(std::function<void()> job) {
 std::vector<std::byte> Services::request(const std::string &url) {
   if (!url.starts_with("https://"))
     throw std::runtime_error("Требуется защищённое соединение");
-  auto response = requestWithRetry([&] { return requestHTTPS(url); });
+  auto response = requestWithRetry([&] { return _transport(url); });
   auto code = response.status;
   if (code == 401 || code == 403)
     throw std::runtime_error(

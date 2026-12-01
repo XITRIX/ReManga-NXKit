@@ -37,6 +37,32 @@ Run `./scripts/build.sh switch2`. Copy `build/switch2/ReManga.nro` to
 homebrew menu. The NRO embeds Inter and the Mozilla HTTPS trust bundle.
 The existing `switch` target uses the first-generation console toolchain.
 
+### Bake the shared Switch 2 shader cache
+
+Build and launch `NXKitShaderBaker.nro` from the homebrew menu. The baker runs
+NXKit rendering cases offscreen and exits after exporting the cache. It needs
+no ReManga data or request file.
+
+```sh
+cmake -S . -B build/switch2 -DNXKIT_SWITCH_ADDRESS="$SWITCH_ADDRESS" -DNXKIT_SWITCH_SD_ROOT=
+cmake --build build/switch2 --target NXKitShaderBaker.nro
+# Copy build/switch2/NXKitShaderBaker.nro to /switch/ and launch it.
+cmake --build build/switch2 --target NXKit.switch-shader-import
+cmake --build build/switch2 --target ReManga.nro
+```
+
+For a mounted card, set `NXKIT_SWITCH_SD_ROOT` and clear
+`NXKIT_SWITCH_ADDRESS`. FTP defaults to port 5000 and supports credentials
+through `NXKIT_SWITCH_FTP_USER` and `NXKIT_SWITCH_FTP_PASSWORD`.
+Set `NXKIT_SWITCH_SHADER_SEED_ROOT` in another app to use the same local
+cache bundles. A matching renderer fingerprint selects the bundle automatically.
+
+To measure ReManga coverage on demand, build `ReManga.switch-shaders`.
+It embeds the imported cache and stages files in `build/switch2/shader-verify/`.
+Launch the staged ReManga NRO with its one-shot request in `/switch/`.
+Then build `ReManga.switch-shader-verify` to retrieve the replay log and
+publish the key count and runtime misses in `build/switch2/switch-package/`.
+
 Original `.xib` files are retained beside the translated classes as layout references. Their hierarchy/constraint intent is translated into portable layout code. NXKit's XML nib format is not Apple's XIB format, and this project does not claim an Auto Layout or Apple-nib importer.
 
 See [parity](docs/PARITY.md), [missing-path decisions](docs/DECISIONS.md) and [verification](docs/VERIFICATION.md). Captures use actual native and NXKit simulator builds; a passing smoke test verifies functionality, not pixel parity.

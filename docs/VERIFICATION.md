@@ -1,5 +1,228 @@
 # Source-port verification · 16 November 2026
 
+## Shared NXKit Switch shader baker · 1 December 2026
+
+The libounce Release build produced `ReManga.nro` and the separate
+`NXKitShaderBaker.nro`. Adding an unrelated application source left the
+renderer ABI unchanged. A separate UIKit consumer configured with the same
+renderer produced the same ABI. The ReManga model tests and the NXKit host
+checks for cache framing, catalog ordering, runtime-effect identity, and SD
+replacement passed. The host importer accepted a synthetic matching bundle
+and rejected keys with a mismatched effect catalog. A simulated coverage log
+produced the expected replay and runtime miss counts.
+
+FTP installed both NROs under `/switch/` and verified their SHA-256 digests.
+The directory had no ReManga build backups or pending shader request. The
+standalone baker subsequently completed on the Switch 2 with renderer ABI
+`07d17b72cddf`. It exported 3,907,982 bytes of native Vulkan cache data and
+129 Graphite keys for a catalog of 19 runtime effects. The bake log reported
+zero unkeyed pipelines in its offscreen scenes.
+
+The shared import validated the cache envelope, ABI, and runtime-effect
+catalog used by the keys. All three imported files were found byte for byte
+in the rebuilt ReManga NRO. The ReManga model tests passed. The FTP staging
+file matched the local NRO's SHA-256 before being renamed to
+`/switch/ReManga.nro`. The installed size matched and the directory had no
+ReManga build backups or pending shader request. Bundled-cache coverage in
+the real ReManga UI remains unmeasured.
+
+## Scroll indicator after touch release · 1 December 2026
+
+The macOS raster harness reproduced premature hiding at the end of a smoothed
+drag and during the subsequent deceleration. With the shared scroll-view fix,
+`ScrollPhysicsTests` and `ScrollIndicatorTests` pass. The fling keeps its
+indicator until deceleration completes. The slow release keeps its indicator
+until the smoother settles. ReManga model tests pass.
+
+The Switch 2 Release NRO built with devkitA64 and libounce. The build used the
+existing shader cache assets. A later FTP upload to `192.168.1.182:5000`
+replaced `/switch/ReManga.nro`. The installed file's SHA-256 matched the local
+build. The remote directory check found no ReManga build backups or pending
+shader request. A physical comparison of the release sequence on Switch 2
+and iOS is pending.
+
+## WebP Catalog covers on Switch · 1 December 2026
+
+The public default Catalog page returned 21 WebP and nine JPEG cover bodies,
+all with HTTP 200. Three WebP bodies were sent as `application/octet-stream`.
+The prior Switch NRO contained JPEG and PNG decoders. All 55 readable cover
+bodies in a bounded Switch cache sample were JPEG.
+
+The Horizon build now bundles Skia's pinned libwebp decoder. The desktop
+verification decoded all 21 sampled WebP files through `UIImage::fromData`.
+The rebuilt Switch 2 executable contains the WebP, JPEG and PNG decoders.
+The Release NRO and matching shader request passed FTP SHA-256 readback from
+`/switch/`. The ReManga model tests passed. A normal console Catalog run is
+pending.
+
+## Details label baselines on Switch 2 · 1 December 2026
+
+The console Album capture `2026120111372300` showed the stats values,
+segment titles and Download label elevated within their controls. The
+startup log for shader ABI `76073037abbd` confirmed a 1920×1080 drawable
+at 1.5× and reported that Inter-Regular could not be loaded. Skia's filename
+loader maps files through `sk_fmmap`, which returns null on Horizon.
+
+ReManga now reads bundled font bytes through SDL and logs the active font
+family. Shared UILabel splits font leading around the glyphs. The raster
+regression draws the screenshot's `135.2K` caption at 1.5× with two otherwise
+identical typefaces. Changing the line gap moved the caption before the fix
+and now keeps its vertical ink center within one pixel. The text-rendering,
+label, navigation and model suites passed.
+
+The updated Switch 2 NRO and matching shader request passed SHA-256 FTP
+readback. The final `/switch/` listing contained no ReManga build backups.
+The corrected screenshot and active font family await a fresh console run.
+
+## Label fitting and Switch 2 drawable resolution · 1 December 2026
+
+The previous physical Switch 2 run logged a 1280×720 Vulkan surface and
+reported that Inter-Regular could not be opened from RomFS. The updated
+NRO mounts RomFS during startup and uses libounce's native handheld window
+sizing with separate logical and drawable dimensions.
+
+The raster label regression reproduced first-line clipping before the fix at
+1×, 1.5× and 3×. It now passes, along with fitted-width checks for multilingual
+and multiline text. `ApplicationScaleTests` exercised a 1920×1080 raster at
+1280×720 logical points. It drew a 44-point control at 66 pixels and delivered
+normalized touch at the same logical coordinates. Navigation, content-scroll
+and ReManga model tests passed. The Switch backend passed a syntax check
+against first-generation libnx headers.
+
+The Switch 2 Release NRO and shader capture request built with the installed
+libounce SDK. Both deployed files in `/switch/` matched their local SHA-256
+on FTP readback. The new physical run still needs to confirm the negotiated
+drawable extent, the Inter load and the reported labels on the console.
+
+## Top clearance for navigation glass · 1 December 2026
+
+The macOS raster `UIKitNavigationTests` suite passed. It covers the fallback
+margin in compact and regular height, the content inset and bar visibility,
+and the effect of a reported top safe area. At 1280×720 and scale 1, the
+test routed a press to the corner button and checked that the expanding glass
+stayed within the top window edge. `ContentScrollViewTests` and the ReManga
+model tests also passed. The optional `ScrollEdgeEffectsTests` target requires
+a PNG encoder, which was disabled in the local raster Skia build.
+
+The Switch 2 Release NRO and shader capture target built against the
+`dkp-pacman` installation under `/opt/devkitpro`. The app used GCC 16.1.0,
+libounce 20261127-1 and OunceVK 20261123.1-1. The pinned Horizon Skia archives
+were rebuilt with GCC 15.2.0. The ELF contains the navigation change and the
+NRO icon, NACP and RomFS asset ranges passed validation. A capture request
+for the new shader ABI is staged in `build/switch2/shader-capture/`. The prior
+bundle and verification request are retained under `build/switch2-sdk15/`.
+FTP readback matched the NRO and matching capture request uploaded to `/switch/`.
+Both previous ReManga NRO backups were deleted from that directory, and the
+final listing showed no ReManga build backups. The updated bar and shader
+capture await runs on the physical console.
+
+## Switch 2 shader capture deployment · 1 December 2026
+
+The Switch 2 Release NRO and `ReManga.switch-shader-capture` target built
+with the libounce SDK and Horizon Graphite/Vulkan Skia archives. ReManga
+model tests passed. The staged NRO had valid icon, NACP and RomFS asset
+ranges. FTP readback matched the local SHA-256 for both `/switch/ReManga.nro`
+and `/switch/ReManga.shader-bake`. The previous NRO was preserved at
+`/switch/.ReManga.nro.650528a0092a.previous`.
+
+Capture `650528a0092a43db90408025ada37a3a` completed on the Switch 2.
+The OunceVK log records all 18 fixture stages, a clean application exit,
+and export of a 2,039,758-byte Vulkan cache and 6,300-byte Graphite key
+file. The log also reports a RomFS Inter font load warning and a fixture
+library rename warning. The importer validated both cache files. The
+rebuilt NRO contains both files byte for byte, including 76 Graphite
+pipeline keys. The build used thin static archives in the local build
+directory to work within the host's available disk space.
+
+FTP readback matched the SHA-256 of the bundled NRO and replay request
+`8eb8c134d8bc4b76b84f656d358fd707` in `/switch/`. The capture NRO was preserved
+as `/switch/.ReManga.nro.8eb8c134d8bc.previous`. The replay request awaits a
+console launch. Replay and performance of the bundled cache remain unmeasured.
+
+## Switch 2 shader baking · 30 November 2026
+
+The Switch 2 Release NRO and capture target built with devkitA64,
+libounce and OunceVK. The arm64 iPhone build and ReManga model tests
+also passed. A headless macOS raster run used the same offline
+fixture and portable symbols. All 18 replay stages completed and rendered
+106 frames, including a decoded reader page. That replay exposed a missing
+optional symbol lookup, now handled through the existing portable fallback.
+The shared backend changes also passed syntax checks with Switch 1 libnx
+headers.
+
+Host tests exercised both request modes, one-shot consumption, a stale ABI,
+cache envelope integrity, SD replacement, capture import and bundled
+verification with simulated device output. The importer rejected malformed
+keys, stale run IDs and a mismatched replay count. The capture NRO and
+request are staged in `build/switch2/shader-capture/`. The execution
+environment denied the FTP connection to the Switch 2, so native OunceVK
+cache generation, bundled GPU replay and hitch reduction remain unverified.
+
+## Scroll indicators and Details carousel · 30 November 2026
+
+Offline inspection of iOS 27.2 UIKitCore found separate horizontal and
+vertical indicator base insets, per-edge addition of client insets, and an
+accessory path that can extend towards the window's bounding path. The Swift
+Details reference pins its recommendations collection to the list row itself
+and assigns the row's margins beyond the safe area to both horizontal inset
+properties. NXKit computes placement in shared C++.
+
+The macOS indicator, content-scroll-view, collection/list/search, and
+navigation suites passed. Indicator tests cover a single-sided cutout,
+controller safe areas, changes to the window and viewport, explicit insets,
+the automatic-adjustment opt-out, and both ends of a nested horizontal
+scroll range. ReManga model tests, the arm64 iPhone build, and the Switch 2
+NRO build passed. The changed SDK and carousel sources passed arm64 Android
+NDK syntax checks. The signed arm64 build was installed through Device Hub
+on `iPhone Pro XITRIX` (iPhone 15 Pro Max, iOS 27.2). This installation did
+not include a launch or a visual comparison. The window safe-area rectangle
+can conservatively retain a clearance when a backend reports symmetric insets.
+
+## Landscape safe areas · 30 November 2026
+
+An independent native reference on iPhone 15 Pro Max (iOS 27.2, 932×430 points)
+measured a 59-point side safe area. The navigation container's bar layout
+region started 24 points from the top, the navigation bar was 54 points tall,
+and the leading glass capsule began 38 points from the edge. The child
+reserved 78 points at the top. The bar's ordinary layout margins placed
+content 75 points from each side. Offline inspection of UIKitCore showed
+that the top-bar center receives its own avoidance area and minimum offset.
+SpringBoard's scene layout separately resolves bar alignment and bar size
+class. NXKit adopts the separation with its own geometry-based placement
+rule. Exact agreement with the private scene policy remains unverified.
+
+UIKit plain-list cells spanned the full 932 points. List-cell `contentView`
+started at x=59, and its layout margins started at x=75. A custom collection
+cell kept a full-width content view and inherited the horizontal safe area.
+The iPhone 18 Pro Simulator on iOS 27.0 showed the older top-aligned UIKit bar.
+
+The macOS navigation, collection/list/search, scroll pocket, content scrolling,
+and scroll indicator suites passed, as did the portable ReManga model tests.
+The navigation regression exercises asymmetric corners and insets, rectangular
+fallback, scroll inset adjustment, and rotation back to portrait. The separate
+interactive navigation suite still fails the glass preview width assertion
+that also fails at the pinned SDK revision `6fd954e`.
+
+The arm64 iPhone build and Switch 2 NRO build passed. The changed C++ files
+passed Android arm64 NDK syntax checks. These checks cover compilation, and
+the updated layout still needs visual verification on physical devices.
+
+## Search focus pacing and placeholder · 30 November 2026
+
+The macOS navigation regression verifies that the field requests 120 FPS and
+reuses the original placeholder raster at the same scale while the field
+narrows. The normal and uncapped frame-pacing tests and the ReManga model
+tests passed. The uncapped environment override is internal to the renderer.
+
+Metal presentation timestamps from the display-linked build on an iPhone 15
+Pro Max (iOS 27.2) showed 8.3 ms and 16.7 ms intervals during Catalog search
+transitions, plus one 25 ms interval. GPU work reached 12–19 ms during parts
+of the motion in the sampled run, which reported Serious thermal state.
+These measurements preceded shortening focus from 260 ms to 220 ms.
+Xcode signed, installed and launched the final build on `iPhone Pro XITRIX`.
+The physical-device check opened the native keyboard with the caret before
+the placeholder and dismissed search with the glass X.
+
 ## Switch 2 launch fix · 30 November 2026
 
 The first installed NRO returned to HBMenu. The linked OunceVK WSI advertises

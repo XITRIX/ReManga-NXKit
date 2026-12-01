@@ -6,6 +6,9 @@ class App : public NXKit::UIApplicationDelegate {
 public:
   bool smoke = false;
   std::string capture;
+#ifdef PLATFORM_SWITCH2
+  std::filesystem::path shaderBakeDirectory;
+#endif
   bool applicationDidFinishLaunchingWithOptions(
       NXKit::UIApplication *, std::map<std::string, std::any>) override;
   void applicationDidEnterBackground(NXKit::UIApplication *) override {

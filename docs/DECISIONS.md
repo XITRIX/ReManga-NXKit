@@ -50,6 +50,28 @@ its own render texture and semaphores in that path. This supports OunceVK's
 transfer-only presentation path while retaining backdrop sampling on the
 render texture.
 
+Switch 2 uses a 1280×720 logical SDL window for layout and input. libounce
+selects the native handheld drawable and a 1920×1080 drawable in TV mode.
+NXKit derives the raster scale from the active Vulkan extent. ReManga mounts
+the NRO's RomFS before launch so typography and HTTPS can open bundled assets.
+
+Shared label fitting checks the proposed pixel-aligned width against the
+SkParagraph line layout. When a frame is shorter than its text, drawing
+begins with the first line and the frame clips the bottom of the block.
+For centered text, shared label drawing distributes font leading above and
+below the glyphs. Switch 2 reads bundled fonts into owned buffers because
+Skia's filename loader uses memory mapping and Horizon disables it.
+
+The Horizon Skia recipe enables its bundled WebP decoder. This lets remote
+WebP covers use the same validated image-data path as JPEG and PNG, including
+responses that advertise `application/octet-stream`.
+
+The NXKit Switch baker renders offscreen cases for the shared toolkit and
+exports a Vulkan cache, runtime-effect catalog, and Graphite pipeline keys.
+The seed fingerprint excludes ReManga source and assets. ReManga can opt
+into a separate coverage run using its offline UI fixture and isolated
+storage. That run replays the bundled keys and reports runtime misses.
+
 ## Simulator parity pass, 2026-11-16
 
 This pass follows the original Swift/XIB responsibilities and UIKit calls. The
@@ -104,8 +126,46 @@ The mounted search field animates into the inline navigation row on activation w
 
 The active search field and X use the same glass container. The clipped editable field is a child of its glass, so foreground drawing follows the same transform as the material. The backdrop opacity animates independently of the field's contents. The X continues to use UIButton's glass tracking.
 
+An empty text field sizes its placeholder backing image to the text. The
+label clips at the presented bounds and keeps the raster at its original
+scale as the field width animates. On iOS, the display link paces animated
+frames. The software timer continues to service idle frames, and the uncapped
+profiling override stays inside the renderer implementation. Search focus takes
+220 ms and dismissal takes 260 ms.
+
 The top and any enabled soft bottom scroll-edge effects extend their blur and fade 12 points into the content. The viewport clips that extension, while actual chrome geometry still determines activation and layout.
 
 Active navigation search ends the top soft pocket at the top of the search row. The status-bar area can still blur and fade, while the row retains its scroll inset and its glass samples the content directly.
 
 Search dismissal uses the active scroll view's adjusted top. At the top, the large title and search row expand with the content. After scrolling, dismissal preserves the content offset and restores the inline title, honoring an explicitly pinned search row.
+
+Compact landscape navigation separates the floating bar region from the
+rectangular content safe area. NXKit calculates this region from the current
+window's hardware insets and corner radii, the container's traits and safe
+area, and the usual glass control dimensions and margins. The corner's
+diagonal supplies the vertical clearance and each end capsule aligns to its
+own outside edge. Square windows, partial-window containers, and platforms
+with rectangular insets alone use the regular safe-area layout.
+
+Plain and grouped collection rows retain full-width frames. Their content and
+layout margins account for the part of the side safe area that the scroll view
+hasn't already applied. Safe-area inheritance uses the parent bounds origin so
+a scroll offset applies its inset once.
+
+When a window has no system top inset, the shared navigation controller uses
+the navigation bar's standard 16-point edge margin to leave room for pressed
+glass buttons. The margin belongs to navigation chrome, and the child scroll
+inset follows the bar's lower edge. Existing clearance from the container or
+sheet grabber satisfies the margin. The rounded-landscape rule takes precedence.
+
+Scroll indicators use their own inset policy. UIKit computes accessory insets
+by edge and combines them with explicit indicator insets. NXKit projects the
+window's hardware insets into each viewport, retains top and bottom clearance
+for the vertical track, and lets nested horizontal indicators move behind
+floating chrome. The Details recommendations carousel is pinned to the list
+row edges, as in the Swift reference. Its explicit horizontal content and
+indicator insets are the row margins beyond its safe area.
+
+When touch smoothing hands off to scroll motion, the shared scroll view
+lets that motion control the indicator fade. Slow releases that keep following
+the final touch position fade when the follower settles.

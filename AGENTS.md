@@ -6,6 +6,12 @@ The native Swift reference is ../ReManga (read-only reference, never a build dep
 
 Keep screens, data models and behavior portable. Platform code belongs in app/platforms;
 currently only the HTTP transport and bundle metadata need platform adaptations.
+Implement UIKit-compatible behavior in shared NXKit code and consider every
+supported platform. Use native UIKit measurements and reverse engineering in
+development and verification only. Shipping code may receive raw window and
+display geometry from platform backends. NXKit itself must compute component
+layout and behavior. Never instantiate native UIKit controls as runtime layout
+probes, and never tune offsets to a screenshot or a specific device.
 Use NXKit::new_shared for UIView/UIViewController subclasses. Callbacks retain services
 but hold weak view/controller references. All UI and library-state mutations run on
 DispatchQueue::main(); background workers perform HTTP and file operations only.
@@ -26,3 +32,9 @@ Apple XIBs copied into ReManga are reference artifacts; NXKit does not load Appl
 
 Run model tests with scripts/test.sh. Build with scripts/build.sh. SDK-specific and
 physical-device results belong in docs/VERIFICATION.md with exact limitations.
+
+After a Switch 2 build is ready, upload the NRO to the configured Switch FTP
+server without asking for confirmation. Replace the existing build and remove
+ReManga build backups from the Switch. Do not create backup copies on the
+console. Prepare or upload `ReManga.shader-bake` only when the user explicitly
+requests a shader bake.

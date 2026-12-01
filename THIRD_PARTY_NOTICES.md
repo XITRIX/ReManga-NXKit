@@ -10,6 +10,8 @@
 * Inter 4.0: The Inter Project Authors, SIL Open Font License 1.1.
   The font files and license are embedded in the Switch 2 NRO.
   Source: https://github.com/rsms/inter/releases/tag/v4.0.
+* Switch WebP decoding uses the libwebp revision pinned by Skia. The license and
+  patent grant are included in app/platforms/switch2/romfs/libwebp-LICENSE.txt.
 * Switch 2 HTTPS trust bundle: Mozilla CA certificates from 5 November 2026,
   in PEM format from https://curl.se/docs/caextract.html.
 * Native ReManga reference: local source revision 720f8e9. The app icon and provider

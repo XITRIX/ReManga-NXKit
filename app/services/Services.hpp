@@ -1,4 +1,5 @@
 #pragma once
+#include "Http.hpp"
 #include "model/Models.hpp"
 #include "UIImageColors.h"
 #include <UIKit.h>
@@ -21,7 +22,8 @@ template <class T> using Completion = std::function<void(Result<T>)>;
 // This service is an application dependency, not a UIKit networking API.
 class Services : public std::enable_shared_from_this<Services> {
 public:
-  explicit Services(std::filesystem::path root);
+  using Transport = std::function<HTTPResponse(const std::string &)>;
+  explicit Services(std::filesystem::path root, Transport transport = requestHTTPS);
   ~Services();
   void catalog(int page, std::string query, std::string sort,
                std::vector<Tag> filters, Completion<CatalogPage>);
@@ -62,6 +64,7 @@ public:
 
 private:
   std::filesystem::path _root;
+  const Transport _transport;
   Json _state;
   std::mutex _mutex;
   std::condition_variable _ready;

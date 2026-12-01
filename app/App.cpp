@@ -5,6 +5,7 @@
 #include "ui/Screens.hpp"
 #ifdef PLATFORM_SWITCH2
 #include "platforms/switch2/Typography.hpp"
+#include "ui/ShaderBake.hpp"
 #endif
 #include <SDL3/SDL.h>
 #include <cstdlib>
@@ -35,24 +36,35 @@ bool App::applicationDidFinishLaunchingWithOptions(
           3);
     return std::shared_ptr<NXKit::UIImage>{};
   };
-  char *path = SDL_GetPrefPath("XITRIX", "ReManga-NXKit");
-  if (!path)
-    throw std::runtime_error("Не удалось открыть хранилище приложения");
-  // Some SDL backends return the launch directory instead of a unique app
-  // directory. Add an app-owned leaf on every platform to prevent collisions.
-  auto storage = std::filesystem::path(path) / "ReManga-NXKit";
-  // Capture runs use an isolated, initially unauthenticated profile. Reading a
-  // chapter in one scenario must not populate another scenario's History.
-  if (!capture.empty())
-    storage /= "capture-" + capture;
-  services = std::make_shared<Services>(storage);
-  SDL_free(path);
+#ifdef PLATFORM_SWITCH2
+  if (!shaderBakeDirectory.empty())
+    services = std::make_shared<Services>(shaderBakeDirectory / "fixture", shaderBakeFixture);
+  else
+#endif
+  {
+    char *path = SDL_GetPrefPath("XITRIX", "ReManga-NXKit");
+    if (!path)
+      throw std::runtime_error("Не удалось открыть хранилище приложения");
+    // Some SDL backends return the launch directory instead of a unique app
+    // directory. Add an app-owned leaf on every platform to prevent collisions.
+    auto storage = std::filesystem::path(path) / "ReManga-NXKit";
+    SDL_free(path);
+    // Capture runs must not populate another scenario's History.
+    if (!capture.empty())
+      storage /= "capture-" + capture;
+    services = std::make_shared<Services>(storage);
+  }
   window = NXKit::new_shared<NXKit::UIWindow>();
   Properties::shared().configure(services);
   window->setTintColor(Properties::shared().tintColor.value());
   auto root = makeRoot(services);
   window->setRootViewController(root);
   window->makeKeyAndVisible();
+#ifdef PLATFORM_SWITCH2
+  if (!shaderBakeDirectory.empty())
+    startShaderBake(services, root);
+  else
+#endif
   if (smoke)
     startSmoke(services, root);
   else if (!capture.empty())
