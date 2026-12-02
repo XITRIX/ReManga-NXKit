@@ -22,7 +22,6 @@ public:
     auto c = NXKit::UIButtonConfiguration::plainButtonConfiguration();
     c.setTitle(text);
     c.setBaseForegroundColor(NXKit::UIColor::label);
-    c.setBaseBackgroundColor(NXKit::UIColor::tertiarySystemFill);
     c.setContentInsets({paddingY, paddingX, paddingY, paddingX});
     c.setTitleTextAttributesTransformer([](auto a) {
       a.fontSize = 15;
@@ -30,6 +29,7 @@ public:
       return a;
     });
     tag->setConfiguration(c);
+    tag->setBackgroundColor(NXKit::UIColor::tertiarySystemFill);
     const auto index = tagViews.size();
     tag->addAction(
         NXKit::UIAction("",
@@ -66,6 +66,7 @@ private:
         tag->setFrame({x, y, size.width, size.height});
         tag->layer()->setCornerRadius(size.height / 2);
         tag->layer()->setCornerCurve(NXKit::CALayerCornerCurve::continuous);
+        tag->setClipsToBounds(true);
       }
       x += size.width + marginX;
       row = std::max(row, size.height);

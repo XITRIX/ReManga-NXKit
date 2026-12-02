@@ -1,5 +1,19 @@
 # Source-port verification · 16 November 2026
 
+## Details tag backgrounds · 3 December 2026
+
+A macOS raster probe rendered the Details tag cell before and after the
+change. It reproduced the missing fills and verified tertiary system fill in
+light and dark appearance, live inherited tint on the expand pill, rounded
+corners, and the regular fill on every tag after expansion. Both fills also
+rendered while highlighted. The macOS and iOS Simulator builds and ReManga
+model tests passed. CoreSimulatorService was unavailable for a matched iPhone
+capture.
+
+Xcode built and signed the arm64 update, and `devicectl` installed it on
+iPhone Pro XITRIX (iPhone 15 Pro Max). The phone listed ReManga 0.1.0 (build 1)
+after installation.
+
 ## Shared NXKit Switch shader baker · 1 December 2026
 
 The libounce Release build produced `ReManga.nro` and the separate
@@ -531,3 +545,288 @@ consumer patch files and build hooks. The build used the clean local NXKit
 commit `5c2f59e`, which includes the iOS ImageIO fallback and inherits the
 rotation and scrolling changes from `715b2c6`. NXKit selects SDL commit
 `110b3d6a2e` through its own submodule.
+
+
+### Shared UIKit controls — 2 December 2026
+
+Native development fixtures on iOS 27.3 and the iOS 27.1 public SDK headers
+established the search, segmented, and activity control measurements.
+The NXKit Metal gallery ran on the same simulated iPhone 18 Pro at 3× in
+light and dark appearance. Routed SDL touches cleared populated search text
+and selected a segment. Framebuffer samples showed movement in the three
+running indicators and zero changed pixels in the stopped one.
+
+`scripts/build.sh ios`, `scripts/build.sh simulator`, and `scripts/test.sh`
+passed. The ReManga simulator capture opened Catalog search with the OS
+keyboard visible. The verification covered portable API and geometry and
+the NXKit visual treatment. This pass did not run on a physical iPhone.
+
+The five focused macOS suites passed, covering activity, segmented control,
+search and collection, navigation, and label configuration. The Switch 2
+UIKit library cross-built. The additional interactive-navigation suite
+requires PNG encoding absent from the host raster Skia archive.
+
+### Activity indicator visual correction — 2 December 2026
+
+Compared the original iOS 27.3 UIKit capture with the previous NXKit ring
+and the revised radial drawing at the same 3× scale. The revised Metal
+gallery rendered in light and dark. Two successive light samples showed
+opacity changes on the running indicators and zero changed pixels on the
+visible stopped one. The new raster regression checks clear space between
+each spoke and a transparent center. The focused activity tests, ReManga
+model tests and iPhone build passed.
+
+### Aligned control state captures — 2 December 2026
+
+Compared 82 iOS 27.3 Simulator states at 3×. Search has 20 comparisons across
+ten states and two appearances. Segmented controls have 16 resting comparisons
+and six XCTest hold, drag and release comparisons. Activity indicators have
+40 comparisons across five styles, four running or stopped states, and two
+appearances. All ten hidden indicators had exactly matching empty frames when
+captured through the same simulator screenshot path. The sampled light medium
+and large blade widths matched UIKit at both body positions. Active animation
+and focused caret screenshots were captured independently.
+
+The CSV records any RGB channel delta and the normalized RGB mean absolute
+error for each capture pair. Every visible comparison exceeds the requested
+0.1% threshold. For the measurement regions and appearance differences see
+[NXKit's component notes](../ThirdParty/NXKit/docs/controls/components.md).
+
+The final iOS and Simulator builds, ReManga model tests, and five focused
+host suites passed.
+
+### Physical iPhone install of the revised controls — 2 December 2026
+
+The signed arm64 ReManga build from `scripts/build.sh ios` installed and
+launched on the paired iPhone 15 Pro Max, iPhone Pro XITRIX. This check covered
+installation and a normal app launch. On-device visual assessment is pending.
+
+### Cancel centering and segmented drag — 2 December 2026
+
+The arm64 iPhoneOS 27.1 build succeeded with DerivedData in the workspace.
+The signed bundle installed and launched on iPhone Pro XITRIX. ReManga model
+tests and focused navigation, search and segmented tests passed. The
+Simulator app opened Catalog Search with the keyboard and displayed the
+segmented control on manga Details. The comparison replay covered a hold,
+movement inside the starting segment, a cross-segment drag and release in
+light and dark appearance. The focused host test also exercised cancellation and the
+absence of a resting lens border. Physical finger interaction remains for
+on-device testing.
+
+The Cancel test measured 0.190 points of center error before the correction
+and less than 0.00001 points afterward during the same off-center drag.
+In both appearances the segmented lens followed a 25-point drag inside a
+single segment, matching the displacement in the native fixture. The 16
+resting and eight interaction comparisons of the segmented control yielded
+0.628% to 2.366% normalized RGB error across the aligned crops.
+The 20 SearchBar comparisons yielded 0.545% to 8.063%. No comparison of
+these two controls met the 0.1% threshold. The activity indicator rows in the
+combined report come from the earlier captures of the same implementation.
+
+### Resting SearchBar Cancel — 2 December 2026
+
+The iPhone screenshots show a 48-pixel trailing inset and a 43 × 43 pixel
+glyph in NXKit, against 60 pixels and 51 × 51 in UIKit. The native
+iOS 27.3 fixture measured 16-point margins at 390 and 402 points and
+20-point margins at 440 points. The updated Catalog Simulator captures
+agreed on the inset and glyph extents at 402 and 440 points. The ink
+center retained a one-pixel horizontal difference. Normalized mean RGB
+error over the dark Cancel button crop was 1.352% and 1.367%, respectively.
+The iPhone and Simulator builds, focused navigation and search tests, and
+model tests passed. The signed build installed and launched on iPhone Pro
+XITRIX. The post-fix pixel measurements are from the Simulator captures.
+
+### Raised Details selection and outside tracking — 2 December 2026
+
+The iOS 27.3 fixture measured 97 × 28 points at rest and 121 × 44
+points during a hold on the middle segment. Five touch replays moved above,
+below, and beyond both ends of the control and back into the row. Each
+UIKit replay committed one selection on release. The native lens showed
+about 9–10 points of elastic overshoot at the ends. NXKit clamps its model
+position at the end segment centers.
+
+A routed host regression in a vertically scrollable view verifies the
+expanded size, continuous outside movement, release, cancellation, and a
+disabled destination. The navigation, collection/search, and model suites
+passed. The Simulator and iPhone builds passed. The signed iPhone build
+installed and launched on iPhone Pro XITRIX.
+
+### Horizontal-only segmented lens lift — 2 December 2026
+
+Six iPhone 18 Pro Simulator gesture replays exercised a tap, two fast
+horizontal drags, a vertical swipe, and horizontal and vertical drags after
+a 250 ms stationary hold. The tap selected once and retained the resting
+size. Both vertical gestures scrolled without changing lens size or
+selection, including after responder admission. The lens began lifting
+only when the horizontal recognizer claimed the drag. All three horizontal
+drags selected once at release.
+
+Six focused host suites, ReManga model tests, and iPhone and Simulator builds
+passed. The signed build installed and launched on iPhone Pro XITRIX. The
+gesture measurements came from the Simulator fixture.
+
+The NXKit Simulator fixture replayed the same five gestures as UIKit and
+committed the same segment once per release. The held middle lens frame
+was 121 × 44 points on both implementations.
+
+### Segmented title masking — 2 December 2026
+
+The matched iPhone 18 Pro Simulator fixture held the moving lens across
+the end of a word. The shared TabBar mask preserved regular ink outside
+the aperture and selected ink refracted along both edges. In the fixed
+left glyph-edge crop, normalized mean RGB error against UIKit fell from
+11.0% to 7.6%. The focused raster regression independently checks both
+ink variants in the same title and checks edge refraction at constant lens
+geometry. The segmented, navigation, collection/search and TabBar suites
+passed. The Simulator and iPhone builds passed. The signed masking build
+installed and launched on iPhone Pro XITRIX.
+
+### Segmented lens response — 2 December 2026
+
+The iPhone 18 Pro Simulator replay used a vertically scrollable host with
+default touch delays. Time from raw app contact to the first sampled
+horizontal lens movement was 375 → 22 ms for a tap, 188 → 40 ms for a
+120 ms drag, and 164 → 47 ms for a 240 ms drag. In the 240 ms drag the
+first horizontal sample moved 59.3 → 10.7 points. Each gesture selected
+once on release. The final vertical swipe scrolled without selecting and
+had a brief 3.4-point partial lift, versus no lift in the native fixture.
+There was one replay per condition. The measurements are presentation-layer
+samples and do not measure physical touch-to-photon timing.
+
+The segmented, LensView, switch, TabBar, control arbitration and scroll
+content touch suites passed, as did ReManga model tests. The standalone
+SliderTests target could not link the PNG capture helper against the host
+Skia archive. Simulator and arm64 iPhone builds passed. The signed build
+installed and launched on iPhone Pro XITRIX.
+
+### Segmented hold and tap travel — 2 December 2026
+
+The iPhone 18 Pro Simulator fixture replayed a quick vertical swipe, a
+stationary hold followed by vertical motion, a horizontal drag and taps on
+the current and another segment. The quick swipe scrolled with the lens
+flat. The hold took ownership at the 180 ms threshold, with the lift first
+sampled at 188 ms, and the following vertical motion did not scroll. A tap
+on the current segment stayed flat. The repeated tap on another segment
+rose from 28 to 43.6 points during travel, landed near 620 ms after release,
+and emitted one selection change.
+
+Six focused host suites, ReManga model tests, and iPhone and Simulator builds
+passed. The signed iPhone build installed and launched on iPhone Pro XITRIX.
+
+### Segmented lens travel on gesture recognition — 2 December 2026
+
+The iPhone 18 Pro Simulator fixture replayed a hold on a different segment,
+a horizontal drag that reversed during the approach, and a drag that
+started inside the lens. The lens center stayed at 150.5 points across
+recognition in all three runs. Later samples showed the lens rising from
+28 to 44 points as it moved. The reversing drag followed the new target.
+The inside drag preserved its 8.5-point grab offset. All three gestures
+committed once on release and returned to the 28-point resting height.
+These measurements describe the presentation layer.
+
+Six focused NXKit suites and ReManga model tests passed. The iPhone and
+Simulator builds succeeded. The signed build installed and launched on
+iPhone Pro XITRIX. Gesture verification was performed in Simulator.
+
+### Resting segmented lens color — 2 December 2026
+
+The iOS 27.3 iPhone 18 Pro Simulator fixture identified the resting lens
+layer's default `_controlForegroundColor` with the selected tint unset.
+The layer resolved to opaque white in light appearance and `#EBEBF5`
+at 30% opacity in dark appearance, or 38% with Increase Contrast.
+Screenshots over black, white, and a colored backdrop confirmed that the
+visible dark selection reflected the background.
+
+The segmented, trait collection and LensView host suites passed. They
+covered trait resolution, same-bounds contrast changes, rendered background
+compositing, and setting and clearing a custom tint. ReManga model tests
+passed and the arm64 iPhone build linked. The updated ReManga color was
+tested in the host raster fixture. The canonical SDK color smoke test and
+the ReManga SDK's macOS backend syntax check passed. The full macOS build
+requires the missing Graphite/Metal Skia archive.
+
+On 3 December 2026 the signed build containing the new color installed
+and launched on iPhone Pro XITRIX. This confirms deployment and launch.
+
+### Glass menu self-reflection and iPhone install · 3 December 2026
+
+A native UIKit probe and the updated NXKit Demo ran on the same iPhone 17 Pro
+simulator with iOS 27.0 build `24A434`. The UIKit layer capture showed blur
+followed by foreground displacement during presentation and dismissal.
+The submodule's glass-container, navigation and button suites passed on
+macOS. The glass-container raster test checks color reflection near the
+shoulder at 1×, 2× and 3× and verifies the unchanged center and panel clip.
+
+Xcode compiled and signed the arm64 ReManga build with the reflection pass.
+DeviceCtl installed it on iPhone Pro XITRIX and listed
+`ru.xitrix.remanga.nxkit` at 0.1.0, build 1. The iPhone check verifies
+installation. The visual comparison used Simulator.
+
+### Glass menu opening timing and join · 3 December 2026
+
+Compared the updated sample with native UIKit on the iPhone 17 Pro Simulator,
+iOS 27.0 build `24A434`. The updated foreground retains soft edges while
+the rows are readable. The submodule's Glass-container suite verifies that
+increased pair spacing bridges a wider gap while the adjacent capsule
+stays independent. Button and navigation tests passed. The slide-clock
+assertion in the navigation suite passed when rerun after the Simulator
+capture. This verification used Simulator and macOS tests.
+
+### Glass menu lensing and pre-change device install · 3 December 2026
+
+Installed the current signed ReManga checkout before editing the menu lens on
+iPhone Pro XITRIX (iPhone 15 Pro Max). Xcode verified the installed bundle
+`ru.xitrix.remanga.nxkit`, version 0.1.0, build 1.
+
+Measured the native menu's optical presentation layers on the iPhone 17 Pro
+Simulator using iOS 27.0 build `24A434`. The updated macOS glass-container,
+button, and navigation tests passed. The raster fixture checks that the
+displaced foreground does not leave detached copies at 1×, 2×, or 3×.
+
+The updated simulator build passed the shared-platter UI test. A second
+recording captured the complete middle-menu opening and closing and was
+compared frame by frame with the native menu on the same runtime.
+
+### Shared-platter menu collapse and Glass fade
+
+Compared the shared middle menu on the iPhone 17 Pro simulator, iOS 27.0
+build `24A434`. At approximately 98 points high, the returning silhouette
+was 83 points wide in UIKit, 75 in the previous port, and 89 in the updated
+port. The late fade retains the platter's material through the overlap.
+The iOS shared-platter UI test and the three macOS suites passed, including
+the new direct and batched Glass overlap checks.
+
+### Menu closing pace and navigation foreground
+
+Compared the shared middle menu on the iPhone 17 Pro simulator, iOS 27.0
+build `24A434`, with recordings aligned at early closing motion. The
+returning silhouette reached 98 points high after about 152 ms in UIKit,
+132 ms in the previous port, and 147 ms in the updated port. The macOS
+suites and both navigation-grouping simulator tests passed. The raster
+fixture checks glyph width, clipping, blur, and the restored foreground.
+
+### Navigation glass rim during menu reconnection
+
+The shared-platter capture on the iPhone 17 Pro simulator, iOS 27.0 build
+`24A434`, shows the top rim returning while the navigation symbols
+are still fading in. The shared-platter UI test and the three macOS suites
+passed. The raster regression verifies that foreground opacity leaves
+the underlying glass and rim pixels unchanged.
+
+### Rounded navigation glass cap
+
+Compared the shared menu closing frames on the iPhone 17 Pro simulator
+with iOS 27.0 build `24A434`. The updated cap has rounded corners at
+its live width. The simulator UI test and the macOS glass-container,
+button, and navigation tests passed. The cap raster test compares the
+transient geometry with a capsule created at the same width, both alone
+and joined to a second glass surface.
+
+### Updated menu build on iPhone · 3 December 2026
+
+Built and signed ReManga 0.1.0 (build 1) from the current NXKit submodule
+working tree using the iPhoneOS 27.1 SDK. Installed the arm64 build on
+iPhone Pro XITRIX (iPhone 15 Pro Max). CoreDevice confirmed install
+sequence 4268 and listed `ru.xitrix.remanga.nxkit` on the device.
+The build includes the menu timing, foreground lensing, shared glass
+rim, symbol crop and blur, and rounded carrier cap changes.

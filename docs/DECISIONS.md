@@ -12,7 +12,7 @@ All new framework paths below are **minimum working scenario implementations**, 
 | Fonts/labels | UIFont system descriptors, native Apple faces, balanced captions, correct unlimited wrapping and attributed paragraph gaps. | Full font descriptors/Dynamic Type/NSParagraphStyle are absent. |
 | Margins/guides/traits | Live built-in guides, native-probed safe-area/inherited margins, child trait overrides, interface level and forced style. | Readable width uses a documented portable measured-text policy; not Apple's complete typography system. Elevated color families are incomplete. |
 | Navigation/toolbar | Source search accessory, fixed trailing groups, menus, close item and actual portable UIToolbar. | Material/geometry/animation fidelity, shared toolbar grouping and appearance objects incomplete. |
-| Activity/segmented/color picker | Actual SDK components; source call sites retained. | Color picker is an RGBA-slider prototype, without Apple's grid/spectrum/eyedropper. Segmented rendering is an initial portable appearance. |
+| Activity/segmented/color picker | Actual SDK components; source call sites retained. | Color picker is an RGBA-slider prototype, without Apple's grid/spectrum/eyedropper. Segmented selection uses the shared NXKit LiquidLens. The activity indicator draws eight constant-width radial blades with a sweeping opacity trail. |
 | Visual effects | Source material calls use the existing portable BackdropEffectView; configured capsule radii now reach the actual material shaders. | A full UIVisualEffectView/contentView facade is still missing. Uneven material optical contours remain approximate. |
 | Shape/gradient/pinch | SDK gradient and shape layers/path snapshots, trim/animations, two-touch pinch and multiple gesture targets. | Conic/path morph/dash features and exact native pinch thresholds/pair replacement absent. |
 | Alerts/payment | SDK alert-style UIAlertController/actions; source paid overlay and confirmation. | Action sheets absent. Authenticated payment is not ported; unauthenticated payment reports authorization required. No test executes a purchase. |
@@ -27,6 +27,13 @@ Original send/reply buttons that have no bound action in the Swift source remain
 The current cell audit follows the same rule. Profile uses the source `textWithVisibility` nil-or-empty rule, system-green currency, aspect-fit avatar binding through optional application Services, and selection only when an action exists. Shared History/Downloads cells derive their viewport and margins from UIKit, retain the source centered cover/badge alignment and template-logo tint, and do not reserve a guessed disclosure width. DownloadDetails deletion is restricted by the source selection predicate. Its digit-run chapter comparator replaces floating-point sorting to preserve labels such as `1.9` and `1.10`; full locale-sensitive nonnumeric collation remains incomplete. The final current build and unauthenticated comparison captures cover these changes; authenticated behavior remains unverified.
 
 The settled native Profile measurement is content height 492.6667 with 48-point unauthenticated rows. The initial 496-point content/49.6667-point rows were transient; they are not a reason to insert a compensating app constant.
+
+The Details tag translation assigns `UIView.backgroundColor` on `TagView`, as
+the Swift implementation does. Regular tags use `.tertiarySystemFill` and the
+expand tag uses the semantic `.tintColor` (`UIColor::tint` in NXKit). The earlier
+port stored both colors in a plain button configuration, which resolves to a
+transparent fill in its normal state. The tag layer supplies the continuous
+corner curve and clips the content, matching the source `TagView`.
 
 NXKit starts preparing the two-member glass SkSL program in the background
 when the first container is created, using the same path on all platforms.
@@ -193,3 +200,89 @@ live rotation geometry.
 ## iOS image decoding
 
 The installed validation archive supported WebP and omitted JPEG and PNG. Keep the existing Skia decode path first. On iOS, fall back to Skia's ImageIO image generator when the encoded bytes fail to rasterize. This covers downloaded artwork and bundled images through the same `UIImage` path and keeps layout and network handling portable.
+
+## Search Cancel and segmented selection
+
+The SearchBar Cancel glyph moves with its button material during a press.
+The segmented control treats the dragged lens position and the committed
+selection as separate state. The lens follows the touch and interpolates
+between segment widths. A touch that starts on an enabled segment keeps
+driving the lens horizontally outside the row and clamps at the end segment
+centers. Release commits the enabled segment under the projected lens.
+System cancellation restores the last committed selection. While held,
+the lens expands by 24 points horizontally and 16 vertically around its
+center without resizing the row. The resting lens uses a fill without an
+optical rim. NXKit exposes the native color name as
+`UIColor::_controlForegroundColor`, preserving the underscore from the
+private UIKit API. The resting tint resolves using style and contrast, and a
+custom selected segment tint takes precedence.
+
+Segmented labels and images use the same presentation-layer aperture mask
+as the TabBar. The regular row draws outside the aperture. The selected row
+supplies stationary foreground content for the lens to sample and refract.
+The model still commits only on release. Custom selected background images
+use the component's state-based artwork path.
+
+The segmented control lifts when predominantly horizontal movement reaches
+the pan threshold or a stationary contact reaches 180 ms. Before either
+recognizes, the enclosing scroll view can take a vertical pan even after
+responder admission. A tap on another segment commits on release, then uses
+the shared TabBar travel spring and LensView lift and lowering. The lens
+begins lowering near arrival. Width, height, and refraction share its
+display clock. Gesture capture seeds the same travel spring from the current
+presentation center. Pointer updates retarget the running spring, then switch
+to direct tracking once it catches the touch. A release during travel
+retargets the spring to the committed selection before landing.
+
+The resting SearchBar Cancel uses the standard medium `xmark` at large
+symbol scale through NXKit's symbol provider, with a vector fallback when the
+provider has no image. A wide navigation search row uses 20-point insets
+from the safe area instead of the narrower row's 16-point default. NXKit
+selects the wide default at 414 points of available width outside compact
+height. Container-provided layout margins can increase either inset.
+
+### Glass menu self-reflection
+
+The NXKit submodule renders the menu's own foreground through a transient
+rounded optical pass during presentation and dismissal. It shares the live
+panel geometry and the existing foreground blur. The regular backdrop and
+event routing stay independent of this visual pass.
+
+The Glass menu starts with a short ease-in and settles its foreground blur
+separately from the ink fade. The menu's isolated material pair has eight
+additional points of blend spacing while it morphs.
+
+### Glass menu foreground lensing · 3 December 2026
+
+Apply a Gaussian blur before the shared signed-distance lens equation
+displaces the menu foreground in a single sampling pass. Drive height separately from displacement and
+retain the current lens state when closing interrupts opening. Use the
+observed native presentation curves and AnimationKit size scaling for those
+optical properties.
+
+### Glass material during menu handoff
+
+The isolated menu pair keeps its original signed-distance union. The
+returning bulb adjusts its width and height relative to the source and
+menu sizes. During the fade, shared coverage retains the opacity of an
+underlying member when it covers a point more strongly than the blended
+field. The material handoff uses that coverage in both renderer paths.
+
+### Navigation foreground during a menu morph
+
+The carrier still transforms its glass geometry. During foreground
+rendering, clip to that geometry and compensate for the carrier's
+horizontal compression and translation. Apply Gaussian blur to the ink
+in screen points and clear the transition state when the source returns.
+
+### Separate navigation glass and symbol opacity
+
+Fade the shared carrier's glass on the handoff clock and apply a separate
+opacity to its foreground pass. The glass remains part of the same
+container union during the morph.
+
+### Material geometry during the navigation menu morph
+
+Resolve the carrier's body, corners, rim, and backdrop sampling from a
+temporary material frame. The same frame clips the foreground during the
+transition, independently of the navigation bar's layout geometry.

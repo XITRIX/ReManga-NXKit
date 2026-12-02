@@ -51,8 +51,8 @@ void MangaDetailsTagsCell::updateTags() {
     auto tag = tagListView->addTag("+ ещё " + std::to_string(tags.size() - 5));
     auto c = *tag->configuration();
     c.setBaseForegroundColor(UIColor::white);
-    c.setBaseBackgroundColor(tintColor());
     tag->setConfiguration(c);
+    tag->setBackgroundColor(UIColor::tint);
   }
   invalidateIntrinsicContentSize();
 }

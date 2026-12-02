@@ -7,7 +7,7 @@ Reference: native ReManga working tree based on `720f8e9`; SDK base `1e613eb3`. 
 | Structure/dependency | Original screen/view-model/cell basenames under ReManga; original XIBs retained; MvvmFoundation binding/collection helpers translated. Independent UIKit-only app with a pinned NXKit submodule. | Several account/auth/provider files have not been ported. XIB constraints are translated explicitly, not decoded by NXKit. |
 | Root/catalog | Original four tabs, flow grid, MangaCell cover/title/badge dimensions, actual collection/diffable/search APIs, source sort/filter bar items only; tag navigation retains the source title/configuration. | UIKit chrome/material/text shaping and activation transitions need further matched capture checks. |
 | Filters | Original hierarchical section snapshots, source cells, expansion, multiselect and clear/close controls. | Detent animation remains a fade prototype; scroll handoff, keyboard/tablet adaptation and exact material/corner optics remain incomplete. |
-| Details | Thin source controller, full-width cover, overlaid title/aliases, palette/FluidGradient port, header cap, stats/selector/description/tags/translators/similars/chapter/comment cells. No invented download navigation item. | Initial header positioning, exact gradient animation/color-space behavior, native text shaping and full HTML/CSS fidelity remain unmatched. |
+| Details | Thin source controller, full-width cover, overlaid title/aliases, palette/FluidGradient port, header cap, stats/selector/description/tags/translators/similars/chapter/comment cells. Tag pills use the source's tertiary system fill and the expand pill uses the inherited tint. No invented download navigation item. | Initial header positioning, exact gradient animation/color-space behavior, native text shaping and full HTML/CSS fidelity remain unmatched. |
 | Reader | Original standalone controller owns UINavigationBar/UIToolbar; source page cells, chapter title menu, previous/next, pull-to-next, tap/velocity chrome hiding, pinch, comments sheet and paid-chapter overlay. No invented page counter or extra chapter-list navigation item. | Header intrinsic height, exact glass/symbol metrics, gesture thresholds, status-bar hiding, keyboard avoidance and authenticated actions remain unmatched. |
 | History/downloads | Source list cells, continue spinner, resume directly from History, DownloadDetails chapter list, offline reader and trailing swipe deletion. | Reactive in-progress download rows/queue management and exact swipe animation/coordination. |
 | Profile | Original unauthenticated groups/rows, logos and 38-point color strip; no invented bell/About/local-bookmark rows. | Authentication, account/bookmark/detail screens, alternate backends and native color-picker UI. |
@@ -104,3 +104,86 @@ The measurements and replay conditions are in [Verification](VERIFICATION.md#iph
 ## iOS cover and resource decoding
 
 The iPhone development build now decodes JPEG and PNG when the linked Skia archive supplies only WebP. The fallback runs in the existing image-loading path.
+
+
+## Shared search, segmented, and activity controls
+
+Catalog search uses NXKit's updated 17-point medium typography, magnifier and
+clear button. Segmented selection uses the shared LiquidLens, and loading
+indicators use NXKit's radial spoke animation. The component geometry and state
+checks used native UIKit fixtures on iOS 27.3. See the [NXKit controls
+comparison](../ThirdParty/NXKit/docs/controls/components.md) for the API
+coverage and visual treatment.
+
+Catalog's Cancel X stays centered in the moving button material. On Details,
+the selection lens tracks horizontal motion within and across segments. It
+settles on the new selection after release and has no resting rim. The
+component comparison tracks the remaining differences from UIKit.
+
+Catalog Search uses the larger system close symbol and adapts its row inset
+to wider navigation viewports. On 402- and 440-point Simulator viewports,
+the button inset and visible X dimensions agreed with the native fixture.
+The visible X center remained one pixel farther right in both captures.
+
+The Details selection lens grows around its center during contact. A drag
+that begins on the control continues above, below, and beyond the ends of
+the row without prematurely switching the Details content.
+The resting lens uses the measured UIKit control foreground color. Dark
+appearance composites the translucent tint over the track and page.
+
+The Details lens also refracts the selected title and image layers. The
+moving aperture determines which parts of each label use the regular and
+selected appearance.
+
+The Details lens stays flat during a quick vertical swipe. Horizontal
+recognition or a stationary hold starts the lift and captures the contact
+through movement outside the row. The lens starts from its visible position
+and lifts as it moves toward the captured touch. A confirmed tap on a
+different segment raises the lens, moves it to the new segment, and lowers
+it there.
+
+### Glass menu self-reflection
+
+The iOS 27.0 UIKit menu uses a separate foreground displacement pass during
+its Glass morph. The NXKit submodule now bends and reflects live text and
+symbols near the animated shoulder. The reflection falls away when the menu
+settles. Exact native displacement and the separate navigation-source
+portal remain approximate. The reproduction notes are in
+`ThirdParty/NXKit/docs/menu/README.md`.
+
+The menu opening now accelerates from rest and retains foreground diffusion
+as rows become readable. The wider blend smooths the join to the shared
+platter. The matched iOS 27 Simulator comparison is documented in
+`ThirdParty/NXKit/docs/menu/README.md`.
+
+### Glass menu foreground lensing · 3 December 2026
+
+The NXKit submodule uses the size scaling recovered from iOS 27 AnimationKit
+and the native four-row menu's measured displacement, blur, and lens-height
+curves. A single foreground warp bends glyphs near the rim. The opening
+descent and transient shoulder rounding follow the measured contour. Private portal alignment,
+navigation-source foreground optics, and exact spring parameters remain
+open. See `ThirdParty/NXKit/docs/menu/rea-optics.md`.
+
+### Shared-platter menu collapse
+
+NXKit widens and shortens the returning bulb as it meets the navigation
+platter. A fading menu bubble leaves the visible platter material intact
+during the overlap.
+
+### Menu closing pace and navigation symbols
+
+The shared navigation menu retains its size longer on the way back to
+the platter. The carrier crops and softens its bar symbols at their
+resting size during the morph.
+
+### Navigation glass rim during menu reconnection
+
+The shared carrier now shows its glass rim as the menu returns to the
+navigation platter. The bar symbols continue to reveal separately through
+their crop and blur.
+
+### Navigation glass cap during menu reconnection
+
+The returning navigation glass uses a rounded outline at its current width.
+Its foreground crop and the shared glass union follow that outline.
