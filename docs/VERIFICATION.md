@@ -355,7 +355,7 @@ An arm64 ReManga build against the iPhoneOS 27.1 SDK succeeded with CMake/Ninja 
 
 ## Source-port baseline
 
-Reference: the native ReManga working tree based on `720f8e9`, including its existing user changes, which were left untouched. SDK base: `1e613eb3`; the consumer applies `patches/NXKit-source-port.patch`. Both repositories remain uncommitted. The earlier prototype's macOS/physical-iPhone results do not verify this source rewrite.
+Reference: the native ReManga working tree based on `720f8e9`, including its existing user changes, which were left untouched. That run applied the original source-port patch to SDK base `1e613eb3` from uncommitted trees. The earlier prototype's macOS/physical-iPhone results do not verify this source rewrite.
 
 ## Earlier source-port verification
 
@@ -426,3 +426,108 @@ After installation, `xcrun simctl launch --terminate-running-process booted ru.x
 - Canonical and consumer SDK source bytes match. The exported patch applies forward and reverses cleanly against the pinned base; whitespace checks pass.
 
 The final two changes affect sidebar accessory geometry and maximum sheet appearance; the full online/offline smoke predates those appearance-only corrections. Captures and focused regressions verify the affected paths afterward. Native slide transitions, keyboard/tablet sheet behavior, exact text/symbol/material rendering, complete authentication and two alternative providers remain incomplete. Final artifact hashes and compact retained test evidence are in [parity-pass-results.txt](verification/parity-pass-results.txt).
+
+## iOS rotation and layout freshness — 2 December 2026
+
+- `scripts/test.sh` passed. The headless `LayoutPassTests`, `ApplicationScaleTests`, and `UIKitNavigationTests` passed. The new layout regression checks that a margin read during the parent layout sees the current lateral safe-area insets.
+- The arm64 iPhoneOS 27.1 SDK build compiled and linked ReManga with an iOS 15 deployment target, including the SDL keyboard changes and Metal geometry path. The default Xcode build could not write to its DerivedData location. The Ninja validation build used a freshly built Graphite archive without the optional JPEG and PNG codecs.
+- The updated native rotation and concentric-corner fixtures passed SDK syntax checks. CoreSimulator and CoreDevice services were inaccessible, so the iOS app and its UI tests could not run. Keyboard-visible rotation, landscape-to-portrait resume, visual rotation pacing, and matched native screenshots still need runtime verification.
+- Both patches apply and reverse cleanly against the pinned NXKit and SDL source. The build helper is idempotent.
+
+### Display-timed iOS rotation follow-up — 2 December 2026
+
+- The arm64 iPhoneOS 27.1 validation target compiled and linked. It uses the same Graphite validation archive and iOS 15 deployment target.
+- The model, application-scale, navigation, and layout tests passed. The layout regression samples one eased transition at 60 and 120 Hz, skips a tick in each run, and checks the rendered child geometry against the current window size and safe-area insets. It also checks reversal and background settlement.
+- The native fixture and its XCTest source passed Simulator SDK syntax checks. Actual frame presentation times, the end-to-end keyboard and resume paths, and rotation smoothness on a physical display remain unmeasured. This session could not connect to CoreSimulator.
+
+### Details presentation trace on iPhone — 2 December 2026
+
+The supplied recording has 445 video frames over 7.735 seconds. Four rotations show the system transform advancing between visible changes in cover crop, text wrapping and control positions. The video frames establish the symptom. The presentation counts below come from Metal's host-time callbacks.
+
+The arm64 RelWithDebInfo diagnostic build ran on an iPhone 15 Pro Max, iOS 27.3 (24C5058a), at 430 × 932 points and 3× scale on a 120 Hz display with Low Power Mode off. A development replay opened the top of Details for “Система всемогущего дизайнера” and requested eight alternating orientations through the native window scene. Each UIKit transition lasted 300 ms. The attribution run verified that the cover image had loaded. The validation Skia build used WebP decoding and omitted the optional JPEG and PNG decoders.
+
+| Within the 300 ms animation windows | Baseline | Ancestor safe areas refreshed before nested layout |
+| --- | ---: | ---: |
+| Display callbacks | 172 | 181 |
+| Skipped while the previous Metal buffer was in flight | 129 | 130 |
+| Drawables acquired at the requested dimensions | 43 of 43 | 51 of 51 |
+| Intermediate layouts presented before the animation ended | 35 total, 4–6 per rotation | 42 total, 5–7 per rotation |
+| Median / maximum time between those presentations | 58.35 / 66.68 ms | 50.01 / 66.68 ms |
+| Median / maximum CPU frame time | 27.04 / 44.85 ms | 21.52 / 42.62 ms |
+| Median / maximum layout and display-update time | 21.39 / 34.84 ms | 15.63 / 27.94 ms |
+| Median / maximum time spent configuring and fitting cells | 14.43 / 22.22 ms | 9.74 / 17.16 ms |
+| Median / maximum time in `nextDrawable` | 1.23 / 1.93 ms | 1.23 / 6.51 ms |
+| Median / maximum Graphite command-buffer GPU time | 23.70 / 28.97 ms | 23.71 / 28.86 ms |
+
+Baseline callbacks had a median 9.22 ms until the requested presentation. The median CPU recording and submission phases took 3.04 ms and 1.15 ms respectively. The longest gap between delivered callback targets was 44.51 ms. No callback took the elapsed-target exit, and no acquisition returned nil or mismatched dimensions. A separate attribution run on the original layout measured 10.47 ms median GPU time, so GPU time varied between runs. Its geometry trace showed 22 fitting calls per rendered sample when widening and 33 when narrowing. The first pass used the previous sample's lateral safe area. Refreshing the ancestor chain brought those counts to 11 and 22. The second narrowing pass followed a change in the automatic horizontal content inset after rebuilding content size.
+
+The ancestor fix improves layout time and presentation count in the paired runs. The remaining stalls still prevent smooth live reflow. An additional run using Graphite's raster-path diagnostic control had a 25.04 ms GPU median and 4–5 presentations per rotation. It did not improve the pacing. Core layout regression coverage exercises the first synchronous child layout under two intermediate hosts and requires the new viewport and safe area to arrive together. The old code fails that check. The device replay did not exercise the keyboard or background-resume scenarios and there was no matched Swift footage.
+
+`scripts/test.sh`, `LayoutPassTests`, `ApplicationScaleTests` and `UIKitNavigationTests` passed. Both `scripts/build.sh ios` and the arm64 RelWithDebInfo Ninja build linked against the iPhoneOS 27.1 SDK with the iOS 15 deployment target. The signed Ninja build installed and launched on the same phone with the replay removed and diagnostics disabled by default.
+
+### Stable drawable and live reflow on iPhone — 2 December 2026
+
+The follow-up used the same iPhone 15 Pro Max, iOS 27.3, the same Details title, and eight alternating 300 ms rotations. A separate Metal stage-counter run captured 29 transition frames. A representative frame at 2258 × 1828 had 92 render passes, including drawable-sized MSAA reloads and offscreen gradient, blur and glass passes. A trial that overlapped frames while resizing the drawable on each tick acquired 102 drawables, of which 89 had zero presentation timestamps. The fixed pool kept one 1108 × 1108 backing extent while NXKit measured and drew new logical viewport sizes.
+
+| Within the 300 ms animation windows | Earlier ancestor-layout fix | Stable backing and overlapping layout |
+| --- | ---: | ---: |
+| Distinct intermediate layouts presented before the animation ended | 42 total, 5–7 per rotation | 95 total, 11–14 per rotation |
+| Median / maximum gap between presentations | 50.01 / 66.68 ms | 16.67 / 33.34 ms |
+| Median layout and display-update time | 15.63 ms | 10.42 ms |
+| Median / maximum time in `nextDrawable` | 1.23 / 6.51 ms | 0.01 / 1.24 ms |
+| Median Graphite command-buffer GPU time | 23.71 ms | 17.92 ms |
+| Collection fitting calls per rendered sample | 11 widening, 22 narrowing | 11 in both directions |
+
+All 107 acquired rotation drawables matched the requested extent. The eight zero-time presents were endpoint samples. The renderer restores a native-density backing when the transition settles. Stage counters ran separately from the pacing measurement. Shader caches were left warm as part of the ordinary replay.
+
+Catalog Search showed the native 430 × 347-point keyboard before rotating and the 932 × 224-point keyboard in landscape. The replay exercised landscape, portrait and landscape with Search focused. Opening Settings sent ReManga to the background at 932 × 430 points. Bringing the same app process back refreshed NXKit to the native 430 × 932 portrait window with 59-point top and 34-point bottom safe areas. The device verification used UIKit scene geometry requests and app lifecycle logs after the XCTest runner timed out enabling automation.
+
+`scripts/build.sh ios`, `scripts/test.sh`, and the focused collection, layout, application-scale and navigation suites passed. The native reference fixture and its XCTest bundle built with the iPhone Simulator SDK. The signed build installed and launched on the paired iPhone with the temporary replay removed. There is no matched Swift footage for this run.
+
+### iPhone image decoding — 2 December 2026
+
+The validation Skia build had WebP enabled and optional JPEG and PNG codecs disabled. With the ImageIO fallback, the physical iPhone decoded `switch-icon.jpg` at 256 × 256 and `icons/NoUserAvatar.png` at 114 × 114 through the same `UIImage` path that downloaded artwork uses.
+
+### iPhone post-rotation collection scrolling — 2 December 2026
+
+On the iPhone 15 Pro Max running iOS 27.3, the replay started a scroll through
+SDL gestures just after each native rotation completed, then repeated the drag
+about three seconds later. Details used “Система всемогущего дизайнера”.
+Baseline and updated runs started from the same content offsets for each
+screen and orientation. The first 300 ms window below counts actual Metal
+presentation timestamps. CPU layout of Details was below 0.2 ms at the 95th
+percentile in the baseline. The display link reported an 8.34 ms interval,
+while acquiring a drawable could block the main thread for 15 ms.
+
+| First 300 ms | Presented frames before → after | Median gap before → after | Drawable acquisition p95 before → after |
+| --- | ---: | ---: | ---: |
+| Details, landscape | 22 → 28 | 16.67 → 8.34 ms | 15.05 → <0.02 ms |
+| Details, portrait | 23 → 33 | 12.50 → 8.34 ms | 14.86 → <0.02 ms |
+| Catalog, landscape | 16 → 26 | 16.67 → 8.34 ms | 12.98 → 0.04 ms |
+| Catalog, portrait | 21 → 32 | 16.67 → 8.34 ms | 13.26 → 0.03 ms |
+
+Landscape Details still had 12.50 ms p95 presentation gaps in the first
+300 ms and a 9.36 ms median Graphite GPU time. Extending drawable-driven
+pacing to all scrolling reduced fully settled landscape throughput, so the
+change is limited to the first active interval after rotation. Keeping the
+regular link at maximum refresh alone did not reproduce the improvement.
+
+Details kept 13 intermediate presentations per normal rotation, compared
+with 13 and 12 on the baseline. The return rotation started during an
+active drag in a separate run and presented 14 intermediate layouts.
+UIKit scene geometry requests and SDL gesture replay exercised the actual
+renderer on the phone. Physical finger timing and matched Swift-reference
+footage were outside this replay.
+
+The ReManga model tests and the focused frame-pacing, collection/search,
+application-scale and layout suites passed. `scripts/build.sh ios` built the
+arm64 app with the iPhoneOS 27.1 SDK. The signed build without the replay
+hooks installed and launched normally on the same iPhone.
+
+### ReManga dependency checkout — 2 December 2026
+
+The ReManga model tests and `scripts/build.sh ios` passed after removing the
+consumer patch files and build hooks. The build used the clean local NXKit
+commit `5c2f59e`, which includes the iOS ImageIO fallback and inherits the
+rotation and scrolling changes from `715b2c6`. NXKit selects SDL commit
+`110b3d6a2e` through its own submodule.

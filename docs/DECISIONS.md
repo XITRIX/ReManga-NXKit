@@ -114,7 +114,7 @@ All continued testing after the user's steering is Simulator-only. The later req
 
 Maximum-height sheets use a private opaque semantic background and identity transform, selected from the live maximum detent. Smaller sheets retain floating glass. Sidebar multiselect reserves the standard 44-point leading slot, uses regular-weight unchecked symbols in tertiary ink and selected inherited accent, and starts separators at the actual content margin. These corrections are shared UIKit behavior and are covered by focused regression executables; there are no ReManga-specific dimensions in the SDK.
 
-UIButton uses the inherited drawing environment and updates its configuration from the existing trait, tint and control-state callbacks. The build helper skips the legacy source-port patch for NXKit revision `be5081a` and its descendants because that revision incorporates the patch. Older revisions still use the patch checks.
+UIButton uses the inherited drawing environment and updates its configuration from the existing trait, tint and control-state callbacks. The original source-port changes are part of NXKit beginning at `be5081a`.
 
 The shared navigation bar consumes accessory height from the bottom row first and uses that order for scroll settling. The large-title transition follows its own row height. The shrinking search capsule clips its centered, full-size contents. The viewport bounds also limit the hit regions.
 
@@ -169,3 +169,27 @@ indicator insets are the row margins beyond its safe area.
 When touch smoothing hands off to scroll motion, the shared scroll view
 lets that motion control the indicator fade. Slow releases that keep following
 the final touch position fade when the follower settles.
+
+## iOS resize and foreground geometry
+
+Use the native window's bounds, safe area, and scale as the geometry input. SDL keyboard notifications leave the root frame alone when the application supplies no keyboard-avoidance rectangle. During UIKit’s size transition, SDL forwards the coordinator and NXKit lays out at intermediate sizes sampled at each display link target timestamp. Metal schedules presentation for that timestamp. The renderer skips a tick if the GPU is busy and samples the current time when it can draw again. Scene activation and transition completion use the live window model. Shared UIKitCore resolves pending safe-area insets before a layout margin read, including reads from inside a parent layout callback. The Catalog column rule and Details sizing remain driven by their source controllers and cells.
+
+A container can call `layoutIfNeeded()` on a descendant before the window's layout walk reaches its host views. Shared UIKitCore refreshes pending safe areas from those ancestors in hierarchy order before laying out the descendant. This lets the first Details fitting pass use the current viewport and the current insets together. Shrinking can still trigger a second pass when the collection's automatic horizontal scroll inset changes after updating content size.
+
+The first iPhone capture found valid Metal drawable sizes on every acquisition. The opt-in frame trace joins display callbacks, collection fitting, drawable acquisition, GPU execution and presented times. The Graphite raster-path control gave no pacing improvement in that replay.
+
+The follow-up Metal capture showed that resizing the drawable pool while CPU and GPU work overlapped discarded queued frames. Keep one drawable size during the transition. Derive its width and height from the geometric means of the start and end viewport dimensions, with a temporary density cap of 1.75 samples per point. NXKit lays out and draws the sampled intermediate viewport into this backing. Core Animation maps it to the animated native bounds. Native density returns after the transition and pending presentations settle.
+
+Use the recent measured latency from a display callback to its actual presentation to predict the next intermediate viewport. Present drawables as soon as Metal finishes. A drawable can occupy the layer pool even after its command buffer completes. Count outstanding presentations and skip acquisition when both submission slots are in use after layout. A vertical compositional list now reports that it fits its viewport width, keeping the previous content size from temporarily enabling horizontal safe-area insets during a shrink.
+
+Use the Metal display link for the first active render within 750 ms of
+restoring the native backing on iOS 17 and later when the display supports
+more than 60 Hz. The link supplies the drawable and presentation goes
+through the Metal command queue. Keep that pacing source until activity
+settles. A new resize or scene activation change invalidates the link and
+releases any queued drawable. The existing display clock continues to drive
+live rotation geometry.
+
+## iOS image decoding
+
+The installed validation archive supported WebP and omitted JPEG and PNG. Keep the existing Skia decode path first. On iOS, fall back to Skia's ImageIO image generator when the encoded bytes fail to rasterize. This covers downloaded artwork and bundled images through the same `UIImage` path and keeps layout and network handling portable.

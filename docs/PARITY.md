@@ -4,7 +4,7 @@ Reference: native ReManga working tree based on `720f8e9`; SDK base `1e613eb3`. 
 
 | Area | Current source translation | Remaining differences |
 | --- | --- | --- |
-| Structure/dependency | Original screen/view-model/cell basenames under ReManga; original XIBs retained; MvvmFoundation binding/collection helpers translated. Independent UIKit-only app and pinned NXKit submodule plus reviewable patch. | Several account/auth/provider files have not been ported. XIB constraints are translated explicitly, not decoded by NXKit. |
+| Structure/dependency | Original screen/view-model/cell basenames under ReManga; original XIBs retained; MvvmFoundation binding/collection helpers translated. Independent UIKit-only app with a pinned NXKit submodule. | Several account/auth/provider files have not been ported. XIB constraints are translated explicitly, not decoded by NXKit. |
 | Root/catalog | Original four tabs, flow grid, MangaCell cover/title/badge dimensions, actual collection/diffable/search APIs, source sort/filter bar items only; tag navigation retains the source title/configuration. | UIKit chrome/material/text shaping and activation transitions need further matched capture checks. |
 | Filters | Original hierarchical section snapshots, source cells, expansion, multiselect and clear/close controls. | Detent animation remains a fade prototype; scroll handoff, keyboard/tablet adaptation and exact material/corner optics remain incomplete. |
 | Details | Thin source controller, full-width cover, overlaid title/aliases, palette/FluidGradient port, header cap, stats/selector/description/tags/translators/similars/chapter/comment cells. No invented download navigation item. | Initial header positioning, exact gradient animation/color-space behavior, native text shaping and full HTML/CSS fidelity remain unmatched. |
@@ -89,3 +89,18 @@ and iOS check.
 Details displays the cover as soon as its raster is ready and installs the
 fluid gradient when the palette returns from the asset worker. The sampling
 resolution, selected colors and gradient recipe are preserved.
+
+## iOS rotation and layout freshness
+
+Catalog search now lays out from the iOS window geometry while the system keyboard is visible. Details cells resolve content margins in the same pass when bounds and safe areas change, including the first frame after a rotation in the background. The native Metal view animates the rotation while NXKit relayouts and redraws intermediate sizes on the display clock. Matched native/device verification of these three paths remains open.
+
+Physical iPhone traces confirm that Details presents more distinct intermediate layouts from a stable Metal backing. The temporary raster density is capped during rotation and returns to native density afterward. The Catalog Search replay covers the system keyboard in portrait and landscape, plus a landscape-to-portrait resume in the same process. Matched Swift-reference footage remains open.
+
+The post-rotation Metal handoff improves the first scroll on Details and
+Catalog. In the first 300 ms of each device replay, the median interval between
+presented frames was 8.34 ms. Landscape Details still missed some refreshes.
+The measurements and replay conditions are in [Verification](VERIFICATION.md#iphone-post-rotation-collection-scrolling--2-december-2026).
+
+## iOS cover and resource decoding
+
+The iPhone development build now decodes JPEG and PNG when the linked Skia archive supplies only WebP. The fallback runs in the existing image-loading path.

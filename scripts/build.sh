@@ -2,7 +2,6 @@
 set -eu
 cd "$(dirname "$0")/.."
 platform="${1:-macos}"
-./scripts/apply-nxkit-patch.sh
 cmake -S ThirdParty/NXKit/Submodules/libromfs/generator -B build/host-tools -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build/host-tools --target libromfs-generator
 host_generator="$PWD/build/host-tools/libromfs-generator"

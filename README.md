@@ -6,7 +6,6 @@ The native Swift working tree based on `720f8e9` is the reference. The port now 
 
 ```sh
 git submodule update --init --recursive
-./scripts/apply-nxkit-patch.sh
 ./scripts/test.sh
 ./scripts/build.sh simulator
 ./scripts/smoke-simulator.sh booted
@@ -19,7 +18,9 @@ git submodule update --init --recursive
 
 Build one platform at a time; the scripts reuse `build/host-tools` for their native resource generator.
 
-NXKit is an ordinary submodule pinned to `1e613eb3`. `patches/NXKit-source-port.patch` carries the reviewable library changes discovered by this exercise; the build script applies it idempotently. A clean official submodule plus this patch reproduces the source dependency. There is no build-time dependency on a sibling NXKit checkout. Skia's platform archives still need the setup documented by the submodule; unavailable prebuilt archives are prerequisites, not successful builds.
+ReManga builds against the NXKit revision pinned in `ThirdParty/NXKit`. The
+recursive submodule checkout also selects NXKit's SDL revision. Follow the
+NXKit setup instructions for the Skia archives required by each platform.
 
 The Apple platform file implements HTTP transport only. Screens and application behavior use the same portable C++ UIKit APIs on iOS, macOS and Switch. On Apple, named system symbols use the native catalog; other platforms use the authored fallback family through an explicit consumer symbol provider. Those fallback glyphs are not SF Symbols or pixel-equivalent artwork.
 
