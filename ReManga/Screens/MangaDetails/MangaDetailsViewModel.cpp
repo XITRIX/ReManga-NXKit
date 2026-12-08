@@ -46,6 +46,19 @@ void MangaDetailsViewModel::binding() {
     if (auto self = weak.lock(); self && self->navigateToDetails)
       self->navigateToDetails(m);
   };
+  disposeBag.push_back(services->account.bind(
+      [weak, user = services->account.value() ? services->account.value()->id : std::string{}]
+      (const auto &account) mutable {
+        const auto id = account ? account->id : std::string{};
+        if (id == user)
+          return;
+        user = id;
+        if (auto self = weak.lock()) {
+          self->bookmarks.accept({});
+          self->currentBookmark.accept({});
+          self->loadDetails();
+        }
+      }, false));
   loadDetails();
 }
 void MangaDetailsViewModel::loadDetails() {
@@ -68,6 +81,12 @@ void MangaDetailsViewModel::loadDetails() {
       return;
     }
     self->manga = result.value;
+    self->currentBookmark.accept(self->manga.bookmarkType);
+    if (self->services->account.value())
+      self->services->fetchBookmarkTypes([weak, ticket](auto types) {
+        if (auto owner = weak.lock(); owner && ticket == owner->generation && types)
+          owner->bookmarks.accept(std::move(types.value));
+      });
     self->title.accept(result.value.title);
     self->image.accept(result.value.cover);
     self->detail.accept(result.value.detailsSubtitle);
@@ -118,6 +137,26 @@ void MangaDetailsViewModel::loadDetails() {
     self->commentsIsLoading = false;
     self->loadNextComments();
     self->finishDetails();
+  });
+}
+void MangaDetailsViewModel::selectBookmark(const ApiMangaBookmarkModel &bookmark) {
+  if (bookmarkUpdatePending)
+    return;
+  bookmarkUpdatePending = true;
+  const std::optional<std::string> type = currentBookmark.value() == bookmark.id
+      ? std::nullopt : std::optional{bookmark.id};
+  auto weak = std::weak_ptr<MangaDetailsViewModel>(
+      std::static_pointer_cast<MangaDetailsViewModel>(shared_from_this()));
+  services->setBookmark(manga.id, type, [weak, type](auto result) {
+    if (auto self = weak.lock()) {
+      self->bookmarkUpdatePending = false;
+      if (result) {
+        self->manga.bookmarkType = type.value_or("");
+        self->currentBookmark.accept(self->manga.bookmarkType);
+      } else if (self->showBookmarkError) {
+        self->showBookmarkError(std::move(result.error));
+      }
+    }
   });
 }
 void MangaDetailsViewModel::finishDetails() {

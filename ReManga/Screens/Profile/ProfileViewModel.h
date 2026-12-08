@@ -13,6 +13,9 @@ public:
       std::vector<std::shared_ptr<MvvmCollectionSectionModel>>{}};
   BehaviorRelay<bool> hasNewNotification{true};
   std::function<void(const std::string &)> showAuthScreen;
+  std::function<void()> showProfileDetails;
+  void binding();
+  void willAppear();
   void reload();
   void modelSelected(const std::shared_ptr<MvvmViewModel> &);
 

@@ -12,7 +12,7 @@ public:
   NXKit::NXSize sizeThatFits(NXKit::NXSize) override;
 
 private:
-  std::shared_ptr<NXKit::UILabel> textLabel;
+  std::shared_ptr<NXKit::UILabel> textLabel, fullTextMeasurement;
   std::shared_ptr<NXKit::UIButton> expandButton;
   bool expanded = false, showExpand = false;
   NXKit::NXSize measure(NXKit::NXSize);

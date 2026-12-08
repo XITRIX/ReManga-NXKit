@@ -1,3 +1,5 @@
+#include "Api/ReManga/ReMangaApi.h"
+#include "Screens/Bookmarks/BookmarksViewController.h"
 #include "Screens/Catalog/CatalogViewController.h"
 #include "Screens/CatalogFilters/CatalogFiltersViewController.h"
 #include "Screens/DownloadDetails/DownloadDetailsViewController.h"
@@ -7,6 +9,7 @@
 #include "Screens/MangaReader/Cells/MangaReaderPageCell/MangaReaderPageCell.h"
 #include "Screens/MangaReader/MangaReaderViewController.h"
 #include "Screens/Profile/ProfileViewController.h"
+#include "Screens/ProfileDetails/ProfileDetailsViewController.h"
 #include "Utils/Extensions/String+Extensions.h"
 #include "Utils/Properties.h"
 #include <DispatchQueue.h>
@@ -174,13 +177,42 @@ std::shared_ptr<UITabBarController> SceneDelegate::resolveRootVC() {
       };
   auto profileModel = model.profile;
   auto profile = new_shared<ProfileViewController>(profileModel);
-  profileModel->showAuthScreen = [weak = std::weak_ptr<ProfileViewController>(
-                                      profile)](const std::string &key) {
-    if (auto from = weak.lock())
-      from->viewModel->state.accept(
-          {ViewModelState::Kind::error, "Авторизация " +
-                                            Properties::backendTitle(key) +
-                                            " ещё не перенесена"});
+  profileModel->showAuthScreen = [weak = std::weak_ptr<ProfileViewController>(profile),
+                                  services](const std::string &key) {
+    if (auto from = weak.lock()) {
+      if (key == "remanga") {
+        ReMangaApi(services).showAuthScreen(from);
+      } else {
+        from->viewModel->state.accept(
+            {ViewModelState::Kind::error, "Авторизация " +
+                Properties::backendTitle(key) + " ещё не перенесена"});
+      }
+    }
+  };
+  profileModel->showProfileDetails = [weak = std::weak_ptr<ProfileViewController>(profile), services] {
+    if (auto from = weak.lock()) {
+      auto model = std::make_shared<ProfileDetailsViewModel>(services);
+      auto controller = new_shared<ProfileDetailsViewController>(model);
+      auto details = std::weak_ptr<ProfileDetailsViewController>(controller);
+      model->showBookmarks = [details, services] {
+        if (auto owner = details.lock()) {
+          auto bookmarks = std::make_shared<BookmarksViewModel>(services);
+          auto screen = new_shared<BookmarksViewController>(bookmarks, services);
+          bookmarks->navigateToDetails = [weakScreen = std::weak_ptr<BookmarksViewController>(screen),
+                                          services](const Manga &manga) {
+            if (auto from = weakScreen.lock())
+              openDetails(from, services, manga);
+          };
+          owner->show(screen);
+        }
+      };
+      model->dismissProfile = [details] {
+        if (auto owner = details.lock())
+          if (auto navigation = owner->navigationController())
+            navigation->popViewController(true);
+      };
+      from->show(controller);
+    }
   };
   std::vector<std::shared_ptr<UIViewController>> roots = {catalog, history,
                                                           downloads, profile};

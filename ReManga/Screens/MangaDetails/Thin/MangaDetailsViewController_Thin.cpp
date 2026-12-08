@@ -89,8 +89,8 @@ void MangaDetailsViewController::viewDidLoad() {
   auto configuration =
       UIButtonConfiguration::prominentGlassButtonConfiguration();
   configuration.setCornerStyle(UIButtonConfigurationCornerStyle::capsule);
-  bookmarkButton =
-      UIButton::buttonWithConfiguration(configuration, UIAction("", [] {}));
+  bookmarkButton = UIButton::buttonWithConfiguration(configuration);
+  bookmarkButton->setShowsMenuAsPrimaryAction(true);
   bookmarkButton->setHidden(true);
   gradientView->addSubview(bookmarkButton);
   continueButton =
@@ -179,6 +179,19 @@ void MangaDetailsViewController::viewDidLoad() {
       });
     }
   }));
+  const auto applyBookmarks = [weak](const auto &) {
+    if (auto self = weak.lock())
+      self->applyBookmarksMenu();
+  };
+  disposeBag.push_back(viewModel->bookmarks.bind(applyBookmarks));
+  disposeBag.push_back(viewModel->currentBookmark.bind(applyBookmarks));
+  viewModel->showBookmarkError = [weak](std::string error) {
+    if (auto self = weak.lock(); self && self->view()->window()) {
+      auto alert = UIAlertController::alertControllerWithTitle("Ошибка", std::move(error));
+      alert->addAction(std::make_shared<UIAlertAction>("ОК", UIAlertActionStyle::cancel));
+      self->present(alert, true);
+    }
+  };
   viewModel->selectAll = [weak] {
     if (auto self = weak.lock()) {
       auto sections = self->dataSource->snapshot().sectionIdentifiers();
@@ -194,6 +207,24 @@ void MangaDetailsViewController::viewDidLoad() {
   };
   BaseViewController::viewDidLoad();
   viewModel->binding();
+}
+void MangaDetailsViewController::applyBookmarksMenu() {
+  const auto current = viewModel->currentBookmark.value();
+  UIMenu::Children actions;
+  for (const auto &type : viewModel->bookmarks.value()) {
+    auto action = std::make_shared<UIAction>(type.name, [weak = weak_from_base<MangaDetailsViewController>(), type] {
+      if (auto self = weak.lock())
+        self->viewModel->selectBookmark(type);
+    });
+    action->setState(type.id == current ? UIMenuElementState::on : UIMenuElementState::off);
+    actions.push_back(action);
+  }
+  bookmarkButton->setHidden(actions.empty());
+  bookmarkButton->setMenu(UIMenu::menuWithChildren(std::move(actions)));
+  auto configuration = *bookmarkButton->configuration();
+  configuration.setImage(UIImage::systemImageNamed(current.empty() ? "bookmark" : "bookmark.fill"));
+  bookmarkButton->setConfiguration(configuration);
+  view()->setNeedsLayout();
 }
 void MangaDetailsViewController::viewDidLayoutSubviews() {
   collectionView->setFrame(view()->bounds());
@@ -220,7 +251,6 @@ void MangaDetailsViewController::updateBackgroundImageSize() {
   if (!imageViewHolder)
     return;
   imageViewHolder->setNeedsLayout();
-  layoutBackground();
   const auto alpha = std::clamp(
       (collectionView->contentOffset().y + collectionView->contentInset().top) /
           8,

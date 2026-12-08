@@ -41,6 +41,20 @@ void CatalogViewModel::binding() {
         }
       },
       false));
+  disposeBag.push_back(api.profile().bind([weak,
+      user = api.profile().value() ? api.profile().value()->id : std::string{}](const auto &profile) mutable {
+    const auto id = profile ? profile->id : std::string{};
+    if (user == id)
+      return;
+    user = id;
+    if (auto self = weak.lock()) {
+      ++self->searchGeneration;
+      self->searchItems.accept({});
+      self->resetVM();
+      if (!self->searchQuery.value().empty())
+        self->fetchSearchItems();
+    }
+  }, false));
   resetVM();
 }
 void CatalogViewModel::publishItems() {

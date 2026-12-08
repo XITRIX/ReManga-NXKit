@@ -20,6 +20,8 @@ public:
     title.accept(value.title);
     img.accept(value.cover);
     id.accept(value.slug);
+    bookmark.accept(value.bookmarkName.empty()
+        ? std::nullopt : std::optional{value.bookmarkName});
   }
 };
 } // namespace ReManga

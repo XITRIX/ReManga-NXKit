@@ -30,6 +30,9 @@ public:
   }
 
 private:
+  void updateComments(const std::vector<std::shared_ptr<MvvmCollectionSectionModel>> &sections);
+  void applyNextCommentBatch();
+
   class Delegates;
   std::shared_ptr<Delegates> delegates;
   std::shared_ptr<MvvmCollectionViewDataSource> dataSource;
@@ -40,5 +43,7 @@ private:
   std::shared_ptr<FlexibleTextView> textView;
   std::shared_ptr<NXKit::UILabel> placeholderLabel;
   std::shared_ptr<NXKit::UIButton> sendButton;
+  std::shared_ptr<MvvmCollectionSectionModel> displayedComments, pendingComments;
+  bool commentBatchScheduled = false;
 };
 } // namespace ReManga

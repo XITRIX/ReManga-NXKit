@@ -1,5 +1,6 @@
 #include "Http.hpp"
 #include <curl/curl.h>
+#include <new>
 #include <stdexcept>
 namespace ReManga {
 namespace {
@@ -13,7 +14,7 @@ size_t receive(char *ptr, size_t size, size_t count, void *context) {
   return n;
 }
 } // namespace
-HTTPResponse requestHTTPS(const std::string &url) {
+HTTPResponse requestHTTPS(const HTTPRequest &request) {
   static const auto initialized = curl_global_init(CURL_GLOBAL_DEFAULT);
   if (initialized != CURLE_OK)
     throw std::runtime_error("Ошибка сети");
@@ -22,11 +23,29 @@ HTTPResponse requestHTTPS(const std::string &url) {
     throw std::runtime_error("Ошибка сети");
   struct Cleanup {
     CURL *h;
-    ~Cleanup() { curl_easy_cleanup(h); }
+    curl_slist *headers = nullptr;
+    ~Cleanup() { curl_slist_free_all(headers); curl_easy_cleanup(h); }
+    void addHeader(const std::string &header) {
+      auto *next = curl_slist_append(headers, header.c_str());
+      if (!next)
+        throw std::bad_alloc();
+      headers = next;
+    }
   } cleanup{h};
   HTTPResponse response;
-  curl_easy_setopt(h, CURLOPT_URL, url.c_str());
-  curl_easy_setopt(h, CURLOPT_FOLLOWLOCATION, 1L);
+  curl_easy_setopt(h, CURLOPT_URL, request.url.c_str());
+  curl_easy_setopt(h, CURLOPT_FOLLOWLOCATION, request.allowsRedirects() ? 1L : 0L);
+  if (request.method != HTTPMethod::get) {
+    curl_easy_setopt(h, CURLOPT_CUSTOMREQUEST,
+        request.method == HTTPMethod::post ? "POST" : "DELETE");
+    curl_easy_setopt(h, CURLOPT_POSTFIELDS, request.body.data());
+    curl_easy_setopt(h, CURLOPT_POSTFIELDSIZE_LARGE, static_cast<curl_off_t>(request.body.size()));
+    cleanup.addHeader("Content-Type: application/json; charset=utf-8");
+  }
+  if (!request.authorization.empty())
+    cleanup.addHeader("Authorization: " + request.authorization);
+  if (cleanup.headers)
+    curl_easy_setopt(h, CURLOPT_HTTPHEADER, cleanup.headers);
   curl_easy_setopt(h, CURLOPT_MAXREDIRS, 4L);
   curl_easy_setopt(h, CURLOPT_PROTOCOLS, CURLPROTO_HTTPS);
   curl_easy_setopt(h, CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTPS);

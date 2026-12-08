@@ -4,13 +4,18 @@ Reference: native ReManga working tree based on `720f8e9`; SDK base `1e613eb3`. 
 
 | Area | Current source translation | Remaining differences |
 | --- | --- | --- |
-| Structure/dependency | Original screen/view-model/cell basenames under ReManga; original XIBs retained; MvvmFoundation binding/collection helpers translated. Independent UIKit-only app with a pinned NXKit submodule. | Several account/auth/provider files have not been ported. XIB constraints are translated explicitly, not decoded by NXKit. |
+| Structure/dependency | Original screen/view-model/cell basenames under ReManga; original XIBs retained; MvvmFoundation binding and collection helpers translated. Independent UIKit-only app with a pinned NXKit submodule. | Social auth and alternate provider files remain. NXKit uses programmatic translations of the XIB constraints. |
 | Root/catalog | Original four tabs, flow grid, MangaCell cover/title/badge dimensions, actual collection/diffable/search APIs, source sort/filter bar items only; tag navigation retains the source title/configuration. | UIKit chrome/material/text shaping and activation transitions need further matched capture checks. |
+| Bookmark badge blur | Catalog and Bookmarks sample the live scene behind the badges. Small groups with a proven uniform prefix and CPU-readable inputs filter their current reduced backdrop on the CPU. Badge geometry and labels render at full density. | The native vibrancy effect and exact blur kernel remain unmatched. |
+| Simulator frame pacing | Simulator Metal loads precompiled libraries as screens use them. Reader Comments fits incoming page rows in small batches, and Details keeps full-description measurement separate from visible layout. | The tested Simulator runtime advertises 60 Hz. CPU and GPU timings measure work against the 8.33 ms budget. |
+| Scroll-view edges | ReManga scroll views and long menus inherit UIKit's bounce default on overflowing axes. History, Downloads, and Profile get short-content vertical bounce from their compositional list layouts. Catalog Filters explicitly disables bounce, matching its native XIB. | Physical-device checks of short-list gestures remain pending. |
+| Navigation on short lists | Fitting title and search rows reserve space above the content at rest and collapse temporarily with an upward rubber-band pull. The top scroll pocket follows the visible bar. When only the title fits, search can settle fully collapsed. | The requested title-only rule differs from the native borderline fixture, which settled with both rows collapsed. |
+| Short-list presentation cadence | Physical Profile pulls reached 114.6 fps on average and the first 300 ms of return reached 116.5 fps in the installed build. | The tail of spring return produces fewer distinct presentations. Native cadence has not been measured in this device comparison. |
 | Filters | Original hierarchical section snapshots, source cells, expansion, multiselect and clear/close controls. | Detent animation remains a fade prototype; scroll handoff, keyboard/tablet adaptation and exact material/corner optics remain incomplete. |
 | Details | Thin source controller, full-width cover, overlaid title/aliases, palette/FluidGradient port, header cap, stats/selector/description/tags/translators/similars/chapter/comment cells. Tag pills use the source's tertiary system fill and the expand pill uses the inherited tint. No invented download navigation item. | Initial header positioning, exact gradient animation/color-space behavior, native text shaping and full HTML/CSS fidelity remain unmatched. |
-| Reader | Original standalone controller owns UINavigationBar/UIToolbar; source page cells, chapter title menu, previous/next, pull-to-next, tap/velocity chrome hiding, pinch, comments sheet and paid-chapter overlay. No invented page counter or extra chapter-list navigation item. | Header intrinsic height, exact glass/symbol metrics, gesture thresholds, status-bar hiding, keyboard avoidance and authenticated actions remain unmatched. |
+| Reader | Original standalone controller owns UINavigationBar/UIToolbar; source page cells, chapter title menu, previous/next, pull-to-next, tap/velocity chrome hiding, pinch, comments sheet and paid-chapter overlay. Signed-in chapter lists and page requests use server purchase entitlements. | Header intrinsic height, exact glass/symbol metrics, gesture thresholds, status-bar hiding, keyboard avoidance, new purchases and account activity writes remain unmatched. |
 | History/downloads | Source list cells, continue spinner, resume directly from History, DownloadDetails chapter list, offline reader and trailing swipe deletion. | Reactive in-progress download rows/queue management and exact swipe animation/coordination. |
-| Profile | Original unauthenticated groups/rows, logos and 38-point color strip; no invented bell/About/local-bookmark rows. | Authentication, account/bookmark/detail screens, alternate backends and native color-picker UI. |
+| Profile and bookmarks | The Re:Manga account row opens the source email chooser and credential alert. A signed-in row opens Profile Details, which links to the server-backed bookmark grid and sign-out. The grid filters by categories present in the list. Manga Details uses the source checked category menu to set, change or remove a bookmark. | Credential alert styling and Password AutoFill differ from UIKit. Social login, alternate backends, and native color-picker UI remain. |
 | Backend selection | Persisted source popup values. Selecting an unported backend now visibly reports the missing adapter and clears ReManga content. | NewManga/MangaDex adapters are not implemented; the app never silently relabels ReManga data. |
 | Cross-platform | Shared C++ UIKit screens, Apple HTTP transport, libcurl on Switch, portable symbol provider. | Switch hardware/focus/network verification; fallback icons differ from Apple's system catalog. |
 | Switch 2 (kaiHEN) | Shared C++ UIKit screens with libounce, OunceVK, Inter and the authored portable symbols. | Console launch, live HTTPS, input and visual parity remain unverified. Inter and the icons differ from the native iOS assets. |
@@ -147,8 +152,9 @@ it there.
 The iOS 27.0 UIKit menu uses a separate foreground displacement pass during
 its Glass morph. The NXKit submodule now bends and reflects live text and
 symbols near the animated shoulder. The reflection falls away when the menu
-settles. Exact native displacement and the separate navigation-source
-portal remain approximate. The reproduction notes are in
+settles. The navigation symbols draw after the paired glass samples its
+backdrop and retain their fade and blur. Exact native displacement remains
+approximate. The reproduction notes are in
 `ThirdParty/NXKit/docs/menu/README.md`.
 
 The menu opening now accelerates from rest and retains foreground diffusion
@@ -187,3 +193,119 @@ their crop and blur.
 
 The returning navigation glass uses a rounded outline at its current width.
 Its foreground crop and the shared glass union follow that outline.
+
+### Menu content and touch
+
+The shared UIKit module lays out the state mark, action symbol, title,
+subtitle, and submenu chevron independently. Menu presets exercise text,
+symbols, selected and mixed states, disabled and destructive actions, inline
+sections, compact rows, scrolling, and deferred loading. Submenus open beside
+the selected row on top of the dimmed parent menu.
+
+A contact can move between enabled rows and activate the row at release.
+The presented menu takes over a contact that starts on its source. Disabled
+rows ignore taps, ending a row drag outside preserves the menu, and a
+scrolling list cancels the tentative row selection when the pan takes over.
+The glass follows the scrolling contact until the finger lifts.
+A tap that starts outside dismisses the menu and is consumed. A pan that
+starts outside can start scrolling the underlying view while the menu
+closes.
+
+The menu grows from the source's center while the presenting glass contracts
+and moves toward the resting panel. Opening settles with a damped spring.
+Dismissal drops the pane briefly before the elongated return. It follows
+its source if the underlying view scrolls. A glass-backed controller or
+compact panel uses the same paired animation.
+Standalone glass button artwork composites above the transitioning glass and
+the menu rows keep their own refraction.
+
+Menu glass concentrates light at touch-down, then spreads it as the finger
+drags. The pane stays at its resting size during a stationary press and
+stretches more strongly when the finger pulls beyond its edge. The pane
+and foreground deform together and the selection capsule uses ease-out
+for each row change. The opening refraction pass resolves foreground
+details at display density. In Catalog, the sort menu composites above the
+search field, so the search capsule appears through the glass as part of
+the backdrop.
+
+The NXKit Demo exposes these behaviors under **System UI elements → Menu**.
+The [UIKit reference procedure](../ThirdParty/NXKit/Demo/MenuComparison/README.md)
+covers matching light and dark screenshots and touch recordings.
+
+## UIViewController presentation
+
+NXKit now owns the modal presentation paths shared by ReManga and the Demo.
+The presentation Demo includes compact sheets with medium, large and
+content-sized detents, contextual overlays, popovers, custom cards, and zoom
+from content buttons and navigation-bar items. The UIKit reference runs the
+same cases, including release and cancellation of interactive dismissal.
+[Presentation comparison](../ThirdParty/NXKit/Demo/PresentationComparison/README.md)
+
+Compact medium and custom detent content markers matched on the iPhone 18 Pro
+simulator. The measured marker does not establish parity for the chrome or
+every animation frame. Tablet placement, keyboard adjustment and the complete
+UIKit transition and adaptive delegate contracts remain gaps.
+
+### Card elevation and interactive presentation
+
+Presented cards inherit the elevated interface level. All six standard and
+grouped background colors use the UIKit palette for the active appearance and
+accessibility contrast. Full-screen and over-full-screen presentations use the
+base level. Explicit presentation trait overrides still apply.
+
+Sheet pans can begin in the body and can transfer from embedded scrolling
+when content reaches its adjusted top. The sheet resizes between active
+detents and translates below its smallest detent without shrinking its
+content. Floating sheets use concentric bottom corners based on the visible
+window geometry, including the medium detent.
+
+View-based zoom renders frozen source and destination images at display
+scale. The live origin remains hidden until dismissal. Navigation-item zoom
+and anchored popovers animate the whole shared navigation glass platter with
+the same shape and material handoff as menus. View-anchored popovers move
+from the source rectangle with the arrow attached throughout the transition.
+
+Growing to full height blends into a solid background while the viewport
+and floating inset change. Navigation popover zoom uses a stable layout anchor and aligns
+the glass with the content even when the presenting sheet is scaled.
+
+A medium-to-large or large-to-medium swipe settles from the current card
+position on a shorter, distance- and velocity-dependent curve. A subsequent
+pan can reverse the moving card through either its body or embedded scroll.
+The glass and controller content now deform as one rounded surface. The
+same host stays mounted at full height with a solid fill. Glass follows
+the scroll touch while the floating sheet expands. Reversing the same
+scroll pan from below medium brings the card onscreen and expands it before
+scrolling its content. Navigation zoom
+preserves the position of the popover and source at the ends of the morph,
+where only one material is visible. The navigation popover keeps its
+translucent material as the animation hands off to the live controller.
+
+### Floating sheet glass flex
+
+UIKit's medium sheet uses automatic flex. NXKit applies the measured
+four-point lift, 0.36-second spring response and 0.60 damping ratio at
+full-width sheet sizes. The glass stretches around its live contact while
+a body drag or embedded scroll moves the card, with stronger deformation
+after the finger passes the resting outline. Native and portable motion
+were compared on the iPhone 18 Pro simulator. Physical iPhone feel and
+the exact native acceleration filter remain open.
+
+Reader Comments retains its row geometry as a sheet changes height without
+changing width. New comment pages and expanded replies measure the new rows
+while existing ones preserve their frames. Gesture ownership and the live
+glass transition use the same presentation path.
+
+Floating sheets share the blur reductions within each frame and draw the
+material from the current backdrop. The full-density outline, optical
+profile, and contact motion remain in use. On-device pacing and raster
+comparisons are recorded in [Verification](VERIFICATION.md).
+
+Touch frames reuse the floating sheet's blur filter graph while sampling
+the current scene. The blur passes skip the transparent area beyond the
+stencil. A window with a forced appearance no longer redraws sheet text
+when the system appearance differs.
+
+Chapter Comments keeps loading pages for the reader's comment count.
+Visible comment cells still load avatars and show the existing indicator.
+Detached fitting cells measure text and actions without requesting avatars.

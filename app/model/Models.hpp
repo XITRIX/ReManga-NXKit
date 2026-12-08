@@ -1,4 +1,6 @@
 #pragma once
+#include "Api/Models/ApiMangaBookmarkModel.h"
+#include "Api/Models/ApiMangaUserModel.h"
 #include <json.hpp>
 #include <optional>
 #include <string>
@@ -24,6 +26,8 @@ struct Manga {
   std::vector<Branch> branches;
   std::string detailsSubtitle, descriptionHTML, likes, sees, bookmarkCount;
   std::vector<Translator> translators;
+  std::string bookmarkType, bookmarkName;
+  int bookmarkViewState = 0;
 };
 struct Chapter {
   std::string id, number, name, date;
@@ -42,6 +46,10 @@ struct Page {
 struct CatalogPage {
   std::vector<Manga> items;
   bool hasNext = false;
+};
+struct BookmarkLibrary {
+  std::vector<ApiMangaBookmarkModel> types;
+  std::vector<Manga> items;
 };
 struct ChapterList {
   std::vector<Chapter> items;
@@ -68,6 +76,11 @@ std::string plainText(const std::string &html);
 std::string encode(const std::string &value);
 Manga parseManga(const Json &);
 CatalogPage parseCatalog(const Json &);
+std::string parseEmailAccessToken(const Json &);
+ApiMangaUserModel parseAccount(const Json &);
+std::vector<ApiMangaBookmarkModel> parseBookmarkTypes(const Json &);
+CatalogPage parseBookmarks(const Json &);
+Json bookmarkRequestBody(const std::string &title, const std::optional<std::string> &type);
 ChapterList parseChapters(const Json &);
 std::vector<Page> parsePages(const Json &);
 std::vector<Comment> parseComments(const Json &);

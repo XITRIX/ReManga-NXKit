@@ -33,6 +33,7 @@ private:
   NXKit::NXFloat contentOffset() const;
   size_t imageGeneration = 0;
   void layoutBackground();
+  void applyBookmarksMenu();
   void updateGradientBlobsView(const std::optional<UIImageColors> &);
 };
 } // namespace ReManga

@@ -7,6 +7,7 @@ class MangaDetailsCommentCell
 public:
   MangaDetailsCommentCell();
   void setup(const std::shared_ptr<MangaDetailsCommentViewModel> &) override;
+  void didMoveToSuperview() override;
   void prepareForReuse() override;
   NXKit::NXSize sizeThatFits(NXKit::NXSize) override;
   void layoutSubviews() override;
@@ -21,6 +22,7 @@ private:
       replyButton;
   std::vector<std::shared_ptr<NXKit::UIView>> hierarchyLines;
   size_t generation = 0;
+  void loadAvatar();
   void applyReplies(bool);
   NXKit::NXFloat messageHeight(NXKit::NXFloat);
   NXKit::NXFloat actionsHeight();

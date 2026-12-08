@@ -2,6 +2,7 @@
 #include "Http.hpp"
 #include "model/Models.hpp"
 #include "UIImageColors.h"
+#include "Utils/Binding/BehaviorRelay.h"
 #include <UIKit.h>
 #include <condition_variable>
 #include <deque>
@@ -22,9 +23,17 @@ template <class T> using Completion = std::function<void(Result<T>)>;
 // This service is an application dependency, not a UIKit networking API.
 class Services : public std::enable_shared_from_this<Services> {
 public:
-  using Transport = std::function<HTTPResponse(const std::string &)>;
-  explicit Services(std::filesystem::path root, Transport transport = requestHTTPS);
+  using Transport = std::function<HTTPResponse(const HTTPRequest &)>;
+  explicit Services(std::filesystem::path root, Transport transport = requestHTTPS,
+                    bool storesAccount = true);
   ~Services();
+  BehaviorRelay<std::optional<ApiMangaUserModel>> account{std::nullopt};
+  void signIn(std::string email, std::string password, Completion<bool>);
+  void refreshAccount();
+  bool signOut();
+  void fetchBookmarkTypes(Completion<std::vector<ApiMangaBookmarkModel>>);
+  void fetchBookmarks(Completion<BookmarkLibrary>);
+  void setBookmark(std::string title, std::optional<std::string> type, Completion<bool>);
   void catalog(int page, std::string query, std::string sort,
                std::vector<Tag> filters, Completion<CatalogPage>);
   void details(Manga manga, Completion<Manga>);
@@ -50,9 +59,6 @@ public:
   bool isDownloaded(const std::string &id) const;
   void clearHistory();
   void removeHistory(const std::string &);
-  void toggleBookmark(const Manga &);
-  bool isBookmarked(const std::string &) const;
-  std::vector<Manga> bookmarks() const;
   NXKit::UIColor tintColor() const;
   void setTintColor(NXKit::UIColor);
   std::string backendKey() const;
@@ -65,6 +71,10 @@ public:
 private:
   std::filesystem::path _root;
   const Transport _transport;
+  const bool _storesAccount;
+  std::string _accessToken;
+  size_t _accountGeneration = 0;
+  bool _refreshingAccount = false;
   Json _state;
   std::mutex _mutex;
   std::condition_variable _ready;
@@ -74,6 +84,12 @@ private:
   void work(std::function<void()>);
   std::vector<std::byte> request(const std::string &);
   Json requestJSON(const std::string &);
+  std::vector<std::byte> request(const HTTPRequest &);
+  Json requestJSON(const HTTPRequest &);
+  template <class T, class Work>
+  void accountRequest(Work, Completion<T>, bool requiresAccount = true);
+  std::vector<ApiMangaBookmarkModel> bookmarkTypesFor(
+      const std::string &userID, const std::string &authorization);
   std::vector<std::byte> cachedBytes(const std::string &,
                                      const std::string &fallback = {});
   std::filesystem::path cachePath(const std::string &) const;

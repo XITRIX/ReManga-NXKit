@@ -39,7 +39,7 @@ void ProfileViewController::viewDidLoad() {
           self->dataSource->applyModels(sections);
       }));
   BaseViewController::viewDidLoad();
-  viewModel->reload();
+  viewModel->binding();
 }
 void ProfileViewController::viewDidLayoutSubviews() {
   collectionView->setFrame(view()->bounds());
@@ -49,5 +49,6 @@ void ProfileViewController::viewWillAppear(bool animated) {
   BaseViewController::viewWillAppear(animated);
   if (dataSource)
     dataSource->deselectItems();
+  viewModel->willAppear();
 }
 } // namespace ReManga

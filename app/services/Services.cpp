@@ -1,7 +1,9 @@
 #include "Services.hpp"
 #include "Http.hpp"
+#include "AccountToken.hpp"
 #include <DispatchQueue.h>
 #include <SDL3/SDL_log.h>
+#include <algorithm>
 #include <fstream>
 #include <set>
 #include <sstream>
@@ -10,6 +12,15 @@ namespace ReManga {
 namespace fs = std::filesystem;
 namespace {
 const std::string api = "https://api.remanga.org/api/v2/";
+const std::string accountAPI = "https://api.remanga.org/api/users/";
+class StatusError : public std::runtime_error {
+public:
+  explicit StatusError(long status)
+      : std::runtime_error(status == 401 || status == 403
+            ? "Требуется вход или доступ к этой главе ограничен"
+            : "Сервер вернул HTTP " + std::to_string(status)), status(status) {}
+  long status;
+};
 template <class F> void onMain(F task) {
   NXKit::DispatchQueue::main()->async(std::move(task));
 }
@@ -41,14 +52,17 @@ std::string key(const std::string &s) {
 }
 
 } // namespace
-Services::Services(fs::path root, Transport transport)
+Services::Services(fs::path root, Transport transport, bool storesAccount)
     : _root(std::move(root)), _transport(std::move(transport)),
+      _storesAccount(storesAccount),
       _state(readJSON(_root / "library.json")) {
+  if (_storesAccount)
+    _accessToken = storedAccountToken();
   if (!_state.is_object())
     _state = Json::object();
   fs::create_directories(_root / "cache");
   fs::create_directories(_root / "downloads");
-  for (const char *field : {"history", "bookmarks", "downloads"})
+  for (const char *field : {"history", "downloads"})
     if (!_state.contains(field) || !_state[field].is_array())
       _state[field] = Json::array();
   trimCache();
@@ -88,24 +102,187 @@ void Services::work(std::function<void()> job) {
   _ready.notify_one();
 }
 std::vector<std::byte> Services::request(const std::string &url) {
-  if (!url.starts_with("https://"))
+  return request(HTTPRequest{url});
+}
+std::vector<std::byte> Services::request(const HTTPRequest &input) {
+  if (!input.url.starts_with("https://") ||
+      (!input.allowsRedirects() && !input.url.starts_with("https://api.remanga.org/")))
     throw std::runtime_error("Требуется защищённое соединение");
-  auto response = requestWithRetry([&] { return _transport(url); });
-  auto code = response.status;
-  if (code == 401 || code == 403)
-    throw std::runtime_error(
-        "Требуется вход или доступ к этой главе ограничен");
-  if (code < 200 || code >= 300)
-    throw std::runtime_error("Сервер вернул HTTP " + std::to_string(code));
+  auto response = input.method == HTTPMethod::get
+      ? requestWithRetry([&] { return _transport(input); }) : _transport(input);
+  if (response.status < 200 || response.status >= 300)
+    throw StatusError(response.status);
   return std::move(response.bytes);
 }
 Json Services::requestJSON(const std::string &url) {
-  auto bytes = request(url);
+  return requestJSON(HTTPRequest{url});
+}
+Json Services::requestJSON(const HTTPRequest &input) {
+  auto bytes = request(input);
   if (bytes.empty())
     return Json::array();
-  return Json::parse(
+  auto json = Json::parse(
       reinterpret_cast<const char *>(bytes.data()),
-      reinterpret_cast<const char *>(bytes.data() + bytes.size()));
+      reinterpret_cast<const char *>(bytes.data() + bytes.size()), nullptr, false);
+  if (json.is_discarded())
+    throw std::runtime_error("Некорректный ответ сервера");
+  return json;
+}
+template <class T, class Work>
+void Services::accountRequest(Work perform, Completion<T> done, bool requiresAccount) {
+  const bool authenticated = !_accessToken.empty();
+  if (!authenticated && requiresAccount) {
+    done({{}, "Требуется авторизация"});
+    return;
+  }
+  const auto generation = _accountGeneration;
+  work([weak = weak_from_this(), generation,
+        authorization = authenticated ? "bearer " + _accessToken : std::string{},
+        perform = std::move(perform), done = std::move(done)]() mutable {
+    Result<T> result;
+    bool expired = false;
+    try {
+      result.value = perform(authorization);
+    } catch (const StatusError &error) {
+      expired = !authorization.empty() && error.status == 401;
+      result.error = error.what();
+    } catch (const std::exception &error) {
+      result.error = authorization.empty() ? error.what() : "Не удалось получить данные аккаунта";
+    }
+    onMain([weak, generation, expired, result = std::move(result), done = std::move(done)]() mutable {
+      const auto self = weak.lock();
+      if (!self)
+        return;
+      if (self->_accountGeneration != generation) {
+        done({{}, "Сеанс изменился"});
+        return;
+      }
+      if (expired)
+        self->signOut();
+      done(std::move(result));
+    });
+  });
+}
+void Services::signIn(std::string email, std::string password, Completion<bool> done) {
+  if (email.empty() || password.empty()) {
+    done({false, "Введите почту и пароль"});
+    return;
+  }
+  const auto generation = ++_accountGeneration;
+  _refreshingAccount = false;
+  work([weak = weak_from_this(), this, generation, email = std::move(email),
+        password = std::move(password), done = std::move(done)]() mutable {
+    std::string token;
+    Result<ApiMangaUserModel> result;
+    try {
+      const auto body = Json{{"user", email}, {"password", password},
+                             {"g-recaptcha-response", "WITHOUT_TOKEN"}}.dump();
+      token = parseEmailAccessToken(requestJSON({accountAPI + "login/", HTTPMethod::post, body}));
+      result.value = parseAccount(requestJSON({api + "users/current/",
+                                      HTTPMethod::get, {}, "bearer " + token}));
+    } catch (const StatusError &error) {
+      result.error = error.status == 400 || error.status == 401 || error.status == 403
+          ? "Неверный логин или пароль" : error.what();
+    } catch (const std::exception &) {
+      result.error = "Не удалось войти в аккаунт";
+    }
+    onMain([weak, generation, token = std::move(token), result = std::move(result),
+            done = std::move(done)]() mutable {
+      const auto self = weak.lock();
+      if (!self || generation != self->_accountGeneration)
+        return;
+      if (!result) {
+        done({false, std::move(result.error)});
+        return;
+      }
+      if (self->_storesAccount && !storeAccountToken(token)) {
+        done({false, "Не удалось сохранить сеанс"});
+        return;
+      }
+      self->_accessToken = std::move(token);
+      self->account.accept(std::move(result.value));
+      done({true, {}});
+    });
+  });
+}
+bool Services::signOut() {
+  const bool removed = !_storesAccount || storeAccountToken({});
+  ++_accountGeneration;
+  _refreshingAccount = false;
+  _accessToken.clear();
+  if (account.value())
+    account.accept(std::nullopt);
+  return removed;
+}
+void Services::refreshAccount() {
+  if (_accessToken.empty() || _refreshingAccount)
+    return;
+  _refreshingAccount = true;
+  accountRequest<ApiMangaUserModel>([this](const auto &authorization) {
+    return parseAccount(requestJSON({api + "users/current/", HTTPMethod::get, {}, authorization}));
+  }, [weak = weak_from_this(), generation = _accountGeneration](auto result) {
+    if (const auto self = weak.lock(); self && generation == self->_accountGeneration) {
+      self->_refreshingAccount = false;
+      if (result && self->account.value() != result.value)
+        self->account.accept(std::move(result.value));
+    }
+  });
+}
+std::vector<ApiMangaBookmarkModel> Services::bookmarkTypesFor(
+    const std::string &userID, const std::string &authorization) {
+  return parseBookmarkTypes(requestJSON({api + "users/" + encode(userID) +
+      "/user_bookmarks/", HTTPMethod::get, {}, authorization}));
+}
+void Services::fetchBookmarkTypes(Completion<std::vector<ApiMangaBookmarkModel>> done) {
+  if (!account.value()) {
+    done({{}, "Требуется авторизация"});
+    return;
+  }
+  accountRequest<std::vector<ApiMangaBookmarkModel>>(
+      [this, userID = account.value()->id](const auto &authorization) {
+        return bookmarkTypesFor(userID, authorization);
+      }, std::move(done));
+}
+void Services::fetchBookmarks(Completion<BookmarkLibrary> done) {
+  if (!account.value()) {
+    done({{}, "Требуется авторизация"});
+    return;
+  }
+  accountRequest<BookmarkLibrary>([this, userID = account.value()->id](const auto &authorization) {
+    BookmarkLibrary library;
+    try {
+      library.types = bookmarkTypesFor(userID, authorization);
+    } catch (const StatusError &error) {
+      if (error.status == 401)
+        throw;
+    } catch (const std::exception &) {
+      // The grid can still show bookmarks if their category names are unavailable.
+    }
+    const auto url = api + "users/" + encode(userID) + "/bookmarks/?ordering=-chapter_date&count=20&page=";
+    std::set<std::string> seen;
+    for (size_t page = 1;; ++page) {
+      auto result = parseBookmarks(requestJSON({url + std::to_string(page),
+                                       HTTPMethod::get, {}, authorization}));
+      bool added = false;
+      for (auto &item : result.items)
+        if (seen.insert(item.id).second) {
+          library.items.push_back(std::move(item));
+          added = true;
+        }
+      if (!result.hasNext)
+        return library;
+      if (!added)
+        throw std::runtime_error("Сервер повторил страницу закладок");
+    }
+  }, std::move(done));
+}
+void Services::setBookmark(std::string title, std::optional<std::string> type,
+                           Completion<bool> done) {
+  accountRequest<bool>([this, title = std::move(title), type = std::move(type)](const auto &authorization) {
+    request({accountAPI + "bookmarks/", type ? HTTPMethod::post : HTTPMethod::delete_,
+             bookmarkRequestBody(title, type).dump(), authorization});
+    return true;
+  }, std::move(done));
 }
 fs::path Services::cachePath(const std::string &url) const {
   return _root / "cache" / key(url);
@@ -185,17 +362,41 @@ void Services::trimCache() {
 }
 void Services::catalog(int page, std::string query, std::string sort,
                        std::vector<Tag> filters, Completion<CatalogPage> done) {
-  work([this, page, query = std::move(query), sort = std::move(sort),
-        filters = std::move(filters), done = std::move(done)] {
+  std::string url = api + (query.empty()
+      ? "search/catalog/?count=30&ordering=-" + encode(sort)
+      : "search/?count=30&field=titles&query=" + encode(query));
+  url += "&page=" + std::to_string(page);
+  for (const auto &filter : filters)
+    url += "&" + encode(filter.kind) + "=" + encode(filter.id);
+  if (account.value()) {
+    accountRequest<CatalogPage>([this, url = std::move(url), userID = account.value()->id](
+        const auto &authorization) {
+      auto result = parseCatalog(requestJSON({url, HTTPMethod::get, {}, authorization}));
+      if (std::none_of(result.items.begin(), result.items.end(),
+                      [](const auto &item) { return !item.bookmarkType.empty(); }))
+        return result;
+      try {
+        const auto types = bookmarkTypesFor(userID, authorization);
+        for (auto &item : result.items) {
+          const auto type = std::find_if(types.begin(), types.end(), [&](const auto &value) {
+            return item.bookmarkType == value.id || item.bookmarkType == value.name;
+          });
+          if (type != types.end())
+            item.bookmarkName = type->name;
+        }
+      } catch (const StatusError &error) {
+        if (error.status == 401)
+          throw;
+      } catch (const std::exception &) {
+        // The catalog remains usable if the optional badge lookup fails.
+      }
+      return result;
+    }, std::move(done));
+    return;
+  }
+  work([this, url = std::move(url), done = std::move(done)] {
     Result<CatalogPage> r;
     try {
-      std::string url =
-          api + (query.empty()
-                     ? "search/catalog/?count=30&ordering=-" + encode(sort)
-                     : "search/?count=30&field=titles&query=" + encode(query));
-      url += "&page=" + std::to_string(page);
-      for (const auto &f : filters)
-        url += "&" + encode(f.kind) + "=" + encode(f.id);
       r.value = parseCatalog(requestJSON(url));
     } catch (const std::exception &e) {
       r.error = e.what();
@@ -204,14 +405,22 @@ void Services::catalog(int page, std::string query, std::string sort,
   });
 }
 void Services::details(Manga manga, Completion<Manga> done) {
-  work([this, manga = std::move(manga), done = std::move(done)] {
+  auto fetch = [this, slug = std::move(manga.slug)](const std::string &authorization) {
+    auto json = requestJSON({api + "titles/" + encode(slug) + "/", HTTPMethod::get, {}, authorization});
+    auto result = parseManga(json);
+    if (json.contains("cover") && json["cover"].is_object())
+      result.cover = resolveURL(stringValue(
+          json["cover"], "high", stringValue(json["cover"], "mid")));
+    return result;
+  };
+  if (!_accessToken.empty()) {
+    accountRequest<Manga>(std::move(fetch), std::move(done));
+    return;
+  }
+  work([fetch = std::move(fetch), done = std::move(done)] {
     Result<Manga> r;
     try {
-      auto json = requestJSON(api + "titles/" + encode(manga.slug) + "/");
-      r.value = parseManga(json);
-      if (json.contains("cover") && json["cover"].is_object())
-        r.value.cover = resolveURL(stringValue(
-            json["cover"], "high", stringValue(json["cover"], "mid")));
+      r.value = fetch({});
     } catch (const std::exception &e) {
       r.error = e.what();
     }
@@ -220,43 +429,39 @@ void Services::details(Manga manga, Completion<Manga> done) {
 }
 void Services::chapters(std::string branch, int page,
                         Completion<ChapterList> done) {
-  work([this, branch = std::move(branch), page, done = std::move(done)] {
-    Result<ChapterList> r;
+  const auto url = api + "titles/chapters/?branch_id=" + encode(branch) +
+                   "&ordering=-index&user_data=1&count=30&page=" + std::to_string(page);
+  accountRequest<ChapterList>([this, url](const auto &authorization) {
+    return parseChapters(requestJSON({url, HTTPMethod::get, {}, authorization}));
+  }, std::move(done), /*requiresAccount=*/false);
+}
+void Services::pages(std::string chapter, bool offline,
+                     Completion<std::vector<Page>> done) {
+  if (!offline) {
+    const auto url = api + "titles/chapters/" + encode(chapter) + "/";
+    accountRequest<std::vector<Page>>([this, url](const auto &authorization) {
+      return parsePages(requestJSON({url, HTTPMethod::get, {}, authorization}));
+    }, [weak = weak_from_this(), done = std::move(done)](auto result) {
+      if (auto self = weak.lock(); self && result)
+        for (const auto &page : result.value)
+          if (!page.fallbackURL.empty())
+            self->_fallbacks[page.url] = page.fallbackURL;
+      done(std::move(result));
+    }, /*requiresAccount=*/false);
+    return;
+  }
+  work([this, chapter = std::move(chapter), done = std::move(done)] {
+    Result<std::vector<Page>> r;
     try {
-      r.value = parseChapters(
-          requestJSON(api + "titles/chapters/?branch_id=" + encode(branch) +
-                      "&ordering=-index&user_data=1&count=30&page=" +
-                      std::to_string(page)));
+      auto j = readJSON(manifestPath(chapter), Json::array());
+      for (const auto &p : j)
+        r.value.push_back({p.at("url"), p.at("width"), p.at("height")});
+      if (r.value.empty())
+        throw std::runtime_error("Глава не загружена");
     } catch (const std::exception &e) {
       r.error = e.what();
     }
     onMain([done, r = std::move(r)]() mutable { done(std::move(r)); });
-  });
-}
-void Services::pages(std::string chapter, bool offline,
-                     Completion<std::vector<Page>> done) {
-  work([this, chapter = std::move(chapter), offline, done = std::move(done)] {
-    Result<std::vector<Page>> r;
-    try {
-      if (offline) {
-        auto j = readJSON(manifestPath(chapter), Json::array());
-        for (const auto &p : j)
-          r.value.push_back({p.at("url"), p.at("width"), p.at("height")});
-        if (r.value.empty())
-          throw std::runtime_error("Глава не загружена");
-      } else
-        r.value = parsePages(
-            requestJSON(api + "titles/chapters/" + encode(chapter) + "/"));
-    } catch (const std::exception &e) {
-      r.error = e.what();
-    }
-    onMain([this, done, r = std::move(r)]() mutable {
-      if (r)
-        for (const auto &p : r.value)
-          if (!p.fallbackURL.empty())
-            _fallbacks[p.url] = p.fallbackURL;
-      done(std::move(r));
-    });
   });
 }
 void Services::comments(std::string id, bool chapter,
@@ -390,11 +595,12 @@ void Services::download(Manga manga, Chapter chapter,
     return;
   }
   work([this, manga = std::move(manga), chapter = std::move(chapter),
+        authorization = _accessToken.empty() ? std::string{} : "bearer " + _accessToken,
         progress = std::move(progress), done = std::move(done)] {
     Result<bool> r;
     try {
-      auto pages = parsePages(
-          requestJSON(api + "titles/chapters/" + encode(chapter.id) + "/"));
+      const auto url = api + "titles/chapters/" + encode(chapter.id) + "/";
+      auto pages = parsePages(requestJSON({url, HTTPMethod::get, {}, authorization}));
       if (pages.empty())
         throw std::runtime_error("Глава не содержит страниц");
       Json manifest = Json::array();
@@ -520,29 +726,6 @@ void Services::removeDownload(const std::string &id) {
     fs::remove(cachePath(url).string() + ".json", error);
   }
   flush();
-}
-void Services::toggleBookmark(const Manga &manga) {
-  auto &items = _state["bookmarks"];
-  const bool had = isBookmarked(manga.id);
-  items.erase(
-      std::remove_if(items.begin(), items.end(),
-                     [&](auto &m) { return stringValue(m, "id") == manga.id; }),
-      items.end());
-  if (!had)
-    items.push_back(mangaJSON(manga));
-  flush();
-}
-bool Services::isBookmarked(const std::string &id) const {
-  for (const auto &m : _state["bookmarks"])
-    if (stringValue(m, "id") == id)
-      return true;
-  return false;
-}
-std::vector<Manga> Services::bookmarks() const {
-  std::vector<Manga> out;
-  for (const auto &m : _state["bookmarks"])
-    out.push_back(parseManga(m));
-  return out;
 }
 int Services::tint() const { return _state.value("tint", 0); }
 void Services::setTint(int tint) {

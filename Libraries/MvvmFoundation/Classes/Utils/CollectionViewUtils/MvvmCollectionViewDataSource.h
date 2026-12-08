@@ -59,6 +59,10 @@ public:
     }
     apply(std::move(snapshot));
   }
+  void appendModels(const std::vector<std::shared_ptr<MvvmViewModel>> &models) {
+    registerModels(models);
+    appendItemsToLastSection(models);
+  }
   void deselectItems() {
     if (auto collection = collectionView.lock())
       for (auto path : collection->indexPathsForSelectedItems())

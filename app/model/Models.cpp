@@ -9,6 +9,27 @@
 #include <sstream>
 
 namespace ReManga {
+namespace {
+bool hasNextPage(const Json &page) {
+  if (page.contains("next"))
+    return !page["next"].is_null() && page["next"] != false;
+  const auto meta = page.find("meta");
+  return meta != page.end() && meta->is_object() &&
+         meta->value("page", 0) < meta->value("total_pages", 0);
+}
+const Json &pageResults(const Json &page) {
+  const auto &results = page.at("results");
+  if (!results.is_array())
+    throw std::runtime_error("Некорректный ответ сервера");
+  return results;
+}
+Json numericID(const std::string &value) {
+  const auto id = Json::parse(value, nullptr, false);
+  if (!id.is_number_integer() || value.find_first_not_of("0123456789") != std::string::npos)
+    throw std::runtime_error("Некорректный идентификатор закладки");
+  return id;
+}
+}
 std::string stringValue(const Json &j, const std::string &key,
                         std::string fallback) {
   if (!j.is_object() || !j.contains(key) || j[key].is_null())
@@ -94,6 +115,7 @@ Manga parseManga(const Json &j) {
   m.likes = stringValue(j, "total_votes", "--");
   m.sees = stringValue(j, "total_views", "--");
   m.bookmarkCount = stringValue(j, "count_bookmarks", "--");
+  m.bookmarkType = stringValue(j, "bookmark_type");
   if (j.contains("type"))
     m.type = stringValue(j["type"], "name");
   if (j.contains("status"))
@@ -154,8 +176,7 @@ CatalogPage parseCatalog(const Json &j) {
   if (!j.is_object() || !j.contains("results") || !j["results"].is_array())
     throw std::runtime_error("Некорректный ответ каталога");
   CatalogPage result;
-  result.hasNext =
-      j.contains("next") && !j["next"].is_null() && j["next"] != false;
+  result.hasNext = hasNextPage(j);
   std::set<std::string> seen;
   for (const auto &item : j["results"]) {
     auto m = parseManga(item);
@@ -163,6 +184,58 @@ CatalogPage parseCatalog(const Json &j) {
       result.items.push_back(std::move(m));
   }
   return result;
+}
+std::string parseEmailAccessToken(const Json &j) {
+  auto token = j.at("content").at("access_token").get<std::string>();
+  if (token.empty() || !std::all_of(token.begin(), token.end(), [](unsigned char ch) {
+        return ch > 32 && ch < 127;
+      }))
+    throw std::runtime_error("Некорректный ответ авторизации");
+  return token;
+}
+ApiMangaUserModel parseAccount(const Json &j) {
+  ApiMangaUserModel account{stringValue(j, "id"), stringValue(j, "username")};
+  if (account.id.empty() || account.username.empty())
+    throw std::runtime_error("Некорректный ответ профиля");
+  if (const auto avatar = j.find("avatar"); avatar != j.end() && avatar->is_object()) {
+    auto url = resolveURL(stringValue(*avatar, "mid",
+        stringValue(*avatar, "high", stringValue(*avatar, "low"))));
+    if (!url.empty()) account.image = std::move(url);
+  }
+  const auto balance = Json::parse(stringValue(j, "balance"), nullptr, false);
+  if (balance.is_number())
+    account.currency = Json(balance.get<double>()).dump() + " монет";
+  return account;
+}
+std::vector<ApiMangaBookmarkModel> parseBookmarkTypes(const Json &j) {
+  std::vector<ApiMangaBookmarkModel> types;
+  for (const auto &item : pageResults(j)) {
+    auto id = stringValue(item, "id");
+    auto name = stringValue(item, "name");
+    if (id.empty() || name.empty())
+      throw std::runtime_error("Некорректный тип закладки");
+    types.push_back({std::move(id), std::move(name)});
+  }
+  return types;
+}
+CatalogPage parseBookmarks(const Json &j) {
+  CatalogPage result;
+  result.hasNext = hasNextPage(j);
+  for (const auto &entry : pageResults(j)) {
+    auto item = parseManga(entry.at("title"));
+    if (item.id.empty() || item.slug.empty())
+      throw std::runtime_error("Некорректный ответ закладок");
+    item.bookmarkType = stringValue(entry, "type");
+    item.bookmarkViewState = entry.value("view_state", 0);
+    result.items.push_back(std::move(item));
+  }
+  return result;
+}
+Json bookmarkRequestBody(const std::string &title, const std::optional<std::string> &type) {
+  if (type)
+    return {{"title", numericID(title)}, {"type", numericID(*type)}};
+  numericID(title);
+  return {{"title", title}};
 }
 std::string Chapter::title() const {
   return "Глава " + number + (name.empty() ? "" : " — " + name);

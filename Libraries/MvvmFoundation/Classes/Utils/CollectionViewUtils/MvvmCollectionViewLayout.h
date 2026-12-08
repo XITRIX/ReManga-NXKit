@@ -31,5 +31,9 @@ public:
               return NXKit::NSCollectionLayoutSection::list(configuration,
                                                             environment);
             }) {}
+
+private:
+  // Sections come from the snapshot and their rows fit the available width.
+  bool invalidatesOnViewportHeightChange() const override { return false; }
 };
 } // namespace ReManga

@@ -23,6 +23,9 @@ public:
   BehaviorRelay<std::vector<std::shared_ptr<MvvmCollectionSectionModel>>> items{
       std::vector<std::shared_ptr<MvvmCollectionSectionModel>>{}};
   BehaviorRelay<bool> isChaptersFetchingDone{false};
+  BehaviorRelay<std::vector<ApiMangaBookmarkModel>> bookmarks{std::vector<ApiMangaBookmarkModel>{}};
+  BehaviorRelay<std::string> currentBookmark{std::string{}};
+  std::function<void(std::string)> showBookmarkError;
   std::vector<std::shared_ptr<MangaDetailsChapterViewModel>> chapters;
   std::vector<std::shared_ptr<MangaDetailsTranslatorViewModel>> translators;
   std::vector<NXKit::IndexPath> selectedItems;
@@ -53,10 +56,12 @@ public:
   void bottomReached();
   void itemSelected(const std::shared_ptr<MvvmViewModel> &);
   void continueReading();
+  void selectBookmark(const ApiMangaBookmarkModel &);
   bool shouldSelectModel(const std::shared_ptr<MvvmViewModel> &) const;
 
 private:
   bool detailsReady = false, similarsReady = false;
+  bool bookmarkUpdatePending = false;
   void finishDetails();
   bool commentsIsLoading = false, isCommentsFetchingDone = false;
   int commentsPage = 1;

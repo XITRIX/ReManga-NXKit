@@ -1,5 +1,612 @@
 # Source-port verification · 16 November 2026
 
+## Switch 2 Release build · 8 December 2026
+
+The devkitA64 and libounce build produced a 46,241,635-byte NRO.
+The ReManga model tests passed. FTP readback verified the staged
+file's SHA-256 before it replaced `/switch/ReManga.nro`.
+The deployed digest is
+`f03beb2785eaa127a15476a20e5063d8868baa7cc82ca560ff09661782ceec62`.
+The renderer uses its runtime shader path because the local seed store
+has no cache for this ABI. Console launch and gameplay remain unverified.
+
+## Simulator interaction pacing · 8 December 2026
+
+XCTest replayed touches against the signed ReManga Simulator build on
+the iPhone 18 Pro Max profile, iOS 27.3 (`24C5049d`), at 440 × 956 points
+and 3× scale. The replay covered Catalog in both directions and at the
+edge, Sort and Filters, History and Downloads pulls, Profile, Details and
+its interactive back gesture, Search with the software keyboard, chapter
+scrolling and toolbar toggling, and Reader Comments expansion, list
+scrolling, and collapse while pages arrived. Checkpoints were captured
+from the app. Signed-in Bookmarks was outside this Simulator run.
+
+The initial unbundled trace spent 257 and 204 ms in Metal submission
+during the first Catalog drag and 737 ms opening Sort. The matching
+offline catalog removed runtime source compilation in the Catalog replay.
+The final replay's first drag peaked at 4.90 ms on the CPU, and opening
+Sort peaked at 13.78 ms. All four regular Catalog swipes submitted at
+about 60 fps. The edge pull had intermittent idle ticks.
+The earlier Comments replay spent up to 448 ms in submission when the
+first detent expansion needed two additional shader variants. The retained
+catalog includes them. Simulator Metal still builds driver pipeline states
+as it encounters them. Reusing compiled SkSL and preparing CoreText fallback
+reduced the worst first-open Details CPU sample from 85 to 31 ms in the
+before and final replays. The final Details scroll and interactive pop
+submitted at about 60 fps, with p95 CPU work at 4.38 and 3.69 ms.
+
+Reader Comments preserves mounted cells while fitting up to two appended
+rows per batch. Its down and up scroll windows measured p95 CPU work at
+4.11 and 4.05 ms and p95 GPU work at 5.13 and 5.28 ms. Their submission
+rates were 57.4 and 60.0 fps. Both detent drags submitted at about 60 fps
+in their active windows. The longest CPU frame across the four complete
+actions was 14.97 ms during collapse, down from 20.60 ms in the preceding
+three-row replay.
+
+The Simulator reports a 60 Hz display. The submission rate is derived from
+frames sent to Metal during active gesture windows. The CPU and GPU samples
+measure the separate workloads against the 8.33 ms frame budget. Some
+Catalog and Reader swipes still produced 33 ms submission gaps. Several
+of these gaps contain a scheduled render tick with no dirty layers, while
+the first Details open and first History transition have measurable work
+above the budget. Actual 120 Hz presentation and the signed-in Bookmarks
+path remain unverified in this pass.
+
+The Simulator build, ReManga model tests, and focused UIKitCore collection,
+runtime effect, corner rendering, and native glass blur raster tests passed.
+Traces, test results, and screen checkpoints are under
+`build/simulator-smooth/`.
+
+The updated iPhoneOS build passed signature verification and installed
+on iPhone Pro XITRIX (iPhone 15 Pro Max) at CoreDevice sequence 6340.
+CoreDevice confirmed a regular launch with diagnostic flags cleared.
+This iPhone pass verified installation and launch.
+
+## Live bookmark blur · 7 December 2026
+
+REA inspected UIKitCore and QuartzCore from the arm64 iOS 27.3 Simulator
+runtime (`24C5049d`). UIKit routes visual effects through backdrop layers
+and resolves per-filter scale hints through capture groups. QuartzCore
+captures bounded regions of the composited scene, expands them for filter
+support, and performs downsampling and GPU filtering. Static inspection
+establishes those paths and default settings. QuartzCore can also reuse a
+group capture when its renderer keys match, downsample on the active Metal
+tile encoder, and filter the affected region with separable SIMD passes.
+A small residual kernel has a fused path. The exact branch selected by
+the physical device was outside the native trace. Local evidence and
+disassembly are indexed in [the REA analysis](../build/live-blur-rea/README.md).
+
+NXKit now renders compatible collection subtrees into a reduced-resolution
+target alongside the main one, in painter order. Each blur samples the
+current pixels from the smaller target. The tests exercise moving
+unrelated views behind a blur, overlapping blur layers, foreground
+sharpness, corner clipping and content-mask fallback.
+
+On the iPhone 15 Pro Max, the same signed-in Bookmarks grid averaged
+81.7 fps across five 375-point drags at 360 points per second. The
+original live-blur control at nominal thermal state averaged 57.7 fps.
+Median GPU command-buffer time fell from 18.86 to 9.98 ms. The final
+median and p95 presentation intervals were 8.34 and 16.67 ms,
+respectively. The final trace recorded 5,610 grouped live blur draws
+across the session. The measured drag windows fell short of sustained
+120 fps.
+
+Five matched badge crops from the 360-pixel-high before and after
+captures differed by 0.45–0.94 on average per RGB channel on a 0–255
+scale. The full-screen pass counters on an intermediate grouped build
+sampled nine drawable-sized passes per moving frame. The original trace
+sampled 19–22. Coverage antialiasing and the single-pass weighted shader
+were slower controls and were removed from the final path.
+
+The model tests, corner rendering, layer mask, collection/search, and
+iPhoneOS and Simulator builds passed. CoreDevice install sequence 5988
+installed the measured version. The regular launch used its new bundle
+path with diagnostic environment flags cleared.
+
+### Uniform-prefix live blur
+
+When Graphite reports a uniform pending clear and the group's images are
+CPU-readable, NXKit paints the reduced live backdrop into a raster
+surface. The synchronous Gaussian reads that surface before subsequent
+layers paint, and Metal composites the resulting patches. Other scenes
+keep the GPU backdrop capture. The raster regression checks motion behind
+the material, overlapping blurs, and identical sample bounds with new
+paint between the two requests.
+
+The first sustained run of the retained build captured 18 matching
+375-point swipes at 360 points per second on the iPhone 15 Pro Max. Low
+Power Mode was off and the phone reported Fair thermal state. Fifteen
+swipes presented each measured frame at 120 Hz. The combined average was
+118.60 fps, with a p95 presentation interval of 8.335 ms and a maximum of
+16.67 ms. Median GPU time fell from 9.98 to 5.11 ms and p95 was 6.67 ms.
+The same five badge crops differed from the previous live path by
+0.57–1.74 RGB levels per channel on average, on a 0–255 scale at 360-pixel
+capture height. The retained build was measured without detailed GPU pass
+counters enabled. The trace is in
+[the device run](../build/bookmarks-live-120/no-copy.csv).
+
+A repeat on the same device started at Nominal and reached Fair thermal
+state. The 18 measured swipes averaged 119.26 fps. Of 2,005 presentation
+intervals, 1,993 were one 120 Hz refresh apart. Five of the twelve longer
+intervals had an intervening render tick that produced no drawable. The
+other intervals include a 16.90 ms GPU outlier on the first swipe. The
+median GPU time was 5.09 ms and p95 was 6.76 ms. The repeated badge crops
+had the same measurements. Model tests, six focused renderer and UIKit
+test suites, and iPhoneOS and Simulator builds passed.
+[Repeat trace](../build/bookmarks-live-120/repeat.csv)
+
+A separate sparse Metal counter run sampled 59 GPU render passes in two
+moving frames with 12 badge blurs, including seven drawable-sized passes.
+The earlier grouped GPU path sampled 122 passes, including nine
+drawable-sized passes, at the same badge count. The retained frames had
+no reduced-mirror GPU render passes. CoreDevice install sequence 6132
+matched the subsequent regular launch without diagnostics.
+[Counter trace](../build/bookmarks-live-120/retained-passes.csv)
+
+## Cached bookmark badge control · 7 December 2026
+
+Historical comparison. The cached-cover implementation was removed when
+live backdrop sampling was restored.
+
+Repeated five 375-point drags at 360 points per second on the same live
+Bookmarks grid on iPhone 15 Pro Max, iOS 27.3 build `24C5058a`. Both
+baseline and final runs started at fair thermal state with Low Power
+Mode off. The moving windows measured via Metal presentations rose from
+57.6 to 120.0 fps. All intervals in the final measured windows were
+8.34 ms. Median GPU command-buffer time fell from 19.11 to 5.41 ms.
+
+The cached build kept the blur behind the bookmark labels. Five matched
+badge crops from the 360-pixel-high before and after device captures
+differed by 0.43–1.17 on average per RGB channel on a 0–255 scale.
+The 3× raster test checks a solid background with a colorful rounded cover,
+reuse across a scroll translation, and refresh after editing the cover.
+The model tests, corner rendering, layer mask, collection/search, and
+iPhoneOS builds passed. CoreDevice install sequence 5828 installed the
+final version and the ordinary launch used the new bundle path.
+
+## Bookmarks scroll and purchased chapter access · 7 December 2026
+
+Replayed five 375-point drags at 360 points per second on the live signed-in
+Bookmarks grid. Metal drawable presentation timestamps were sampled during
+the moving portion of each drag on an iPhone 15 Pro Max (430 × 932 points
+at 3×, iOS 27.3 build `24C5058a`). The screen advertised 120 Hz and Low
+Power Mode was off.
+
+| Badge rendering | Presented fps | Median / p95 frame interval | Median GPU command buffer |
+| --- | ---: | ---: | ---: |
+| Original | 57.6 | 16.67 / 25.01 ms | 19.11 ms |
+| Original with sparse Metal counters | 57.7 | 16.67 / 25.01 ms | 18.86 ms |
+| Direct backdrop filter trial | 57.8 | 16.67 / 25.01 ms | 18.59 ms |
+| Blur bypass for attribution only | 120.0 | 8.34 / 8.34 ms | 5.60 ms |
+
+Original CPU layout was 0.26 ms at p95. The sparse trace sampled 155–179
+render passes per moving frame, including 19–22 at drawable size.
+The first run started at fair thermal state and the three replays
+started at nominal. The original with counters at nominal still presented
+at about 58 fps. The regular build retains the original badge rendering.
+
+An on-device fixture verified that chapter lists show a server-reported
+purchase as available, an unpurchased paid chapter stays locked,
+and requests for the purchased chapter's page metadata succeed with the
+fixture account but fail as a guest or after sign-out. The model tests and
+arm64 iPhoneOS build passed. CoreDevice install sequence 5804 replaced
+the temporary diagnostic app with the regular build and confirmed launch.
+Live purchased-chapter access remains unverified.
+
+## Email sign-in and bookmarks · 7 December 2026
+
+Ran the flow on the iPhone 18 Pro Max Simulator (440 × 956 points, 3×,
+iOS 27.3 build `24C5049d`), using a fixture transport in a test build.
+The software keyboard entered an email address and a password, the alert
+masked the password, and Profile displayed the returned account. Profile
+Details opened the bookmarks grid. The fixture verified both pages of
+bookmarks and the account authorization header, and the filter showed
+the expected category. Title Details changed, removed, and added a
+bookmark using the Swift reference's JSON payloads. Its checkmark tracked
+the selection, and the library reloaded after the last removal. Signing
+out returned Profile to the signed-out state.
+
+The native UIKit probe confirmed initial focus in the email field and
+minimum spacing in the final delegate-sized grid row. The NXKit alert
+still uses its existing panel and action treatment. Live credentials,
+production writes, and session restoration through the iPhone Keychain
+remain unverified.
+
+`scripts/test.sh`, `UIKitCollectionListSearchTests`, and
+`scripts/build.sh simulator` passed. The regular build was restored and
+launched on the same Simulator. The focused NXKit suite covers alert
+field order, secure text masking, background control hit testing and grid
+spacing.
+
+The arm64 iPhoneOS 27.1 builds installed on iPhone Pro XITRIX (iPhone 15
+Pro Max, iOS 27.3 build `24C5058a`). CoreDevice recorded install sequences
+5748 for NXKit Demo and 5756 for ReManga. Both processes launched from
+the new bundle paths. The account flow was exercised with the Simulator
+fixture above.
+
+## Scroll pocket during large-title rubber banding · 5 December 2026
+
+The short-list regression reproduced excess top-pocket strength during a
+partial collapse and excess blur height during a deep pull. With the fix,
+the soft pocket tracked the visible bar plus its normal 12-point taper
+through the hold and return. The test also covered additional safe area
+and verified that the pocket cleared at rest.
+
+Replayed the same 220-point upward pull on ReManga's short Profile list in
+Light appearance on the iPhone 18 Pro simulator (402 × 874 points, 3×,
+iOS 27.3 build `24C5049d`). In the held inline-title frame, the Accounts
+heading stayed sharp. The first row retained blur where it moved behind
+the inline bar. The previous build blurred both zones during the hold.
+
+The ReManga simulator build and model tests passed, as did the host
+navigation, interactive navigation, scroll-edge rendering, and scroll
+physics suites.
+
+Both arm64 iPhoneOS 27.1 builds installed and launched on iPhone Pro XITRIX
+(iPhone 15 Pro Max, iOS 27.3 build `24C5058a`). CoreDevice verified the
+new NXKit Demo and ReManga processes.
+
+## Physical edge-swipe back pacing · 4 December 2026
+
+Replayed four cancelled edge swipes and one completed swipe from ReManga
+Details to Catalog. The device was iPhone Pro XITRIX (iPhone 15 Pro Max,
+430 × 932 points at 3×, iOS 27.3 build `24C5058a`), at 120 Hz maximum,
+nominal thermal state, and with Low Power Mode off. Endpoint screenshots
+confirmed that cancellation stayed on Details and completion returned to
+Catalog. A separate probe repeated the input and joined the outgoing
+card's transform to actual Metal drawable presentation timestamps.
+
+| Phase | Distinct presented card positions per second |
+| --- | ---: |
+| While the finger was moving, all five swipes | 119.7 |
+| Moving part of the four cancelled releases | 115.2 |
+| Moving part of the completed release | 110.7 |
+
+During the drags, 405 presentation intervals were 8.3 ms and one was
+16.7 ms. The release occupied about 0.5 seconds, but the outgoing card
+reached the endpoint after 208–217 ms of presented motion. The remaining
+283–300 ms held the card within 0.01 points of that endpoint. The shared
+timeline clamps its progress as the release spring overshoots, while the
+completion gate continues to run. The single completed release had two
+16.7-ms intervals during the moving portion. Its moving frames used
+10.1 ms median and 17.7 ms maximum GPU time.
+
+Both replay suites passed. The position probe was removed from source,
+and the original signed ReManga build was restored and relaunched.
+
+## Physical Profile scroll pacing · 4 December 2026
+
+Replayed four 170–215-point upward pulls at 290 points per second in
+ReManga's short Profile list on iPhone Pro XITRIX (iPhone 15 Pro Max,
+430 × 932 points at 3×, iOS 27.3 build `24C5058a`). The display advertised
+120 Hz, Low Power Mode was off, and the thermal state was nominal. The
+table uses actual Metal drawable presentation timestamps. It excludes
+the idle periods between the pull and spring-return bursts.
+
+| Phase | Installed build | Single layout pass |
+| --- | ---: | ---: |
+| Upward drag | 114.6 fps | 113.4 fps |
+| First 300 ms of spring return | 116.5 fps | 116.5 fps |
+| Remaining spring tail | 74.6 fps | 75.9 fps |
+
+Most gaps longer than 12 ms had a render-loop cycle between submissions
+that did not submit a frame. The late spring accounted for 25 of the 29
+such return gaps in the baseline. Scroll motion rounds offsets to device
+pixels and clean frames are skipped. The trace did not record individual
+touch delivery or offset changes, so it cannot attribute every gap to a
+specific cause. During the upward pull, baseline p95 GPU work was 8.26 ms
+and p95 drawable acquisition was 5.45 ms. The render-frame layout timer
+excludes synchronous layout triggered while draining input.
+
+Removed the eager navigation-bar arrangement so the normal layout pass
+arranges accessories once with the final frame. The four focused host
+suites passed. The change did not show a repeatable presentation-rate
+gain in this comparison. The original signed ReManga was restored and
+its launch verified after the temporary build ran.
+
+## Large-title motion during short-list rubber banding · 4 December 2026
+
+Replayed a 220-point upward drag on the same iPhone 18 Pro simulator
+(402 × 874 points, 3×, iOS 27.3 build `24C5049d`) in Light appearance.
+The native title-only fixture used 493 points of content, matching the
+height of the ReManga Profile list. The native bar went from 106.7 points
+to the 54-point inline row and back. The ReManga recording showed the
+large Profile title giving way to the inline title during the hold and
+returning after release.
+
+The routed-touch tests sampled intermediate title collapse and spring
+return on lists with and without search. All five focused navigation,
+list, and scroll suites and the ReManga model tests passed. ReManga
+built and ran on the simulator.
+
+The arm64 iPhoneOS 27.1 builds of NXKit Demo and ReManga installed and
+launched on iPhone Pro XITRIX (iPhone 15 Pro Max, iOS 27.3 build
+`24C5058a`). CoreDevice verified both newly installed processes.
+
+## Large titles and search on short lists · 4 December 2026
+
+The native probe ran in Light appearance on the iPhone 18 Pro simulator
+(402 × 874 points, 3×, iOS 27.3 build `24C5049d`). It used a large title and
+stacked search over collections with content heights of 0, 595, 668, 715,
+and 890 points. After a held 220-point upward drag and release, the 0-
+and 595-point fixtures returned to the expanded bar. The 668-, 715-,
+and 890-point fixtures settled at the inline bar. Dragging back down
+restored the large title and search.
+
+The NXKit routed-touch tests used a self-sizing compositional list and
+checked both rows fitting, only the title fitting, and neither fitting.
+The requested title-only policy keeps the full title and settles search
+completely closed. The tests also cover recovery after content becomes
+shorter, continued access to the full search row when pulling back, and
+explicitly pinned search.
+
+Five focused navigation, list, and scroll suites and ReManga's model
+tests passed. The ReManga simulator build showed Profile with the fully
+expanded 106-point bar above its 493-point list and opened Catalog search.
+The live application smoke test reached the reader and stopped when the
+source returned a paid chapter.
+
+The arm64 iPhoneOS 27.1 builds of NXKit Demo and ReManga installed and
+launched on iPhone Pro XITRIX (iPhone 15 Pro Max, iOS 27.3 build
+`24C5058a`). CoreDevice found both newly installed processes.
+
+## Short collection-list bounce · 4 December 2026
+
+On the iPhone 18 Pro simulator, 402 × 874 points at 3× on iOS 27.3
+(`24C5049d`), a UIKit probe found vertical short-content bounce enabled
+for both list construction paths, including empty collections. Plain flow
+layouts left it off. Installing a list after flow enabled the default,
+which survived a later flow layout. An explicit `alwaysBounceVertical =
+false` survived installation of a list, even when set while still on flow.
+
+NXKit's routed-touch suite covered empty and one-row lists, spring return,
+the fitting horizontal axis, and explicit opt-outs. The scroll physics,
+content-scroll selection, navigation, and ReManga model suites passed.
+The ReManga simulator build opened History, Downloads, and Profile.
+Gesture assertions ran in the shared NXKit test fixture.
+
+Both apps built for arm64 with the iPhoneOS 27.1 SDK. CoreDevice confirmed
+installation, launch, and the new processes on iPhone Pro XITRIX
+(iPhone 15 Pro Max, iOS 27.3 build `24C5058a`).
+
+## Default scroll-view edge bounce · 4 December 2026
+
+Replayed 160-point outward drags at both ends of the same 30-item menu in
+Light appearance on the iPhone 18 Pro simulator, 402 × 874 points at 3×,
+on iOS 27.3 (`24C5049d`). In the held portion of the recording, the first
+row moved about 76 points in UIKit and 71 in NXKit. The last row moved
+about 76 points in UIKit and 71 in NXKit. Both apps returned the rows to
+their resting positions after release.
+
+The six focused host suites for scroll physics, scroll-content touch
+delivery, controls in scroll views, gestures, buttons and menus, and the
+Demo list passed. The NXKit Demo and ReManga simulator builds and ReManga
+model tests passed.
+
+Both apps built for arm64 with the iPhoneOS 27.1 SDK. CoreDevice confirmed
+installation, launch, and the new processes on iPhone Pro XITRIX
+(iPhone 15 Pro Max, iOS 27.3 build `24C5058a`). The gesture comparison
+was run on the simulator.
+
+## Interactive glass while a long menu scrolls · 4 December 2026
+
+Replayed the same 240-point in-menu drag in the UIKit reference and NXKit
+Demo on the iPhone 18 Pro simulator, 402 × 874 points at 3×, on iOS 27.3
+(`24C5049d`). Both lists scrolled and cleared the row highlight without
+activating an action. The button regression checks that the glass remains
+pressed and that its light follows further movement after the scroll pan
+cancels row tracking. Releasing settles the glass and keeps the menu open.
+
+The Demo's long-menu and outside-pan tests, button, navigation, and
+glass-container suites, ReManga simulator build, and model tests passed.
+The existing opening-frame check failed in the concurrent run and passed
+when the button suite ran by itself.
+
+Built both apps for arm64 with the iPhoneOS 27.1 SDK. CoreDevice confirmed
+installation and launch of NXKit Demo and ReManga on iPhone Pro XITRIX
+(iPhone 15 Pro Max, iOS 27.3 build `24C5058a`) and found both newly
+installed binaries in the process list. The gesture was exercised on the
+simulator.
+
+## Shared Liquid Glass presentation polish · 4 December 2026
+
+Compared the six-action shared navigation menu on the iPhone 18 Pro
+simulator, 402 × 874 points at 3×, on iOS 27.3 (`24C5049d`) in Light
+appearance. The silhouette trace uses the dominant bright outline at a
+fixed threshold. Opening aligns on the first visible contraction of the
+source. Dismissal aligns on the first eight-point drop of the pane. Mean
+absolute errors are sampled every 12.5 ms from 25 through 225 ms.
+
+| Phase | Measure | Previous NXKit | Updated NXKit |
+| --- | --- | ---: | ---: |
+| Opening | Width | 31.6 pt | 9.4 pt |
+| Opening | Height | 48.4 pt | 16.7 pt |
+| Opening | Top edge | 13.5 pt | 8.0 pt |
+| Dismissal | Width | 9.0 pt | 11.6 pt |
+| Dismissal | Height | 32.7 pt | 6.2 pt |
+| Dismissal | Top edge | 14.4 pt | 7.0 pt |
+
+The final settled six-action pane still sits about 13 points farther to
+the right in the Demo fixture. The native shoulder tapers more sharply
+and its refracted symbols differ during the stretch. The trace measures
+bright material coverage and does not resolve every optical difference.
+
+The matched Demo recordings also cover the glass-backed controller zoom.
+The compact-panel regression verifies simultaneous motion for both
+temporary glass members and restores both backdrops and authored layout.
+Button, navigation, glass-container, shared presentation, and outside-pan
+tests passed, along with the ReManga simulator build and model tests.
+The motion comparison used simulator recordings. Both polished arm64
+builds compiled with the iPhoneOS 27.1 SDK, installed, and launched on
+iPhone Pro XITRIX, an iPhone 15 Pro Max running iOS 27.3 (`24C5058a`).
+CoreDevice confirmed both new app processes.
+
+## Parallel menu and presenter motion · 4 December 2026
+
+Compared the six-action shared navigation menu on the iPhone 18 Pro
+simulator, 402 × 874 points at 3×, on iOS 27.3 in Light appearance. The
+presenter and menu move on the same recorded opening frames. On dismissal
+the returning pane stays elongated while the presenter widens, then fades
+as the outlines reunite. The silhouette and timing still differ from the
+native reference. The attached dark Catalog screenshot supplied the
+return-shape reference for this change.
+
+The seven-row button regression checks simultaneous motion, the visible
+oval, and the hidden endpoint at the scrolled presenter's current center.
+The button, navigation, and glass-container suites passed. The Demo's
+shared presentation and outside-pan UI tests, ReManga simulator build,
+and ReManga model tests passed. This revision was verified on the simulator.
+
+## Menu opening and closing geometry · 4 December 2026
+
+Compared the four-action standalone menu and shared navigation platter in
+the native reference and NXKit Demo on the iPhone 18 Pro simulator, 402 ×
+874 points at 3×, on iOS 27.3 in Light appearance. The standalone source
+contracts toward the expanding menu and grows back during the return. The
+test checks the small circular endpoints and their position relative to
+the button. The exact silhouette and timing of the glass bridge still
+differ in the recordings.
+
+## Standalone button foreground during a menu morph · 4 December 2026
+
+The 3× raster test checks that a button marker remains visible above the
+menu backdrop and that toggling the marker leaves the nearby glass pixels
+unchanged. The button, navigation, and glass container suites passed.
+
+## Menu dismissal while its source scrolls · 4 December 2026
+
+The button regression moves the scroll view 65 points during dismissal
+and checks that the returning circle reaches the button's new center. The
+Demo simulator test checks that the outside pan scrolls underneath the
+closing menu. The NXKit Demo and ReManga simulator builds and the ReManga
+model tests passed. Both updated arm64 apps built with the iPhoneOS 27.1
+SDK, installed, and launched on iPhone Pro XITRIX, an iPhone 15 Pro Max
+running iOS 27.3 (`24C5058a`). CoreDevice confirmed both new app processes.
+The menu interaction comparison used the simulator recordings.
+
+## Navigation symbols during menu collapse · 4 December 2026
+
+The 3× raster test reproduced the late menu glass painting over a
+navigation symbol before the fix. With the new ordering, the symbol draws
+on top and toggling it leaves the surrounding refracted glass pixels
+identical. The menu foreground refraction tests still pass at 1×, 2× and
+3×. The navigation and button suites also passed.
+
+The native UIKit and NXKit Demo captures exercised shared and separate
+navigation buttons on an iPhone 18 Pro simulator, 402 × 874 points at
+3× on iOS 27.3. The NXKit outside-pan test, ReManga simulator build and
+model tests also passed. Both updated arm64 apps built with the iPhoneOS
+27.1 SDK, installed, and launched on iPhone Pro XITRIX, an iPhone 15 Pro
+Max running iOS 27.3. CoreDevice confirmed both new app processes.
+
+## Menu outside tap and pan · 3 December 2026
+
+The matched UIKit and NXKit tests passed on the iPhone 18 Pro simulator
+at 3× on iOS 27.3. An outside tap dismissed the menu without moving the
+scroll view or activating the button underneath. A drag from the same
+point dismissed the menu and scrolled the underlying view without
+activating the button.
+
+The NXKit button test also checks that the underlying pan begins while
+the menu overlay is still mounted, with responder cancellation enabled
+and disabled. Five focused NXKit suites passed, along with the portable
+menu tap, drag, and scrolling XCUITests. The ReManga simulator build and
+model tests passed. Both updated arm64 apps built with the iPhoneOS 27.1
+SDK, installed, and launched on iPhone Pro XITRIX, an iPhone 15 Pro Max
+running iOS 27.3. CoreDevice confirmed both new app processes.
+
+## Menu row easing and long pulls · 3 December 2026
+
+The supplied phone recordings showed greater pane elongation in UIKit.
+A matched eight-row fixture used an iPhone 18 Pro simulator, 402 × 874
+points at 3×, on iOS 27.3 build `24C5049d` in Dark appearance. During
+the held 652-point pull, the native top and bottom edges moved down
+about 23 and 45 points. The previous NXKit build moved 4 and 12 points.
+The updated build moved 22 and 45 points. Both UIKit and the updated
+NXKit pane narrowed by about 16 points with the trailing edge aligned.
+
+The updated Metal Demo passed the long-pull, tap-and-pan, and scrolling
+XCUITests. Four focused NXKit suites passed, including menu row easing
+and release from a long pull. The ReManga simulator build and model tests
+passed. The updated arm64 Demo and ReManga both built with the iPhoneOS
+27.1 SDK, installed, and launched on iPhone Pro XITRIX, an iPhone 15 Pro
+Max running iOS 27.3. CoreDevice confirmed processes for both new app
+bundles. The gesture comparison used the simulator.
+
+The follow-up switches the row selector to ease-out at the same 100 ms
+duration. The focused button suite verifies the early movement of the
+highlight, and both simulator builds and the ReManga model tests passed.
+Both ease-out builds also built with the iPhoneOS 27.1 SDK, installed,
+and launched on iPhone Pro XITRIX.
+
+## Glass contact lighting and menu row motion · 3 December 2026
+
+The native UIKit and NXKit comparison used an iPhone 18 Pro simulator at
+402 × 874 points and 3× on iOS 27.3 build `24C5049d`. Matching XCTest
+gestures drove compact and large interactive panels, a navigation menu,
+and a standalone menu in Dark appearance over the same flat gray
+backdrop. At the final compact-panel hold, luma gains at the original and
+new finger locations were about +45/+50 in UIKit and +48/+52 in NXKit.
+The standalone menu's edge moved about a point in both apps during the
+in-pane drag. The native capsule glided between rows.
+
+The five focused NXKit suites passed, including the native spring-trace
+replay, press-light locality and diffusion, and row-capsule retargeting.
+The updated Demo's Metal capture, tap-and-pan test, and scrolling test
+passed. The ReManga simulator build and model tests passed. The lighting
+capture covers regular glass in Dark appearance. Both updated arm64 apps
+built with the iPhoneOS 27.1 SDK, installed, and launched on iPhone Pro
+XITRIX, an iPhone 15 Pro Max running iOS 27.3. CoreDevice confirmed that
+both new app processes were running. The visual comparison used the
+simulator.
+
+## UIMenu glass interaction, density, and stacking · 3 December 2026
+
+The focused NXKit button, glass container, and navigation tests passed. The
+press and drag test checks the shared glass and foreground transform and
+its return to rest. The raster test resolves alternating one-device-pixel
+columns at 2× and 3× during active refraction. The navigation test checks
+that a search accessory is visible before presentation and after dismissal,
+and is covered by the menu material while open, for shared and separate bar
+buttons.
+
+The updated NXKit Demo and ReManga built and ran on the iPhone 18 Pro
+simulator at 402 × 874 points and 3× on iOS 27.3 build `24C5049d`. The
+Demo's Metal-rendered tap, row drag, source drag, and scrolling XCUITests
+passed. ReManga's Catalog captures in Light and Dark showed the search
+field sampled behind the sort menu, with the original field visible after
+dismissal. The ReManga model tests passed. The updated ReManga and NXKit
+Demo arm64 builds passed with the iPhoneOS 27.1 SDK. Both updated apps
+installed and launched on iPhone Pro XITRIX, an iPhone 15 Pro Max running
+iOS 27.3. CoreDevice confirmed processes for both newly installed bundles.
+Menu visuals and gestures were verified on the simulator.
+
+## UIMenu content and touch · 3 December 2026
+
+Native UIKit and the NXKit Demo used an iPhone 18 Pro simulator in portrait
+at 402 × 874 points and 3× scale on iOS 27.3 build `24C5049d`. The two apps
+used matching menu cases in Light and Dark appearance. The comparison
+included text, symbols, disabled and selected actions, compact layouts,
+deferred loading, nested menus, scrolling, and tap and pan input.
+
+The ReManga simulator build and model tests passed. The focused NXKit
+`ButtonTests`, `UIKitNavigationTests`, and `DemoListScrollTests` suites
+cover the shared implementation and the Demo catalog entry. Simulator
+Metal capture initially crashed while releasing an autoreleased command
+buffer in the non-ARC build. Retaining the presented command buffer made
+production-renderer captures possible.
+
+The menu was compared in standalone fixtures. A matched ReManga screen
+capture and physical iPhone, Android, and Switch interaction runs are
+pending.
+
+The arm64 iPhoneOS 27.1 SDK builds of ReManga and NXKit Demo installed on
+iPhone Pro XITRIX, an iPhone 15 Pro Max running iOS 27.3. The phone listed
+ReManga 0.1.0 and ThorVGApp 0.0.1, both build 1. The Demo used runtime Metal
+shader compilation because the bundled shader catalog targets a different
+renderer revision. iOS blocked both foreground launch checks while the
+phone was locked.
+
 ## Details tag backgrounds · 3 December 2026
 
 A macOS raster probe rendered the Details tag cell before and after the
@@ -830,3 +1437,393 @@ iPhone Pro XITRIX (iPhone 15 Pro Max). CoreDevice confirmed install
 sequence 4268 and listed `ru.xitrix.remanga.nxkit` on the device.
 The build includes the menu timing, foreground lensing, shared glass
 rim, symbol crop and blur, and rounded carrier cap changes.
+
+## UIViewController presentation · 5 December 2026
+
+- Reference and Demo ran on the same iPhone 18 Pro simulator, iOS 27.3
+  (24C5049d), at 402 × 874 points and 3× scale. The matrix exercised 21
+  presets and six zoom combinations across the button and navigation item
+  sources. Both builds passed expansion, short-pull cancellation, release to
+  dismiss, and the locked sheet check.
+- UIKit resolved medium as 435.68 points from 778 points on iPhone 18 Pro
+  and 427.28 points from 763 points on iPhone 17e. Both are 56% of the
+  available detent range. On iPhone 18 Pro, the light medium sheet content
+  marker moved from y=541 to y=496 in NXKit and matched UIKit's marker
+  bounds of x=143–259 and y=496–505 points. The custom detent marker
+  matched at y=684–693 points.
+- The paired scroll tests on iPhone 17e passed. A drag in the scroll view
+  expanded the sheet with the setting enabled and kept the sheet at its
+  original detent with the setting disabled.
+- Simulator recordings include presentation, dismissal, both zoom origins,
+  an expanding sheet and cancelled, successful and blocked pulls. Recorded
+  frame timestamps and comparison commands are in the comparison harness.
+  Some animation, material and chrome differences remain. The simulator
+  capture does not establish a hardware refresh-rate result.
+- ReManga model tests and Simulator build passed. Focused Core sheet,
+  UIKit sheet and UIKit navigation suites passed.
+
+[Presentation comparison harness](../ThirdParty/NXKit/Demo/PresentationComparison/README.md)
+
+### iPhone installation · 5 December 2026
+
+The arm64 NXKit Demo and ReManga builds used the iPhoneOS 27.1 SDK.
+CoreDevice installed both on iPhone Pro XITRIX (iPhone 15 Pro Max) at
+installation sequences 5036 and 5044, respectively. Both launched and
+appeared in the process list at their new installation paths. Presentation
+gesture and animation measurements are from the simulator.
+
+## Card elevation, body pans and zoom snapshots · 5 December 2026
+
+Compared the UIKit reference and NXKit Demo on the iPhone 18 Pro simulator
+with iOS 27.3 (24C5049d), at 402 × 874 points and 3× scale.
+
+| Background depth | Dark base | Dark elevated | Increased contrast base | Increased contrast elevated |
+| --- | --- | --- | --- | --- |
+| Primary | #000000 | #1C1C1E | #000000 | #242426 |
+| Secondary | #1C1C1E | #2C2C2E | #242426 | #363638 |
+| Tertiary | #2C2C2E | #3A3A3C | #363638 | #444446 |
+
+Both plain and grouped backgrounds use these dark values. In light mode,
+elevation leaves the backgrounds unchanged. The light gray slots are
+#F2F2F7 at normal contrast and #EBEBF0 at increased contrast. The fourteen
+other sampled semantic colors kept the same value between levels for each
+appearance and contrast setting. UIKit reported elevated levels on page and
+form sheets, anchored and adapted popovers, contextual presentations and the
+custom card. Full-screen and over-full-screen presentations reported base.
+
+The native dark card's subview resolved to #1C1C1E and the same NXKit swatch
+rendered that value. UIKit's rendered sheet material also changes the
+composited backdrop. The swatch comparison verifies the semantic color and
+trait inheritance.
+
+Paired body pulls covered a large-only sheet, a large sheet that settles at
+medium, and a medium sheet that dismisses. NXKit also passed detent expansion,
+dismissal cancellation and lock, and the scroll expansion opt-out. The
+focused tests verify a continuous handoff from a scrolled offset to a fixed
+minimum-height card, as well as native-sized detent changes before
+translation. The raster zoom test verifies that the source is suppressed,
+that the snapshot stays frozen when the live source changes, and that
+the original is restored on completion.
+
+[Presentation comparison harness](../ThirdParty/NXKit/Demo/PresentationComparison/README.md)
+
+The final Demo passed the six zoom cases across body-button and navigation
+bar sources and the pull-to-dismiss suite. The frame strip shows the
+preserved source artwork aspect ratio and rounded transition outline.
+Early content reveal and glass shading still differ from the native zoom.
+All six focused host suites, the model tests and the ReManga Simulator build
+passed.
+
+### iPhone installation over OpenVPN · 5 December 2026
+
+Both iPhoneOS 27.1 builds passed signature verification, and their
+provisioning profiles included the iPhone 15 Pro Max. The Mac reached the
+iPhone over OpenVPN, but CoreDevice returned error 1011 for both installs.
+The legacy lockdown port and the tested RemotePairing ports were closed.
+Neither build installed or launched on the physical device.
+
+With OpenVPN active and the iPhone unlocked on Wi-Fi, CoreDevice connected
+over its TCP network transport. NXKit Demo and ReManga installed at
+sequences 5052 and 5060, respectively. Both launched, and the device process
+list confirmed they were running from the new installation paths.
+
+## Concentric sheet corners and anchored glass transitions · 5 December 2026
+
+Compared the UIKit reference and NXKit Demo on the iPhone 18 Pro simulator
+with iOS 27.3 (24C5049d), at 402 × 874 points and 3× scale. The matrix covers
+default anchored popovers from body and navigation buttons, plus both origins
+for zoomed full-screen controllers, sheets and popovers. Seven of the eight
+settled content marker bounds matched. The ordinary body popover differed by
+one point vertically. In the medium zoom-sheet capture, the sampled lower
+left contour differed by at most one point horizontally across six rows.
+
+Focused Core and UIKit tests cover the source remaining hidden while a zoomed
+controller is presented, the shared navigation platter returning on dismissal,
+the anchored popover's initial position and queued dismissal, and per-corner
+sheet geometry on a window with asymmetric radii. The display-scale snapshot
+of a glass-morphing controller is clipped to the pane's frame on each tick.
+Popover shadows and refraction during motion still differ from the reference.
+UIKit's public examples describe navigation-item popovers and sheet zooms
+sharing the same glass handoff as menus.
+[Apple's presentation examples](https://developer.apple.com/videos/play/wwdc2025/284/?time=812)
+
+The focused host suites, ReManga model tests, Simulator builds and iPhoneOS
+27.1 builds passed. Visual checks used Simulator.
+
+CoreDevice installed the updated iPhoneOS 27.1 builds on iPhone Pro XITRIX
+(iPhone 15 Pro Max) at sequences 5068 for NXKit Demo and 5076 for ReManga.
+Both launched and appeared in the device process list at their new
+installation paths.
+
+## Interactive sheet detents and navigation popover zoom · 5 December 2026
+
+The focused UIKit sheet test samples the presentation layers between the
+medium and large detents in both directions. It verifies intermediate
+heights, inset and material opacity, contact feedback at rest, and the
+cleared touch spring during resize. It also opens a navigation-bar zoom
+popover from inside a floating sheet and checks the projected glass origin
+and the final live frame while the source's presentation transform changes.
+
+The paired reference uses an iPhone 18 Pro simulator on iOS 27.3
+(24C5049d). Its medium-sheet case uses the system material and tests
+expansion and collapse. Both builds run full-screen, sheet, and popover
+zoom from body and navigation-bar buttons. The simulator captures check
+geometry and interaction. They do not measure physical-device frame pacing.
+
+Between the endpoint bands, NXKit recorded 75 distinct vertical marker
+positions on expansion and 73 on collapse. UIKit recorded 73 and 75 in
+the same interval. Both markers settled at the same medium and large
+positions. At the navigation-bar zoom popover's first recorded frame with
+a marker wider than 75 points, the marker started at y=149 and settled at
+y=146. The previous NXKit capture started at y=168 and settled at y=146.
+
+The paired simulator tests, six focused host suites, ReManga model tests,
+and both Simulator and iPhoneOS 27.1 builds passed.
+[Apple's sheet material guidance](https://developer.apple.com/documentation/TechnologyOverviews/adopting-liquid-glass)
+
+CoreDevice installed the updated iPhoneOS 27.1 builds on iPhone Pro XITRIX
+at sequences 5084 for NXKit Demo and 5092 for ReManga. Both appeared in the
+installed-app list. The iPhone denied the Demo launch while locked, and
+the ReManga launch request timed out.
+
+## Interruptible sheet swipes and popover glass handoff · 5 December 2026
+
+### Sheet swipes
+
+The focused UIKit sheet test releases a medium sheet toward large, samples
+an intermediate height, then reverses it from inside an embedded scroll
+view. It checks that the next drag starts at the displayed height, that the
+old animation stops driving the card, and that the card reaches medium
+within a quarter second. It also checks that a programmatic detent change
+can take over from a pending swipe settle. Native and NXKit completed
+both swipe directions on the iPhone 18 Pro simulator, iOS 27.3 (24C5049d).
+Their settled content markers matched at y=496 points for medium and
+y=146 points for large.
+
+### Glass edges
+
+The 3× raster test checks that glass extends past the stationary card edge
+under deformation, the controller content stays inside the clip, and the
+visible glass receives the card's opacity. The UIKit sheet test checks the
+glass's own concentric corner mask.
+
+### Navigation popover zoom
+
+The 3× raster regression covers both ends of the shared glass pass, with
+only the suppressed bar source visible and with only the pane visible. The
+UIKit sheet test checks that a navigation popover inside a scaled sheet
+hands the moving pane off to a live glass backdrop, restores the controller
+background on dismissal, and preserves an explicit popover background.
+
+The paired dark-mode captures use the same stage, popover size and bar
+origin on the iPhone 18 Pro simulator. Frame inspection checks that the bar
+source and pane stay in their respective positions during opening and
+closing. The blue stage remains visible through the settled pane in both
+builds. Mean RGB over the same interior patch was 84/111/160 for UIKit and
+83/112/164 for NXKit. The snapshot of the nested Close control remains
+darker in NXKit during opening until the live control samples the backdrop.
+
+Six focused host suites, ReManga model tests, and both iOS simulator builds
+passed. Physical iPhone pacing and touch feel remain unverified.
+
+The iPhoneOS 27.1 SDK builds installed on iPhone Pro XITRIX (iPhone 15 Pro
+Max) at CoreDevice sequences 5100 for NXKit Demo and 5108 for ReManga.
+Both apps launched, and their listed bundle paths matched the new installs.
+
+## Shared sheet glass and controller content · 6 December 2026
+
+The 3× raster test checks that glass and marked content move past their
+resting edge together and that the moving rounded outline clips the content.
+The sheet test verifies one glass host at medium and large, spring motion
+after the optical backdrop fades, and restored geometry after a fullscreen
+cover is dismissed. It also starts a scroll pan that cancels responder
+touch delivery and checks that the glass remains active while the scroll
+offset advances.
+
+On the iPhone 18 Pro simulator, iOS 27.3 (24C5049d), the UIKit and NXKit
+horizontal drags returned the same content marker to its resting position.
+The paired detent and scroll-handoff tests passed, as did NXKit zoom from
+both source locations. The final build also passed the dark elevated
+background check. Six focused host suites, ReManga model tests, and both
+simulator builds passed. Physical-device touch and pacing were unverified
+for this change.
+
+The iPhoneOS 27.1 SDK builds installed and launched on iPhone Pro XITRIX
+(iPhone 15 Pro Max). CoreDevice confirmed sequences 5316 for NXKit Demo
+and 5324 for ReManga. Both bundle paths matched the new installs.
+
+## Scroll-driven sheet expansion and reversal · 6 December 2026
+
+The routed touch regression keeps the same scroll contact through medium,
+an intermediate height, the near-transparent glass just below large, and
+the release of the spring at large while the finger is still down. A
+second gesture pulls medium partly offscreen, adds lateral drift, and
+reverses through medium and large. The test checks that the content offset
+stays at the top until the sheet is fully expanded.
+
+Both regressions failed before the fix and passed afterward. Seven focused
+host suites, ReManga model tests, and both iOS simulator builds passed. On
+the iPhone 18 Pro simulator, iOS 27.3 (24C5049d), UIKit and NXKit passed
+the matched scroll handoff, and NXKit passed the detent swipe test.
+Physical iPhone behavior remains unverified for this change.
+
+The iPhoneOS 27.1 SDK builds installed and launched on iPhone Pro XITRIX
+(iPhone 15 Pro Max). CoreDevice confirmed install sequences 5332 for
+NXKit Demo and 5340 for ReManga and listed both new bundle paths.
+
+## Floating sheet flex · 7 December 2026
+
+The iPhone 18 Pro simulator on iOS 27.3 (24C5049d) exposed the sheet's
+automatic flex variant and the resolved settings at its 402 × 469.67 pt
+medium detent. REA inspection of that runtime's UIKitCore confirmed
+quarter-strength in-bounds drag, full-strength outside drag, and a
+separate contribution from motion of the panel itself. REA evidence for
+the flex calculation is `ev_3030a3397378cf1687ae2614765c5294cc3fcfb28c95ca86f4076378663e11f0`.
+
+A replay fed NXKit's flex model with the native contact travel and sheet
+bounds. Across 80 horizontal-drag frames and 78 upward-drag frames, the
+largest absolute scale error was 0.21 percentage points and the largest
+center drift error was 0.27 pt. This isolates glass motion from differences
+in the surrounding detent geometry. The portable panel acceleration
+estimator was checked against the trace. Physical iPhone feel and optical
+parity remain unverified.
+
+Both simulator app builds, the ReManga model tests, and seven focused
+NXKit host suites passed. In the native UIKit and NXKit presentation
+fixtures, all six matched simulator gesture tests passed for horizontal
+glass drag, medium-to-large detent pan and embedded-scroll handoff.
+
+Both iPhoneOS 27.1 SDK builds installed and launched on iPhone Pro XITRIX
+(iPhone 15 Pro Max). CoreDevice confirmed install sequences 5348 for
+NXKit Demo and 5356 for ReManga. Both launch paths matched the newly
+installed bundles.
+
+## Medium sheet scroll pacing · 7 December 2026
+
+Measured on iPhone Pro XITRIX, iPhone 15 Pro Max, iOS 27.3 (24C5058a),
+430 × 932 points at 3×. The display advertised 120 Hz and Low Power Mode
+was off. Intervals use Metal drawable presentation timestamps. The replay
+used the live Reader Comments screen and the Demo's fixed medium sheet,
+with gestures at 310 points per second. Screenshots confirmed the Comments
+transition reached large and the same gesture scrolled the list.
+
+### Reader Comments handoff
+
+| Central expansion window | Original | Revised |
+| --- | ---: | ---: |
+| Largest gap between presentations | 267 ms | 54 ms |
+| Slowest row-sizing pass | 285 ms for 320 rows | 46 ms for 20 rows |
+| Rows measured across the window | 620 | 20 |
+
+The revised trace measured one newly arrived page during the expansion.
+During the subsequent scroll at large, the longest presentation gap went
+from 358 ms to 50 ms. Live paging and thermal state varied between runs,
+so these describe the sampled gestures. The screenshots matched chapter
+content and starting comments on both runs.
+
+### Fixed medium sheet
+
+With glass active, the four measured drag segments in the revised Demo
+presented at 35–60 fps with no row-sizing calls. In the same build with only
+the sheet optical draw bypassed, they presented at 76–120 fps. The first
+matched drag dropped from 28.1 ms to 5.8 ms median elapsed GPU command-buffer
+time and rose from 59.5 to 120 fps. Both drag runs reported a serious thermal
+state. The later control drags still had missed frames, with drawable and
+GPU stalls in the trace. The bypass was removed. Normal medium-sheet
+scrolling still falls short of sustained 120 fps on this device.
+
+Six focused NXKit suites and ReManga model tests passed. Both apps built
+for iPhoneOS and the simulator. The temporary profiling builds were replaced
+with the previously installed signed apps after the test.
+
+The final builds were subsequently installed and launched on the same
+iPhone. CoreDevice confirmed install sequences 5540 for NXKit Demo and 5548
+for ReManga. Both launches used the newly installed bundles.
+
+## Floating sheet rendering optimization · 7 December 2026
+
+Measured on the iPhone 15 Pro Max, iOS 27.3 (24C5058a), at native 3× scale
+with Low Power Mode off. Four matched drags at 310 points per second used
+the Demo's fixed medium sheet. The intervals use Metal drawable presentation
+timestamps. The new path shares blur reductions and removes the separate
+unfiltered input layer for the clipped material. The renderer retains the
+original optical sampling parameters and the glass interaction model.
+
+At the resting detent, the matching physical screenshot differed by at
+most one RGB code value in the tested region. A 3× raster test over a
+high-contrast backdrop checked resting and warped geometry with active
+contact lighting. The largest channel difference was two code values in
+both poses. The native blur and lighting references and sheet gesture
+regressions passed.
+
+Reader Comments completed the live expansion and subsequent large-detent
+scroll on the same device. The sampled expansion had a longest gap of
+42 ms and measured one newly arrived page of 20 rows. The Demo run
+immediately afterward entered serious thermal state and presented at
+41–58 fps across the four samples.
+
+| Fixed medium sheet | Previous build | Final build, isolated replay |
+| --- | ---: | ---: |
+| Presented rate across four drag samples | 53.7–64.6 fps | 89.1–90.4 fps |
+| Median elapsed GPU time per drag | 26.1–27.3 ms | 18.2–18.7 ms |
+| Slowest frame gap across all four samples | 95.9 ms | 16.7 ms |
+
+The previous build reported nominal thermal state during these samples.
+The final isolated replay still reported serious thermal state. The final
+build missed some 8.33 ms presentation intervals in every drag, so it
+did not sustain 120 fps. An experimental Metal display-link policy lowered
+throughput in this fixture and was removed along with the other probes.
+
+Eight focused host suites and the ReManga model tests passed. Both apps
+built for iPhoneOS and the simulator. The verified builds were installed
+as CoreDevice sequences 5692 for NXKit Demo and 5700 for ReManga.
+
+## Floating sheet scrolling in Simulator · 7 December 2026
+
+Replayed the same four fixed-medium Demo drags at 310 points per second
+on the iPhone 18 Pro Max simulator with iOS 27.3 (24C5049d), 440 × 956
+points at 3×. Both runs reported nominal thermal state. The simulator was
+in dark appearance and the Demo window was set to light. The baseline
+redrew 35 views per profiled frame because every trait poll reapplied
+the window's override.
+
+| Fixed medium sheet | Previous build, isolated replay | Updated build |
+| --- | ---: | ---: |
+| Median main-thread frame work across the four drags | 10.45–13.04 ms | 1.52–2.42 ms |
+| Longest main-thread frame | 27.66 ms | 3.40 ms |
+| Median elapsed GPU time across the four drags | 1.85–1.97 ms | 1.72–1.84 ms |
+| Frames meeting the 8.33 ms CPU and GPU budgets | 2 / 125 | 134 / 134 |
+| Longest interval between submissions | 45.04 ms | 19.44 ms |
+
+CPU and GPU time are measured independently so the budget counts require
+both samples to meet the target. The highest sum of the two measurements
+was 5.38 ms in the updated Demo. CPU time includes drawable acquisition.
+The simulator exposed a 60 Hz display, and NXKit's iOS diagnostics do not
+record actual Metal presentation timestamps in Simulator. The test
+verifies renderer work against the 120 fps budget for this fixture.
+
+The resting Demo screenshot matched pixel for pixel in the tested region
+between the status bar and system home indicator. At 3×, the cached and
+uncached graphs also matched exactly while the backdrop changed and the
+sheet was warped with active contact lighting. The sheet, interaction,
+blur, profile, lighting, corner and trait regressions passed.
+
+The live Reader Comments replay opened at medium, dragged the sheet to
+large, and continued scrolling the chapter's comments. Screenshots
+confirmed both detents, the list movement, and loaded avatars. The final
+expansion had 66 of 68 sampled frames within both 8.33 ms budgets. The
+following scroll had 33 of 35. The longest CPU frame was 10.91 ms during
+expansion and 15.33 ms during scrolling. In the first replay before
+deferring avatars, one expansion frame spent 106.93 ms in submission
+while the renderer added pipelines. Across these two live runs, median
+fitting time for 20-row batches was 13.20 ms before deferring avatar work
+and 6.99 ms afterward. The live pages and arrival times can vary.
+
+NXKit Demo and ReManga both built and ran on this simulator. ReManga's
+model tests passed. This follow-up used Simulator only.
+
+The same updated sources were then built with the iPhoneOS 27.1 SDK and
+installed on the iPhone 15 Pro Max running iOS 27.3 (24C5058a). CoreDevice
+confirmed installation sequences 5732 for NXKit Demo and 5740 for ReManga.
+Both launch paths matched the newly installed bundles. This deployment
+verified launch. The scrolling benchmarks above were run in Simulator.

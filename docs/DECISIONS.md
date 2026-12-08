@@ -7,11 +7,15 @@ All new framework paths below are **minimum working scenario implementations**, 
 | Path | Implemented decision | Explicit limits |
 | --- | --- | --- |
 | UICollectionView/flow/diffable | SDK reuse pools, viewport materialization, data source/delegate, vertical/horizontal flow, selection, identifier snapshots, hierarchical sections. | Reload-based diffs, no arbitrary batch animations/reordering/full accessibility. |
-| Compositional lists/list cells | SDK list-only sections, supplementary headers, estimated self-sizing, accessories/editing and source trailing swipe APIs. | No arbitrary compositional groups; swipe animation, coordination/RTL/accessibility incomplete. |
+| Scroll-view edge bounce | Shared NXKit enables bounce by default along axes with scrollable content. UIKit-shaped global and per-axis opt-outs are separate from short-content dragging settings. Long menus inherit these defaults. Catalog Filters carries forward the native XIB's explicit opt-out. | Existing scroll physics supplies the resistance and return. |
+| Compositional lists/list cells | SDK list-only sections, supplementary headers, estimated self-sizing, accessories/editing and source trailing swipe APIs. Installing a list layout gives empty and short collections vertical bounce by default. Explicit scroll-view settings take priority. | No arbitrary compositional groups; swipe animation, coordination/RTL/accessibility incomplete. |
 | Search/editable text | SDK UITextField, UISearchBar/Controller and existing tiled UITextView extended for SDL input/IME, responder ownership/events/delegates. | Append/end editing only; no selection, clipboard, grapheme deletion, secure text, full UITextInput or keyboard-frame avoidance. |
 | Fonts/labels | UIFont system descriptors, native Apple faces, balanced captions, correct unlimited wrapping and attributed paragraph gaps. | Full font descriptors/Dynamic Type/NSParagraphStyle are absent. |
 | Margins/guides/traits | Live built-in guides, native-probed safe-area/inherited margins, child trait overrides, interface level and forced style. | Readable width uses a documented portable measured-text policy; not Apple's complete typography system. Elevated color families are incomplete. |
 | Navigation/toolbar | Source search accessory, fixed trailing groups, menus, close item and actual portable UIToolbar. | Material/geometry/animation fidelity, shared toolbar grouping and appearance objects incomplete. |
+| Navigation on short lists | Reserve vertical room for whole accessory rows at rest using the content height, viewport, and live insets. Their presentation follows the elastic offset while the spring returns to the fitting height. Search collapses first, and explicitly pinned search keeps its reservation. | The title-only fit rule follows the requested behavior. UIKit's measured borderline case settled with both rows collapsed. |
+| Scroll pocket during elastic collapse | Read the visible bar when resolving top-edge occlusion. Preserve the resting scroll inset, any additional safe area, and the soft gradient's normal extension. | The adjustment applies to the selected navigation screen's top pocket. |
+| Navigation layout during scrolling | Invalidate accessory layout on an offset change and arrange once after updating the bar frame. | The physical Profile replay found similar presentation rates before and after the change. |
 | Activity/segmented/color picker | Actual SDK components; source call sites retained. | Color picker is an RGBA-slider prototype, without Apple's grid/spectrum/eyedropper. Segmented selection uses the shared NXKit LiquidLens. The activity indicator draws eight constant-width radial blades with a sweeping opacity trail. |
 | Visual effects | Source material calls use the existing portable BackdropEffectView; configured capsule radii now reach the actual material shaders. | A full UIVisualEffectView/contentView facade is still missing. Uneven material optical contours remain approximate. |
 | Shape/gradient/pinch | SDK gradient and shape layers/path snapshots, trim/animations, two-touch pinch and multiple gesture targets. | Conic/path morph/dash features and exact native pinch thresholds/pair replacement absent. |
@@ -20,13 +24,26 @@ All new framework paths below are **minimum working scenario implementations**, 
 | UIKit launch definition | Existing minimal link adapter in app/NXKitCompatibility.cpp. | Move default hook into SDK after accounting for legacy consumers. |
 | Symbols | Native provider first; explicit consumer fallback assets for other platforms. | Authored fallback glyphs are visibly different; no claim that SF Symbols are available on Switch. |
 | Network/cache | Portable application services, strict HTTPS, bounded retries, image coalescing/cache and downloaded chapter manifests. | Production cancellation, memory-pressure behavior, pause/resume/background downloads incomplete. |
-| Auth/providers | Explicit unported paths, never simulated success or silently substituted data. | Web auth/secure tokens, account details, server bookmarks/likes/payment, NewManga and MangaDex require further source ports. |
+| Auth/providers | Re:Manga email login follows the Swift endpoints. A successful current-account request supplies the profile. Apple builds store the access token in Keychain. Portable builds keep it in memory for the session. | Social login, likes, purchases, NewManga and MangaDex remain separate source ports. |
 
 Original send/reply buttons that have no bound action in the Swift source remain unbound; this port does not invent posting behavior. Native XIB files are reference authorities, not instructions to import Apple's nib format or hardcode an iPhone size.
 
 The current cell audit follows the same rule. Profile uses the source `textWithVisibility` nil-or-empty rule, system-green currency, aspect-fit avatar binding through optional application Services, and selection only when an action exists. Shared History/Downloads cells derive their viewport and margins from UIKit, retain the source centered cover/badge alignment and template-logo tint, and do not reserve a guessed disclosure width. DownloadDetails deletion is restricted by the source selection predicate. Its digit-run chapter comparator replaces floating-point sorting to preserve labels such as `1.9` and `1.10`; full locale-sensitive nonnumeric collation remains incomplete. The final current build and unauthenticated comparison captures cover these changes; authenticated behavior remains unverified.
 
 The settled native Profile measurement is content height 492.6667 with 48-point unauthenticated rows. The initial 496-point content/49.6667-point rows were transient; they are not a reason to insert a compensating app constant.
+
+Both glass surfaces sample one clock with measured opening and return curves.
+The source moves toward the menu's resting center as the menu grows, with
+the control's layout fixed. The opening settle carries its current velocity
+into a damped spring.
+The menu fades into its round endpoint at the presenter's live center after
+the elongated return. Standalone buttons reuse the glass container's shape
+union when the source fits its viewport. Button foreground draws after the
+menu backdrop using its existing layer transforms and ancestor clips. An
+explicit layer mask keeps the source in its original compositing order.
+Glass-backed controller and compact-panel transitions reuse the same
+sampler and animate temporary material surfaces. They restore both view
+backdrops, clipping, and artwork at completion.
 
 The Details tag translation assigns `UIView.backgroundColor` on `TagView`, as
 the Swift implementation does. Regular tags use `.tertiarySystemFill` and the
@@ -248,6 +265,11 @@ rounded optical pass during presentation and dismissal. It shares the live
 panel geometry and the existing foreground blur. The regular backdrop and
 event routing stay independent of this visual pass.
 
+During the menu handoff, the window overlay composites the navigation
+carrier's foreground after the paired backdrop layer. The carrier keeps
+its own clipping, fade, and blur. This keeps its symbols out of the
+backdrop sampled by the pair.
+
 The Glass menu starts with a short ease-in and settles its foreground blur
 separately from the ink fade. The menu's isolated material pair has eight
 additional points of blend spacing while it morphs.
@@ -286,3 +308,243 @@ container union during the morph.
 Resolve the carrier's body, corners, rim, and backdrop sampling from a
 temporary material frame. The same frame clips the foreground during the
 transition, independently of the navigation bar's layout geometry.
+
+### Menu touch delivery and deferred items
+
+Each menu scroll view has a passive glass touch observer. The list retains
+pan recognition and cancels row tracking when scrolling begins. The glass
+receives movement and release through the observer for the same contact.
+
+The window hands the source contact to the presentation after source
+tracking ends. The menu can continue highlighting and selecting rows while
+Glass presentation fades the source. A scroll view owns the pan when the
+menu exceeds the viewport.
+
+The cached deferred element owns one provider result across copies of the
+menu. Each presentation resolves its visible deferred rows and applies
+completion on the main queue. A deferred element with an uncached provider
+requests fresh items when the containing menu is presented.
+
+### Menu glass input, display density, and stacking
+
+The presentation forwards the tracked pane touch to the shared Glass
+interaction spring and applies the same render transform to the foreground.
+The pane retains hit testing and releases the spring when its scroll view
+takes the pan.
+
+Scale the runtime foreground refraction pass in device pixels. Convert
+shader coordinates to points for lens distance and map the displaced sample
+back to the pixel grid. The blur radius and sample padding use the same
+conversion.
+
+Keep the navigation source and menu material in their original glass
+container for geometry and blending. Draw the isolated pair in the window
+overlay before menu ink, using the search field and the rest of the
+navigation bar as the backdrop.
+
+### Contact light and menu row motion
+
+Shade the contact light in the standalone and grouped Glass passes using
+the same point-based falloff. Widen it and lower the peak as the touch
+travels. Inverse-map the touch through the current visual deformation so
+the highlight stays under the finger.
+
+Use the shared drag spring with the menu pane's press inflation disabled.
+The menu's pull depends on both displacement from the starting contact and
+distance beyond the resting pane. A trailing navigation menu keeps its
+trailing alignment as it narrows under a vertical pull. Retarget the row
+capsule from its current presentation position with a short ease-out. Row
+activation still follows the touch and scroll arbitration.
+
+### Outside touches during menu presentation
+
+The menu retains responder delivery for the outside contact. The window
+includes the underlying pan recognizers from the original touch-down.
+Their normal recognition and scroll policy determine when the pan begins.
+The menu starts dismissal at recognition and the same contact continues
+scrolling underneath.
+
+### UIViewController presentation geometry and transitions
+
+The presentation controller owns the target frame and safe area. The cover
+transition moves the backing layer on a separate animated property so sheet
+detents can continue to resolve during presentation and dismissal. Custom
+interactive transitions use the existing reversible layer timeline.
+
+A contextual presentation uses the nearest controller that defines a context.
+A popover keeps its public configuration when it adapts to a sheet. The active
+presentation controller owns the mounted chrome. The shared runtime resolves
+zoom and popover anchors from attached NXKit views and the navigation bar's
+current control, including when a bar button has no custom view.
+
+Presented controller traits are derived from the presentation style before
+applying explicit overrides. UIKit's measured background ramps live in
+`UIColor` so cells, navigation content and ordinary card subviews resolve
+the same level-dependent colors.
+
+A pull below the lowest detent updates the presentation layer offset. It
+keeps the card's frame, safe area and scroll viewport independent of the
+pull. Scroll view coordination consumes only the vertical travel the card
+uses and keeps one recognizer active through the handoff. Floating sheet
+bottoms use the current window radii, visible margins and sheet scale.
+Application-specified corner radii still apply uniformly.
+
+A zoom presentation owns suppression of its source until dismissal. The
+source stays in layout, and ordinary view zoom uses immutable renderer
+snapshots during the animation. Navigation zoom and navigation-item popovers
+keep the full source platter and moving panel in the same glass container.
+They share UIMenu's motion sampler and isolated glass pass. A view-anchored
+popover without that glass carrier scales its panel and arrow together from
+the source rectangle.
+
+Sheet layout writes the logical bounds and position independently of the
+floating transform. A detent animation interpolates the viewport, inset,
+corners, and glass-to-solid material together. During a drag, the appearance
+follows the current height between the highest shorter detent and full
+height. Passive glass touch tracking leaves controls and scroll views in
+charge of their gestures.
+
+A navigation popover uses the model anchor for layout and maps the glass pair
+through the source's presentation coordinates. It takes the content snapshot
+before advancing the morph and grows around the travelling center. The
+shared platter and controller content use the same pane frame.
+
+Swipe release drives the live detent height and pull offset from a single
+display link. A second pan takes over at the sampled position, including
+through a scroll view when it hands off at the top. An explicit
+`animateChanges` call can take over from a pending swipe settle.
+
+The sheet's glass is the mounted presentation view. It owns the controller's
+view, the solid fill and the grabber. They share its transform and rounded
+clip. The controller still owns content layout and logical safe-area insets.
+At full height the glass host stays mounted and its optical pass fades out.
+
+Direct and embedded-scroll pans feed the existing glass contact while
+their travel moves the floating sheet. Ending contact, dismissing the
+sheet, or reaching the large detent releases the spring from its current
+pose. The spring continues while the backdrop fades.
+
+Once a scroll pan gives vertical travel to the sheet, the scroll view
+continues sending vertical samples if the finger reverses direction.
+Upward travel first brings the sheet back onscreen, then expands it to the
+available detent. The scroll view receives the remaining travel.
+
+The navigation glass morph keeps each member's local position when the
+shared material pass contains only the source or only the popover. The
+pass may draw the source while its live copy is suppressed. A popover
+presented from navigation glass uses glass for standard system backgrounds
+and hands the moving material off to the live layer at rest.
+
+### Floating sheet flex
+
+Use the automatic UIKit sheet settings for the mounted glass host. Measure
+drag travel from the touch-down position and scale so movement of the card
+does not subtract from the drag. The current glass coordinates still place
+the contact light. In-bounds travel contributes one quarter as much stretch
+as travel beyond the edge. The panel's own acceleration contributes to its
+deformation independently of touch travel. NXKit estimates that acceleration
+from panel geometry and carries its existing spring state through release.
+
+### Collection layout during sheet resizing
+
+Width-driven lists keep their measured row layout through height-only
+viewport changes. They still update which rows are visible and keep the
+normal scroll geometry and offset handling. Custom section providers continue
+to receive the current viewport height. Reader Comments also reuses measured
+heights for the same comment model when another page arrives or a reply is
+expanded. Changes to fitting width or traits trigger remeasurement.
+
+### Floating sheet backdrop rendering
+
+Evaluate each blur reduction at shared bounds so its atlas tile and the
+next reduction can reuse the same result. Apply the filter to the current
+backdrop before compositing it through the rounded sheet clip. The filter
+keeps its existing content scale, blur taps, material parameters, and
+contact position. The sheet's interactive transform still drives its glass
+and content together. Shading skips rim, refraction and lighting work when
+those contributions evaluate to zero.
+
+Keep the deferred reduction graph when only the sheet's contact uniforms
+change. Key it by the capture and reduction parameters, and build a
+separate graph whenever the filter embeds a frame-specific source. Bound
+each capture and reduction by its input's finite support. Compare the
+window's effective appearance when polling platform traits so an override
+responds to real environment changes without repeating the same notifications.
+
+Load comment avatars when their cells mount and share the placeholder image.
+The collection still uses the normal cell layout for fitting. Offscreen
+measurement does not start image loading, and detaching a reused cell
+invalidates its pending avatar callback.
+
+### Email sign-in and bookmarks
+
+The account flow uses the reference's email choice and UIKit alert
+structure with username and secure password fields. The HTTP transport
+keeps credentials and bearer headers on the Re:Manga API origin, blocks
+redirects for those requests, and retries only reads. Sign-out clears
+the account and invalidates pending account responses. The library file
+continues to preserve older data. Server bookmarks are fetched and
+modified with the signed-in account instead of populating that file.
+Apple stores the access token in Keychain. Other platforms keep it in
+memory for the current process until a secure storage backend is available.
+
+Use the reference Profile Details and Bookmarks layouts and the existing
+MangaCell. Bookmark filtering uses the navigation item's trailing group
+because NXKit does not yet expose the source's bar-item hidden property.
+The reference's zero-height supplementary filter header does not participate
+in layout. On successful writes, Details updates the selected status from
+the requested server operation. The list reloads when it reappears.
+The collection's internal content wrapper passes touches through gaps
+and noninteractive cells to its background views, so the cover controls
+can receive input. The grid's final delegate-sized row retains minimum
+interitem spacing, as measured in the UIKit bookmark layout.
+
+### Purchased chapter access
+
+Match the Swift client's session behavior for chapter listings and online
+page metadata, including downloads. The list continues to honor the
+server's `is_bought` field. Guest reads remain available and a title reloads
+its chapter list when the account changes. The transport keeps the bearer
+on the Re:Manga API origin. Image requests use the returned page URLs.
+
+### Live bookmark badge blur
+
+Catalog and Bookmarks use ordinary `UIBlurView` badges. UIKitCore starts
+compatible collection subtrees with a bounded sample of the current
+compositor target, then tracks subsequent drawing in a smaller target in
+the same order. Each badge includes previously painted content under its
+Gaussian kernel. The view and its text composite at display density.
+This keeps the per-badge reads off the full-size drawable. Subtrees that
+require custom compositing use the ordinary live blur path.
+
+A small group can rasterize its reduced backdrop when Graphite reports a
+pending clear that exactly describes the current target and the subtree's
+images can draw on the CPU. The group paints the current scene into that
+backdrop as part of the frame. Only the filtered patches are uploaded. An
+arbitrary prefix or GPU-only input keeps the GPU-backed path. This applies
+in shared UIKitCore and requires no ReManga-specific geometry or assets.
+
+### Simulator Metal pipeline preparation
+
+ReManga's Simulator build uses the offline NXKit shader catalog by default
+when its renderer ABI matches and the Metal toolchain is installed. Fresh
+Catalog, navigation, and Reader Comments captures extend the shared catalog
+with the states those screens need. Simulator Metal loads compiled libraries
+and creates pipeline states as screens use them. `REMANGA_METAL_CACHE`
+allows explicit enable or disable on Apple builds.
+
+Apple renderers use UIKitCore's existing bounded compiled SkSL cache.
+Identical effects reuse the compiled program while their uniforms and
+live backdrop inputs still come from the individual view each frame.
+
+Reader Comments publishes appended rows in small batches on the main queue
+so layout can run between batches. A page append preserves mounted rows
+and their index paths while invalidating the layout for the new items.
+Reply insertion and other list changes still apply as a complete snapshot.
+Snapshot duplicate validation uses a temporary hash set when the identifier
+is hashable. Equality-only identifiers retain their existing behavior.
+Details measures the full description
+with a hidden label so measuring it leaves the visible four-line label
+in its current layout state. Simulator text preparation warms CoreText's
+fallback for Chinese, Japanese, and Korean on a background queue, using the
+same font manager and fallback rules as rendering.

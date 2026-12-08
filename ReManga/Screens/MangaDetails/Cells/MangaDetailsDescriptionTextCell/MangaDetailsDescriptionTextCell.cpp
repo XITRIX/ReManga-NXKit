@@ -14,6 +14,10 @@ void MangaDetailsDescriptionTextViewModel::setupCell(
 MangaDetailsDescriptionTextCell::MangaDetailsDescriptionTextCell() {
   textLabel = new_shared<UILabel>();
   textLabel->setNumberOfLines(4);
+  fullTextMeasurement = new_shared<UILabel>();
+  fullTextMeasurement->setNumberOfLines(0);
+  fullTextMeasurement->setAutolayoutEnabled(false);
+  fullTextMeasurement->setHidden(true);
   // The source XIB uses an unconfigured system button, whose intrinsic title
   // metrics differ from UIButtonConfiguration::plainButtonConfiguration().
   expandButton = UIButton::buttonWithType(
@@ -24,6 +28,7 @@ MangaDetailsDescriptionTextCell::MangaDetailsDescriptionTextCell() {
       }));
   expandButton->setTitle("Раскрыть", UIControlState::normal);
   contentView()->addSubview(textLabel);
+  contentView()->addSubview(fullTextMeasurement);
   contentView()->addSubview(expandButton);
 }
 void MangaDetailsDescriptionTextCell::setup(
@@ -34,6 +39,7 @@ void MangaDetailsDescriptionTextCell::setup(
   disposeBag.push_back(vm->text.bind([weak](const auto &text) {
     if (auto self = weak.lock()) {
       self->textLabel->setAttributedText(text);
+      self->fullTextMeasurement->setAttributedText(text);
       self->invalidateIntrinsicContentSize();
     }
   }));
@@ -50,9 +56,8 @@ NXSize MangaDetailsDescriptionTextCell::measure(NXSize size) {
   const auto width = std::max(0.f, size.width - m.left - m.right);
   const auto visible = textLabel->sizeThatFits({width, 10000});
   if (!expanded) {
-    textLabel->setNumberOfLines(0);
-    const auto full = textLabel->sizeThatFits({width, 10000});
-    textLabel->setNumberOfLines(4);
+    // Measure both variants without invalidating the visible label during layout.
+    const auto full = fullTextMeasurement->sizeThatFits({width, 10000});
     showExpand = full.height > visible.height + .1f;
   } else
     showExpand = false;

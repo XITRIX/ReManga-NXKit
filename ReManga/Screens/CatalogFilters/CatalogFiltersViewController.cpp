@@ -42,6 +42,8 @@ void CatalogFiltersViewController::viewDidLoad() {
       std::make_shared<MvvmCollectionViewLayout>(
           dataSource,
           UICollectionLayoutListConfiguration::HeaderMode::firstItemInSection));
+  collectionView->setBounces(false);
+  collectionView->setAlwaysBounceVertical(true);
   collectionView->setAllowsMultipleSelection(true);
   auto weak = weak_from_base<CatalogFiltersViewController>();
   delegates = std::make_shared<Delegates>();

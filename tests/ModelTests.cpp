@@ -38,6 +38,35 @@ int main() {
     auto restored = parseManga(mangaJSON(manga));
     check(restored.title == manga.title && restored.slug == manga.slug,
           "library round trip");
+    const auto account = parseAccount(Json{{"id", 100}, {"username", "Читатель"},
+        {"avatar", {{"mid", "/media/avatar.webp"}}}, {"balance", "14.5"}});
+    check(account.id == "100" && account.image == "https://remanga.org/media/avatar.webp" &&
+          account.currency == "14.5 монет", "decode the current account");
+    check(parseEmailAccessToken(Json{{"content", {{"access_token", "fixture-token"}}}}) ==
+          "fixture-token", "decode the email login envelope");
+    bool badToken = false;
+    try {
+      parseEmailAccessToken(Json{{"content", {{"access_token", "invalid\nvalue"}}}});
+    } catch (const std::exception &) {
+      badToken = true;
+    }
+    check(badToken, "reject a malformed bearer token");
+    const auto types = parseBookmarkTypes(Json{{"results", {{{"id", 4}, {"name", "Читаю"}}}}});
+    const auto bookmarks = parseBookmarks(Json{
+        {"results", {{{"title", {{"id", 2060}, {"dir", "solo-leveling_"},
+                                {"main_name", "Поднятие уровня"}}},
+                     {"type", 4}, {"view_state", 2}}}},
+        {"meta", {{"page", 1}, {"total_pages", 2}}}});
+    check(bookmarks.hasNext && bookmarks.items.size() == 1 &&
+          bookmarks.items[0].bookmarkType == types.front().id && bookmarks.items[0].bookmarkViewState == 2,
+          "decode bookmark status and metadata pagination");
+    check(bookmarkRequestBody("2060", "4") == Json{{"title", 2060}, {"type", 4}} &&
+          bookmarkRequestBody("2060", std::nullopt) == Json{{"title", "2060"}},
+          "add and remove use the source API's distinct title encodings");
+    check(!HTTPRequest{"https://api.remanga.org/api/v2/users/current/", HTTPMethod::get, {}, "bearer fixture-token"}.allowsRedirects() &&
+          !HTTPRequest{"https://api.remanga.org/api/users/login/", HTTPMethod::post}.allowsRedirects() &&
+          HTTPRequest{"https://images.example/cover.webp"}.allowsRedirects(),
+          "only ordinary GET requests may follow redirects");
     auto chapters = parseChapters(fixture("chapters.json"));
     check(chapters.items.size() == 38 && !chapters.hasNext,
           "chapter pagination");
@@ -45,6 +74,15 @@ int main() {
     auto chapter = chapters.items.back();
     check(parseChapter(chapterJSON(chapter)).title() == chapter.title(),
           "chapter round trip");
+    const auto access = parseChapters(Json{{"results", {
+        Json{{"id", 1}, {"is_paid", true}, {"is_bought", true}, {"price", 10}},
+        Json{{"id", 2}, {"is_paid", true}, {"is_bought", false}, {"price", 10}},
+        Json{{"id", 3}, {"is_paid", false}}
+    }}});
+    check(access.items.size() == 3 && access.items[0].isAvailable &&
+              access.items[0].paid && access.items[0].price &&
+              !access.items[1].isAvailable && access.items[2].isAvailable,
+          "the chapter list unlocks a purchased chapter and keeps unpurchased chapters locked");
     Json library = Json::object();
     rememberReading(library, {manga, chapter, 2});
     check(library["history"].size() == 1 && library["history"][0].is_object(),

@@ -6,7 +6,7 @@ if(REMANGA_MODEL_TESTS_ONLY)
     set(CMAKE_CXX_STANDARD 20)
     enable_testing()
     add_executable(ReMangaModelTests tests/ModelTests.cpp app/model/Models.cpp app/services/Http.cpp)
-    target_include_directories(ReMangaModelTests PRIVATE app ThirdParty/json)
+    target_include_directories(ReMangaModelTests PRIVATE app ReManga ThirdParty/json)
     target_compile_definitions(ReMangaModelTests PRIVATE FIXTURE_PATH="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
     add_test(NAME ReMangaModelTests COMMAND ReMangaModelTests)
     return()
@@ -67,6 +67,11 @@ target_sources(ReManga PRIVATE
     ReManga/Screens/Profile/Cells/ProfileAccountCell/ProfileAccountCell.cpp
     ReManga/Screens/Profile/Cells/ProfileUserAccountCell/ProfileUserAccountCell.cpp
     ReManga/Screens/Profile/Cells/ProfileColorPickerCell/ProfileColorPickerCell.cpp
+    ReManga/Screens/ProfileDetails/ProfileDetailsViewController.cpp
+    ReManga/Screens/ProfileDetails/ProfileDetailsViewModel.cpp
+    ReManga/Screens/ProfileDetails/Cells/ProfileDetailsButtonCell/ProfileDetailsButtonCell.cpp
+    ReManga/Screens/Bookmarks/BookmarksViewController.cpp
+    ReManga/Screens/Bookmarks/BookmarksViewModel.cpp
     ReManga/Utils/Views/RoundProgress/AnimatedCircle.cpp
     ReManga/Utils/Views/RoundProgress/RoundedProgress.cpp
     ReManga/Screens/MangaDetails/Cells/MangaDetailsInsetCell/MangaDetailsInsetCell.cpp
@@ -94,6 +99,7 @@ target_sources(ReManga PRIVATE
     ReManga/Utils/Views/UIFluidGradientView.cpp
     Libraries/UIImageColors/UIImageColors.cpp
     ReManga/Api/ReManga/ReMangaApi.cpp
+    ReManga/Api/ReManga/Auth/ReMangaApi+Auth.cpp
     ReManga/Screens/Catalog/CatalogViewModel.cpp
     ReManga/Screens/Catalog/CatalogViewController.cpp
     ReManga/Screens/Catalog/Cells/MangaCell/MangaCell.cpp
@@ -128,8 +134,10 @@ endif()
 
 if(APPLE)
     enable_language(OBJCXX)
-    target_sources(ReManga PRIVATE app/platforms/apple/Http.mm)
-    set_source_files_properties(app/platforms/apple/Http.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+    target_sources(ReManga PRIVATE app/platforms/apple/Http.mm app/platforms/apple/AccountToken.mm)
+    set_source_files_properties(app/platforms/apple/Http.mm app/platforms/apple/AccountToken.mm
+        PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+    target_link_libraries(ReManga "-framework Security")
 else()
     target_sources(ReManga PRIVATE app/services/HttpCurl.cpp)
     find_package(PkgConfig REQUIRED)
@@ -142,10 +150,27 @@ if(APPLE)
         XCODE_ATTRIBUTE_INFOPLIST_KEY_LSApplicationCategoryType "public.app-category.books"
         XCODE_ATTRIBUTE_INFOPLIST_KEY_GCRequiresControllerUserInteraction NO
         XCODE_ATTRIBUTE_INFOPLIST_KEY_GCSupportsGameMode NO)
-    option(REMANGA_METAL_CACHE "Embed NXKit's standard offline Metal shader catalog" OFF)
-    if(REMANGA_METAL_CACHE)
+    set(REMANGA_METAL_CACHE AUTO CACHE STRING "Embed NXKit Metal shaders (AUTO, ON, or OFF)")
+    set_property(CACHE REMANGA_METAL_CACHE PROPERTY STRINGS AUTO ON OFF)
+    set(remanga_shader_catalog "${UIKIT_PATH}/shaders/apple/catalog")
+    set(remanga_embed_metal "${REMANGA_METAL_CACHE}")
+    if(REMANGA_METAL_CACHE STREQUAL "AUTO")
+        set(remanga_embed_metal OFF)
+        if(PLATFORM_IOS AND CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
+            set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${remanga_shader_catalog}/manifest.json")
+            get_target_property(remanga_shader_abi UIKitCore NXKIT_METAL_SHADER_ABI)
+            file(READ "${remanga_shader_catalog}/manifest.json" remanga_shader_manifest)
+            string(JSON remanga_catalog_abi GET "${remanga_shader_manifest}" abi)
+            execute_process(COMMAND xcrun -sdk iphonesimulator --find metallib
+                RESULT_VARIABLE remanga_metallib_result OUTPUT_QUIET ERROR_QUIET)
+            if(remanga_shader_abi STREQUAL remanga_catalog_abi AND remanga_metallib_result EQUAL 0)
+                set(remanga_embed_metal ON)
+            endif()
+        endif()
+    endif()
+    if(remanga_embed_metal)
         include("${UIKIT_PATH}/cmake/NXKitMetalCache.cmake")
-        nxkit_target_metal_shaders(ReManga "${UIKIT_PATH}/shaders/apple/catalog")
+        nxkit_target_metal_shaders(ReManga "${remanga_shader_catalog}")
     endif()
 endif()
 

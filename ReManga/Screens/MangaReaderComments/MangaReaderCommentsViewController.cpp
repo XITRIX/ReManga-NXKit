@@ -1,7 +1,50 @@
 #include "MangaReaderCommentsViewController.h"
 #include "Utils/Extensions/UIViewController+Extensions.h"
+#include <DispatchQueue.h>
+#include <map>
 using namespace NXKit;
 namespace ReManga {
+namespace {
+class ReaderCommentsLayout final : public MvvmCollectionViewLayout {
+public:
+  explicit ReaderCommentsLayout(const std::shared_ptr<MvvmCollectionViewDataSource>& source)
+      : MvvmCollectionViewLayout(source), _source(source) {}
+
+  void prepareLayout() override {
+    std::erase_if(_heights, [](const auto& entry) { return entry.first.expired(); });
+    MvvmCollectionViewLayout::prepareLayout();
+  }
+
+protected:
+  UICollectionViewLayoutAttributes fittingAttributesForItem(
+      UICollectionView& view, IndexPath path, NXFloat width) override {
+    const auto traits = view.traitCollection();
+    if (_width != width || _traits != traits) {
+      _heights.clear();
+      _width = width;
+      _traits = traits;
+    }
+    const auto source = _source.lock();
+    const auto item = source ? source->itemIdentifierForIndexPath(path) : std::nullopt;
+    if (!item) return MvvmCollectionViewLayout::fittingAttributesForItem(view, path, width);
+    // Paging and expanding a thread preserve existing view models. Their
+    // text, reply count and nesting depth fix row height at a given width.
+    const std::weak_ptr<MvvmViewModel> identity = *item;
+    if (const auto cached = _heights.find(identity); cached != _heights.end())
+      return {path, {{}, {width, cached->second}}};
+    const auto measured = MvvmCollectionViewLayout::fittingAttributesForItem(view, path, width);
+    _heights.emplace(identity, measured.frame.height());
+    return measured;
+  }
+
+private:
+  std::weak_ptr<MvvmCollectionViewDataSource> _source;
+  std::map<std::weak_ptr<MvvmViewModel>, NXFloat, std::owner_less<>> _heights;
+  std::shared_ptr<UITraitCollection> _traits;
+  NXFloat _width = 0;
+};
+}
+
 class MangaReaderCommentsViewController::Delegates : public UITextViewDelegate {
 public:
   std::weak_ptr<MangaReaderCommentsViewController> parent;
@@ -27,7 +70,7 @@ void MangaReaderCommentsViewController::viewDidLoad() {
   dataSource = std::make_shared<MvvmCollectionViewDataSource>(collectionView);
   collectionView->dataSource = dataSource;
   collectionView->setCollectionViewLayout(
-      std::make_shared<MvvmCollectionViewLayout>(dataSource));
+      std::make_shared<ReaderCommentsLayout>(dataSource));
   commentView = new_shared<CustomUIView>();
   view()->addSubview(commentView);
   UIGlassEffect effect;
@@ -66,7 +109,7 @@ void MangaReaderCommentsViewController::viewDidLoad() {
       {UIBarButtonItemGroup::fixedGroup({dismiss})});
   disposeBag.push_back(viewModel->items.bind([weak](const auto &items) {
     if (auto self = weak.lock())
-      self->dataSource->applyModels(items);
+      self->updateComments(items);
   }));
   disposeBag.push_back(viewModel->commentText.bind([weak](const auto &text) {
     if (auto self = weak.lock()) {
@@ -82,6 +125,61 @@ void MangaReaderCommentsViewController::viewDidLoad() {
   view()->setBackgroundColor(std::nullopt);
   collectionView->setBackgroundColor(std::nullopt);
   viewModel->binding();
+}
+void MangaReaderCommentsViewController::updateComments(
+    const std::vector<std::shared_ptr<MvvmCollectionSectionModel>> &sections) {
+  const auto section = sections.size() == 1 ? sections.front() : nullptr;
+  const auto displayed = displayedComments ? displayedComments->items.size() : 0;
+  const auto isAppend = section &&
+      (!displayedComments ||
+       (displayedComments->id == section->id &&
+        displayed < section->items.size() &&
+        std::equal(displayedComments->items.begin(), displayedComments->items.end(),
+                   section->items.begin()))) &&
+      std::all_of(section->items.begin() + displayed, section->items.end(),
+                  [](const auto &item) {
+                    const auto comment = std::dynamic_pointer_cast<MangaDetailsCommentViewModel>(item);
+                    return comment && comment->model.hierarchy == 0;
+                  });
+  if (!isAppend) {
+    pendingComments.reset();
+    displayedComments = section;
+    dataSource->applyModels(sections);
+    return;
+  }
+  pendingComments = section;
+  if (!commentBatchScheduled) applyNextCommentBatch();
+}
+void MangaReaderCommentsViewController::applyNextCommentBatch() {
+  if (!pendingComments) return;
+  // Give layout and input a chance to run between groups of new rows.
+  constexpr std::size_t rowsPerBatch = 2;
+  const auto displayed = displayedComments ? displayedComments->items.size() : 0;
+  const auto end = std::min(pendingComments->items.size(), displayed + rowsPerBatch);
+  const bool appending = bool(displayedComments);
+  if (end == pendingComments->items.size()) {
+    displayedComments = std::move(pendingComments);
+  } else {
+    const auto &section = *pendingComments;
+    displayedComments = std::make_shared<MvvmCollectionSectionModel>(
+        MvvmCollectionSectionModel{section.id, section.header, section.style,
+          section.showsSeparators, section.backgroundColor,
+          {section.items.begin(), section.items.begin() + end}});
+  }
+  if (appending)
+    dataSource->appendModels({displayedComments->items.begin() + displayed,
+                              displayedComments->items.end()});
+  else
+    dataSource->applyModels({displayedComments});
+  if (pendingComments) {
+    commentBatchScheduled = true;
+    DispatchQueue::main()->asyncAfter(.020, [weak = weak_from_base<MangaReaderCommentsViewController>()] {
+      if (auto self = weak.lock()) {
+        self->commentBatchScheduled = false;
+        self->applyNextCommentBatch();
+      }
+    });
+  }
 }
 void MangaReaderCommentsViewController::viewDidLayoutSubviews() {
   const auto b = view()->bounds();

@@ -179,11 +179,30 @@ void MangaDetailsCommentCell::setup(
       self->repliesButton->setConfiguration(config);
     }
   }));
+  if (!superview().expired())
+    loadAvatar();
+}
+
+void MangaDetailsCommentCell::didMoveToSuperview() {
+  MvvmCollectionViewCell::didMoveToSuperview();
+  if (!superview().expired() && viewModel) {
+    loadAvatar();
+  } else {
+    ++generation;
+    activityView->stopAnimating();
+  }
+}
+
+void MangaDetailsCommentCell::loadAvatar() {
+  // Collection fitting configures detached cells for the same models. Only
+  // mounted rows need avatar decoding, requests, or an activity indicator.
   const auto ticket = ++generation;
-  imageView->setImage(UIImage::fromRes("icons/NoUserAvatar.png"));
-  if (!m.image.empty()) {
+  static const auto placeholder = UIImage::fromRes("icons/NoUserAvatar.png");
+  imageView->setImage(placeholder);
+  if (!viewModel->model.image.empty()) {
     activityView->startAnimating();
-    vm->services->image(m.image, [weak, ticket](auto r) {
+    auto weak = weak_from_base<MangaDetailsCommentCell>();
+    viewModel->services->image(viewModel->model.image, [weak, ticket](auto r) {
       if (auto self = weak.lock(); self && self->generation == ticket) {
         self->activityView->stopAnimating();
         if (r)

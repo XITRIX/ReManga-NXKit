@@ -4,6 +4,22 @@
 #include "Cells/ProfileColorPickerCell/ProfileColorPickerCell.h"
 #include "Cells/ProfileUserAccountCell/ProfileUserAccountCell.h"
 namespace ReManga {
+void ProfileViewModel::binding() {
+  if (!services) {
+    reload();
+    return;
+  }
+  auto weak = std::weak_ptr<ProfileViewModel>(
+      std::static_pointer_cast<ProfileViewModel>(shared_from_this()));
+  disposeBag.push_back(services->account.bind([weak](const auto &) {
+    if (auto self = weak.lock())
+      self->reload();
+  }));
+}
+void ProfileViewModel::willAppear() {
+  if (services)
+    services->refreshAccount();
+}
 void ProfileViewModel::reload() {
   std::vector<std::shared_ptr<MvvmCollectionSectionModel>> sections;
   auto backend = std::make_shared<MvvmCollectionSectionModel>();
@@ -24,13 +40,24 @@ void ProfileViewModel::reload() {
       image = image.with(NXKit::UIColor::label);
     account->image.accept(image);
     auto user = std::make_shared<ProfileUserAccountViewModel>(services);
-    user->title.accept("Залогинься плз");
+    const auto profile = key == "remanga" && services ? services->account.value() : std::nullopt;
+    user->title.accept(profile ? profile->username : "Залогинься плз");
+    if (profile) {
+      user->currency.accept(profile->currency);
+      user->image.accept(profile->image);
+    }
     user->selectAction =
         [weak = std::weak_ptr<ProfileViewModel>(
              std::static_pointer_cast<ProfileViewModel>(shared_from_this())),
          key] {
-          if (auto self = weak.lock(); self && self->showAuthScreen)
-            self->showAuthScreen(key);
+          if (auto self = weak.lock()) {
+            if (key == "remanga" && self->services && self->services->account.value()) {
+              if (self->showProfileDetails)
+                self->showProfileDetails();
+            } else if (self->showAuthScreen) {
+              self->showAuthScreen(key);
+            }
+          }
         };
     auto section = std::make_shared<MvvmCollectionSectionModel>();
     section->id = title;

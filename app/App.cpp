@@ -38,7 +38,8 @@ bool App::applicationDidFinishLaunchingWithOptions(
   };
 #ifdef PLATFORM_SWITCH2
   if (!shaderBakeDirectory.empty())
-    services = std::make_shared<Services>(shaderBakeDirectory / "fixture", shaderBakeFixture);
+    services = std::make_shared<Services>(shaderBakeDirectory / "fixture",
+        [](const HTTPRequest &request) { return shaderBakeFixture(request.url); }, false);
   else
 #endif
   {
@@ -52,7 +53,7 @@ bool App::applicationDidFinishLaunchingWithOptions(
     // Capture runs must not populate another scenario's History.
     if (!capture.empty())
       storage /= "capture-" + capture;
-    services = std::make_shared<Services>(storage);
+    services = std::make_shared<Services>(storage, requestHTTPS, capture.empty() && !smoke);
   }
   window = NXKit::new_shared<NXKit::UIWindow>();
   Properties::shared().configure(services);
@@ -60,6 +61,7 @@ bool App::applicationDidFinishLaunchingWithOptions(
   auto root = makeRoot(services);
   window->setRootViewController(root);
   window->makeKeyAndVisible();
+  services->refreshAccount();
 #ifdef PLATFORM_SWITCH2
   if (!shaderBakeDirectory.empty())
     startShaderBake(services, root);
