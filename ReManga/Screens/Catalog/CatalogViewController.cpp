@@ -90,6 +90,7 @@ void CatalogViewController::viewDidLoad() {
   collectionView->setAlwaysBounceVertical(true);
   collectionView->setPreservesSuperviewLayoutMargins(true);
   collectionView->setBackgroundColor(UIColor::systemBackground);
+  collectionView->setRemembersLastFocusedIndexPath(true);
   view()->addSubview(collectionView);
   setContentScrollView(collectionView);
   collectionView->registerClass(

@@ -19,6 +19,15 @@ public:
     if (auto self = parent.lock())
       self->updateBackgroundImageSize();
   }
+  std::optional<bool> collectionViewCanFocusItemAtIndexPath(
+      const std::shared_ptr<UICollectionView> &, IndexPath path) override {
+    if (const auto self = parent.lock()) {
+      if (const auto vm = self->dataSource->itemIdentifierForIndexPath(path))
+        return std::dynamic_pointer_cast<MangaDetailsChapterViewModel>(*vm)
+            && self->viewModel->shouldSelectModel(*vm);
+    }
+    return false;
+  }
   bool collectionViewShouldSelectItemAtIndexPath(
       const std::shared_ptr<UICollectionView> &, IndexPath p) override {
     if (auto self = parent.lock())
@@ -58,6 +67,8 @@ void MangaDetailsViewController::viewDidLoad() {
   collectionView->setPreservesSuperviewLayoutMargins(true);
   collectionView->setAlwaysBounceVertical(true);
   collectionView->setAllowsMultipleSelectionDuringEditing(true);
+  collectionView->setRemembersLastFocusedIndexPath(true);
+  collectionView->setFocusTrackingMode(UIScrollViewFocusTrackingMode::natural);
   view()->addSubview(collectionView);
   setContentScrollView(collectionView);
   imageViewHolder = new_shared<BackgroundView>();

@@ -1,5 +1,183 @@
 # Source-port verification · 16 November 2026
 
+## Manga Details scrolling on iPhone · 8 December 2026
+
+XCTest replayed the same five drags in Solo Leveling Details on iPhone 15
+Pro Max, iOS 27.3 (`24C5058a`), at 430 × 932 points and 3× scale. The phone
+reported 120 Hz maximum and Low Power Mode off. The baseline and initial
+reduced-intermediate run were nominal. The final installed build replay
+was at fair thermal state. Rates use `MTLDrawable.presentedTime` across
+the measured active drag windows. GPU times use Metal completion timestamps.
+
+| Metric | Baseline | Reduced intermediate | Final build |
+| --- | ---: | ---: | ---: |
+| Presented frames per second | 96.1 | 114.3 | 115.9 |
+| Presentation interval, p95 | 16.67 ms | 8.34 ms | 8.34 ms |
+| Intervals of 12 ms or longer | 159 | 37 | 27 |
+| GPU duration, p95 | 13.86 ms | 10.32 ms | 9.95 ms |
+| Layout duration, p95 | 0.52 ms | 0.51 ms | 0.56 ms |
+
+Metal counters sampled five frames in each build. The baseline drew the
+radial gradients into two intermediates that reached 1536 × 3072 pixels.
+Those passes disappeared after the optimization. The remaining longest
+sampled passes used the 1290 × 2796 device target and included several
+compositing operations. The Chapters pane averaged 113.3 fps across five
+drags, including one 120 fps drag.
+
+A deterministic raster comparison of the old and new gradient paths at
+three body heights and 1× and 3× scale had a maximum difference of two
+8-bit channel values. App screenshots confirm the same content and scroll
+positions. The model tests and both the iPhoneOS and iOS Simulator builds
+passed. CoreDevice installed the final build and confirmed a normal launch
+after the replay. Traces and the raster fixture are under
+`build/details-scroll-review/`.
+
+## iPhone installation · 8 December 2026
+
+The current arm64 iPhoneOS build passed strict signature verification and
+was installed as `ru.xitrix.remanga.nxkit` on iPhone Pro XITRIX (iPhone 15
+Pro Max, iOS 27.3 build `24C5058a`). CoreDevice confirmed launch. This
+device pass covered installation and launch.
+
+## TV focus appearance · 8 December 2026
+
+The 1920 × 1080 dark raster replay was compared with the native Apple TV 4K
+tvOS 27.0 simulator captures at the matching focus destinations. Focused
+NXKit cards lift above adjacent layers, while focused buttons and menu rows
+show a light face with dark ink. The tab focus face uses the existing bottom
+glass lens. Artwork rim lighting, control corner shapes, and typography still
+differ from the native captures.
+
+A pixel regression verifies that a lifted card covers an overlapping later
+sibling with its own z position and restores the ordinary order when focus
+leaves. The replay checks the neutral focus fill for buttons and menu rows
+and verifies that it reappears when focus returns to the selected tab. The
+tab, button, segmented-control, navigation, collection, press lifecycle,
+scroll physics, and ReManga model suites passed.
+
+A short Apple Metal navigation replay captured raw shaders for the final
+renderer ABI. The Apple catalog preserves its earlier content-addressed
+sources and adds the verified states from that replay. The iOS Simulator
+build passed, and its signed bundle contains 307 Metal libraries with the
+matching ABI.
+
+The Switch 2 Release NRO is 46,323,555 bytes with SHA-256
+`b7337a337f9ed582fe2c1a6e0e6b8904dea7ee335fd2809d9c095d6137cead91`.
+FTP installed the build at `/switch/ReManga.nro`. A readback of that path
+matched the byte count and SHA-256. Physical controller testing is pending.
+
+## Details controller scrolling · 8 December 2026
+
+The collection replay holds Down across passive rows while the next
+eligible cell starts outside the prefetch range. It verifies intermediate
+content offsets, focus handoff to the newly mounted cell, continued scroll
+to the bottom after another press, reversal, and release. Details selects
+this same natural tracking mode. The collection, tab, press lifecycle,
+scroll physics, and ReManga model suites passed.
+
+`DEVKITPRO=/opt/devkitpro scripts/build.sh switch2` produced the Release NRO
+with `UIKIT_BUILD_NXKIT=OFF`. The artifact is 46,311,267 bytes with SHA-256
+`3219f8bd06ef97c60327cb70f270e2a7d798ad84a78336bc1494851a325bf2fa`.
+FTP installed the build at `/switch/ReManga.nro`. A readback of that path
+matched the byte count and SHA-256 above. Physical controller verification
+is pending.
+
+## Collection focus lift and bar entry · 8 December 2026
+
+The TV-idiom raster test verified a focused card draws past its resting
+frame, retains its cell and content frames, and returns to its original
+appearance when focus leaves. The directed-input replay exercised entry to
+the selected tab from above a different tab, Up from either side with both
+navigation item groups, Up from the opposite side to trailing-only items,
+and traversal past a disabled navigation item. L and R selected the new
+tab's content from both the bar and its content region. An empty destination
+left no item focused.
+
+The tab, navigation, collection, press lifecycle, scroll physics, and ReManga
+model suites passed. The Switch 2 Release NRO built and was uploaded to
+`/switch/ReManga.nro`. FTP readback verified its 46,307,171 bytes and SHA-256
+`2bda65688b18acbe4d3175e5f1b315f885ee09730c9e5051f82891a8f8e11855`.
+Console interaction has yet to be verified.
+
+## Switch 2 focus follow-up · 8 December 2026
+
+The 1920 × 1080 Switch recording (Album capture `2026120813523700`,
+29.9 seconds) shows the Details screen clipping full-width rows when
+focus enlarges them, stopping on description and tag rows, and changing
+scroll offset abruptly. The restored UI uses the original bottom Liquid
+Glass bar and fixed collection geometry. Only selectable chapter rows and
+embedded controls participate in Details focus.
+
+The host replay checks focus moving past read-only rows and among tag
+buttons, Confirm activating the intended tag, continued movement below the
+row, and unchanged cell frames and content size. It also checks an
+intermediate scroll sample, layout retaining that sample, D-pad release,
+rapid retargeting, and cancellation of the superseded timer. The UIKit
+tab, navigation, button, collection, press lifecycle, scroll physics, and
+ReManga model suites passed.
+
+The corrected Switch 2 Release NRO is 46,298,979 bytes with SHA-256
+`0ceb7aea226a555990c4eb651bce6ab2f906d1e983e9634a0d069cdc87e7e523`.
+FTP readback verified that digest at the installed path, `/switch/ReManga.nro`.
+Console interaction with the replacement build still needs a walkthrough.
+
+## tvOS focus comparison · 8 December 2026
+
+The native UIKit reference ran on a tvOS 27.0 Apple TV 4K simulator at
+1920 × 1080 in dark appearance. XCTest drove the Siri Remote through 17
+settled capture points. The route covered focus-driven tab selection,
+Down and Confirm entry, return to the tabs, lateral and vertical grid
+movement, movement to a menu source, skipping a disabled row, opening a
+side submenu, and returning to its parent row and grid.
+
+The NXKit raster replay drove the corresponding SDL gamepad events at the
+same dimensions and produced the same focus destinations with one visible
+difference on dismissal. The native accessibility snapshot had no focused
+view immediately after the main menu closed. NXKit visibly restored the
+source. The next Down press reached the same grid cell on both. The native
+focused image measured 361.1 × 158.0 points in a 320 × 140 cell. NXKit uses
+a 1.13 scale for a 361.6 × 158.2-point focused surface. The captures also
+show matching focus affordances with differences in rim lighting, blur,
+and typography. Native controller motion parallax and transition timing
+were outside the settled comparison.
+
+The NXKit replay checked that L/R skip disabled tabs, honor delegate veto,
+and restore the last focused grid item. The UIKit tab, navigation, button,
+collection, press lifecycle, scroll physics, and ReManga model suites passed.
+
+The Switch 2 Release build linked only the UIKit component kit and uploaded
+successfully. FTP readback verified the staged NRO before replacing
+`/switch/ReManga.nro`. It is 46,311,267 bytes with SHA-256
+`3ea14709b2a2dca89de53fd522ab93e696d54e28beb75773b3c9c7c1646cd912`.
+Console launch and a physical controller walkthrough remain unverified.
+
+## Directional gamepad focus · 8 December 2026
+
+The native reference is UIKit's Apple TV focus model. Apple documents
+directional movement between visible eligible items, separate focus and
+selection, a collection delegate's focus eligibility, and restoration
+when returning to a container. A small fixture type-checked against the
+tvOS 27.0 Simulator SDK. There was no installed tvOS runtime for a
+native interaction capture.
+[Apple TV focus](https://developer.apple.com/documentation/UIKit/about-focus-interactions-for-apple-tv)
+[Collection restoration](https://developer.apple.com/documentation/uikit/uicollectionview/rememberslastfocusedindexpath)
+
+Host tests exercised SDL gamepad events, single activation, cancellation
+when focus moves with Confirm held, manually positioned grid columns,
+hidden and ineligible targets, scrolling to virtualized rows, delegate
+veto, restoration after reload, and focus returning to the presenter
+after a modal dismissal. The navigation, tab, scroll physics, press
+lifecycle, collection and ReManga model suites passed. The Switch 2
+Release build passed and the staged FTP readback matched before replacing
+`/switch/ReManga.nro`. The updated NRO is 46,286,691 bytes with SHA-256
+`e162445a6b06ed3b5feeaa0a2431174ef9fe4ed8b25a06f3f4415a2cc9c1fa95`.
+A controller walkthrough on physical hardware is still pending.
+
+The iOS 27.3 Simulator passed the Catalog and navigation touch replays,
+including Sort, Filters, tab changes, Details and the interactive back
+gesture. The signed Simulator bundle retained its precompiled Metal
+catalog and both replays recorded zero Metal source compilations.
+
 ## Switch 2 Release build · 8 December 2026
 
 The devkitA64 and libounce build produced a 46,241,635-byte NRO.

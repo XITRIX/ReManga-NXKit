@@ -5,6 +5,10 @@ class DownloadDetailsViewController::Delegates
     : public UICollectionViewDelegate {
 public:
   std::weak_ptr<DownloadDetailsViewController> parent;
+  std::optional<bool> collectionViewCanFocusItemAtIndexPath(
+      const std::shared_ptr<UICollectionView> &collection, IndexPath path) override {
+    return collectionViewShouldSelectItemAtIndexPath(collection, path);
+  }
   bool collectionViewShouldSelectItemAtIndexPath(
       const std::shared_ptr<UICollectionView> &, IndexPath p) override {
     if (auto self = parent.lock())
@@ -25,6 +29,7 @@ void DownloadDetailsViewController::viewDidLoad() {
   collectionView = new_shared<UICollectionView>(
       NXRect{}, std::make_shared<UICollectionViewFlowLayout>());
   collectionView->setBackgroundColor(UIColor::systemBackground);
+  collectionView->setRemembersLastFocusedIndexPath(true);
   view()->addSubview(collectionView);
   setContentScrollView(collectionView);
   dataSource = std::make_shared<MvvmCollectionViewDataSource>(collectionView);

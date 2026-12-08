@@ -42,6 +42,7 @@ void BookmarksViewController::viewDidLoad() {
   collectionView->setAlwaysBounceVertical(true);
   collectionView->setBackgroundColor(UIColor::systemBackground);
   collectionView->setVerticalScrollIndicatorInsets({44, 0, 0, 0});
+  collectionView->setRemembersLastFocusedIndexPath(true);
   view()->addSubview(collectionView);
   setContentScrollView(collectionView);
   collectionView->registerClass([service = services] {

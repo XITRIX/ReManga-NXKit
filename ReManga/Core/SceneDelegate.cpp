@@ -15,6 +15,7 @@
 #include <DispatchQueue.h>
 #include <UIApplication.h>
 #include <UIKit.h>
+#include <UIPress.h>
 #include <algorithm>
 #include <chrono>
 #include <cstdlib>
@@ -227,6 +228,25 @@ std::shared_ptr<UITabBarController> SceneDelegate::resolveRootVC() {
     controllers.push_back(nav);
   }
   tabs->setViewControllers(controllers);
+  const auto weakTabs = std::weak_ptr<UITabBarController>(tabs);
+  tabs->registerAction(UIResponderAction{
+      .identifier = "ReManga.focusTabBar",
+      .inputIdentifier = UIResponderActionInputMenu,
+      .action = UIAction("Вкладки", [weakTabs] {
+        if (const auto controller = weakTabs.lock())
+          if (const auto window = controller->view()->window())
+            window->focusSystem()->requestFocusUpdate(controller->tabBar());
+      }),
+      .matches = [](const auto &press) {
+        return press && press->gamepadKey() && press->type() == UIPressType::menu;
+      },
+      .canPerform = [weakTabs] {
+        const auto controller = weakTabs.lock();
+        const auto navigation = controller ? std::dynamic_pointer_cast<UINavigationController>(
+            controller->selectedViewController()) : nullptr;
+        return navigation && navigation->viewControllers().size() == 1;
+      },
+  });
   return tabs;
 }
 std::shared_ptr<MangaDetailsViewController>

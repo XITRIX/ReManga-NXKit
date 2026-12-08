@@ -132,6 +132,7 @@ void MangaReaderViewController::viewDidLoad() {
   collectionView = new_shared<UICollectionView>(NXRect{}, flow);
   collectionView->setLayoutMargins({0, 0, 0, 0});
   collectionView->setAlwaysBounceVertical(true);
+  collectionView->setAllowsFocus(false);
   view()->addSubview(collectionView);
   dataSource = std::make_shared<MvvmCollectionViewDataSource>(collectionView);
   collectionView->dataSource = dataSource;
@@ -374,6 +375,10 @@ void MangaReaderViewController::setNavigationVisibility(
     const std::shared_ptr<UIScrollView> &s) {
   if (zoomStartLocation)
     return;
+  if (const auto owner = view()->window(); owner && owner->currentUserInputType() == UIWindowInputType::focus) {
+    setBarsHidden(false);
+    return;
+  }
   const auto velocity = s->panGestureRecognizer()->velocityIn(view()).y;
   if (!couldHideNavigation() || velocity > 500)
     setBarsHidden(false);

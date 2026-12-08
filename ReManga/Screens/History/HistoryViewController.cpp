@@ -15,6 +15,7 @@ void HistoryViewController::viewDidLoad() {
   collectionView = new_shared<UICollectionView>(
       NXRect{}, std::make_shared<UICollectionViewFlowLayout>());
   collectionView->setBackgroundColor(UIColor::systemBackground);
+  collectionView->setRemembersLastFocusedIndexPath(true);
   view()->addSubview(collectionView);
   setContentScrollView(collectionView);
   dataSource = std::make_shared<MvvmCollectionViewDataSource>(collectionView);

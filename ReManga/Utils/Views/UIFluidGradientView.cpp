@@ -1,14 +1,52 @@
 // FluidGradient motion/composition port; see Libraries/FluidGradient/LICENSE.
 #include "UIFluidGradientView.h"
+#include "include/core/SkImage.h"
+#include "include/core/SkShader.h"
+#include "include/core/SkSurface.h"
 #include "include/effects/SkGradient.h"
 #include "include/effects/SkImageFilters.h"
 #include <CADisplayLink.h>
 #include <Timer.h>
+#include <algorithm>
 #include <cmath>
 #include <random>
 using namespace NXKit;
 namespace ReManga {
 namespace {
+void drawBlurredGradient(SkCanvas &canvas, const SkRect &rect, SkPaint paint,
+                         NXFloat radius) {
+  const auto matrix = canvas.getTotalMatrix();
+  const auto scaleX = std::abs(matrix.getScaleX());
+  const auto scaleY = std::abs(matrix.getScaleY());
+  if (matrix.isScaleTranslate() && scaleX > 0 && scaleY > 0) {
+    // Match SkBlurImageFilter's device-space sigma limit before changing the
+    // raster scale. The broad kernel has no display-resolution detail.
+    constexpr float maxDeviceSigma = 532.f;
+    const auto sigmaX = std::min<float>(radius, maxDeviceSigma / scaleX);
+    const auto sigmaY = std::min<float>(radius, maxDeviceSigma / scaleY);
+    const auto sampleScale = std::clamp(24.f / std::min(sigmaX, sigmaY), .25f, 1.f);
+    if (sampleScale < std::min(scaleX, scaleY)) {
+      const auto pixels = SkISize::Make(std::ceil(rect.width() * sampleScale),
+                                       std::ceil(rect.height() * sampleScale));
+      const auto imageInfo = canvas.imageInfo().makeDimensions(pixels)
+                                 .makeAlphaType(kPremul_SkAlphaType);
+      if (const auto surface = canvas.makeSurface(imageInfo)) {
+        auto *source = surface->getCanvas();
+        source->clear(SK_ColorTRANSPARENT);
+        source->scale(pixels.width() / rect.width(), pixels.height() / rect.height());
+        paint.setImageFilter(SkImageFilters::Blur(sigmaX, sigmaY, nullptr));
+        source->drawRect(rect, paint);
+        if (const auto image = surface->makeImageSnapshot()) {
+          canvas.drawImageRect(image, rect, SkSamplingOptions(SkFilterMode::kLinear));
+          return;
+        }
+      }
+    }
+  }
+  paint.setImageFilter(SkImageFilters::Blur(radius, radius, nullptr));
+  canvas.drawRect(rect, paint);
+}
+
 class FluidLayer : public CALayer {
   struct Pose {
     NXPoint position, radius;
@@ -100,39 +138,38 @@ public:
     const auto size = bounds().size;
     if (size.width <= 0 || size.height <= 0)
       return;
-    SkPaint blurred;
-    const auto radius = std::pow(std::min(size.width, size.height), blur);
-    blurred.setImageFilter(SkImageFilters::Blur(radius, radius, nullptr));
-    SkRect rect = SkRect::MakeWH(size.width, size.height);
-    canvas->saveLayer(&rect, &blurred);
-    for (bool highlights : {false, true}) {
-      SkPaint blend;
-      if (highlights)
-        blend.setBlendMode(SkBlendMode::kOverlay);
-      canvas->saveLayer(&rect, &blend);
-      for (const auto &blob : blobs)
-        if (blob.highlight == highlights) {
-          auto state = pose(blob, time);
-          const auto c = SkColor4f::FromColor(blob.color.raw());
-          SkColor4f colors[] = {c, c, {c.fR, c.fG, c.fB, 0}};
-          float positions[] = {0, .9, 1};
-          SkGradient gradient(SkGradient::Colors({colors, 3}, {positions, 3},
-                                                 SkTileMode::kClamp),
-                              {});
-          SkMatrix matrix;
-          matrix.setScaleTranslate(
-              std::max(.001f, state.radius.x * size.width),
-              std::max(.001f, state.radius.y * size.height),
-              state.position.x * size.width, state.position.y * size.height);
-          SkPaint paint;
-          paint.setAlphaf(std::clamp(state.opacity, 0.f, 1.f));
-          paint.setShader(
-              SkShaders::RadialGradient({0, 0}, 1, gradient, &matrix));
-          canvas->drawRect(rect, paint);
-        }
-      canvas->restore();
+    sk_sp<SkShader> base, highlights;
+    for (const auto &blob : blobs) {
+      const auto state = pose(blob, time);
+      auto color = SkColor4f::FromColor(blob.color.raw());
+      color.fA *= std::clamp(state.opacity, 0.f, 1.f);
+      const SkColor4f colors[] = {color, color, {color.fR, color.fG, color.fB, 0}};
+      const float positions[] = {0, .9, 1};
+      const SkGradient gradient(
+          SkGradient::Colors({colors, 3}, {positions, 3}, SkTileMode::kClamp), {});
+      SkMatrix matrix;
+      matrix.setScaleTranslate(
+          std::max(.001f, state.radius.x * size.width),
+          std::max(.001f, state.radius.y * size.height),
+          state.position.x * size.width, state.position.y * size.height);
+      auto shader = SkShaders::RadialGradient({0, 0}, 1, gradient, &matrix);
+      auto &group = blob.highlight ? highlights : base;
+      group = group ? SkShaders::Blend(SkBlendMode::kSrcOver, std::move(group),
+                                       std::move(shader)) : std::move(shader);
     }
-    canvas->restore();
+    if (!base && !highlights)
+      return;
+
+    // Both groups share the same blur. Blend them in the paint so drawing the
+    // animated background needs only the filter's offscreen layer.
+    if (base && highlights)
+      base = SkShaders::Blend(SkBlendMode::kOverlay, std::move(base),
+                              std::move(highlights));
+    SkPaint paint;
+    paint.setShader(base ? std::move(base) : std::move(highlights));
+    const auto radius = std::pow(std::min(size.width, size.height), blur);
+    drawBlurredGradient(*canvas, SkRect::MakeWH(size.width, size.height),
+                        std::move(paint), radius);
   }
 };
 class FluidView : public UIView {

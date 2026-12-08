@@ -61,6 +61,12 @@ The cover can appear before its gradient palette is ready. Cache, view and
 gradient updates stay on the main queue, and the Details controller ignores
 palette results from superseded cover requests.
 
+Details combines the fluid gradient's base and highlight blobs in the paint
+before blurring. Its broad Gaussian blur uses a smaller intermediate when
+the source transform allows it, preserving the displayed blur radius and
+the renderer's device-space sigma limit. The palette, animated poses,
+background bounds, and live glass above it use their existing paths.
+
 The kaiHEN build uses libounce and OunceVK through the Switch 2 toolchain.
 It shares NXKit's SDL and Graphite/Vulkan code with the original Switch
 target and keys its shader cache to the Switch 2 driver. The Switch 2 NRO
@@ -548,3 +554,50 @@ with a hidden label so measuring it leaves the visible four-line label
 in its current layout state. Simulator text preparation warms CoreText's
 fallback for Chinese, Japanese, and Korean on a background queue, using the
 same font manager and fallback rules as rendering.
+
+### Gamepad focus
+
+Directional focus uses the current item's projected footprint and the
+geometry of eligible views in the active presentation. A collection can
+reveal a mounted cell as focus crosses its visible edge. Confirm follows
+one responder press sequence, so moving focus and making a selection remain
+separate operations. The TV idiom uses elevation and component-specific
+highlighting. The outline remains available for focus on other idioms.
+
+ReManga remembers focus on browsable collections, excludes informational
+rows where a screen has no row action, and allows controls embedded in
+those rows to receive focus. Reader page images use the scroll view as
+their directional target. ReManga gives the root Back action a route to its
+tab bar. Navigation pushes and presentations retain their normal Back actions.
+
+Switch supplies the TV interface idiom for controller navigation. The tab
+controller uses the existing bottom Liquid Glass bar and keeps icon layout,
+titles, material, and content insets. Focus selects a tab. Up or Confirm
+enters the selected child. L and R use normal selection and delegate
+callbacks and skip disabled tabs. A shoulder switch focuses the destination
+content even when it started on the bar. An empty destination clears the
+outgoing focus. Directional entry to the tab bar uses its selected item.
+Moving Up into the navigation bar uses the source side when both item groups
+are available. A lone leading or trailing group is reachable from either
+side. Horizontal movement inside both bars uses the individual controls.
+
+The focused cell grows in the layer renderer. Its frame, content bounds,
+and focus geometry remain fixed. Horizontal growth is limited by the
+viewport width so full-width rows can lift without clipping their text.
+Focused items render after siblings in their layer container. Layout, hit
+testing, viewport clipping, and presentation boundaries keep their existing
+semantics. The selected tab uses a bright lens face while it has focus.
+Buttons, navigation items, and menu rows use a bright face and contrasting
+ink, with the menu highlight contained within the row.
+Details uses its collection delegate to admit selectable chapter rows.
+Embedded controls, including individual tags and Expand, remain eligible.
+Directional focus reveal samples the real content offset through an ease-out
+animation. Repeated input retargets from the current offset. Explicit focus
+restoration uses its immediate offset when needed. Menus retain their
+original presentation and Back restores the row that opened a submenu.
+
+Details uses NXKit's natural controller tracking mode. A held direction
+scrolls through passive sections until an eligible item becomes fully
+visible or the scroll reaches its edge. The collection can hold focus
+while crossing a long gap, including when the next eligible cell has
+not been mounted yet.

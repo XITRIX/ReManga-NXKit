@@ -65,6 +65,7 @@ void MangaReaderCommentsViewController::viewDidLoad() {
   auto weak = weak_from_base<MangaReaderCommentsViewController>();
   collectionView = new_shared<UICollectionView>(
       NXRect{}, std::make_shared<UICollectionViewFlowLayout>());
+  collectionView->setAllowsFocus(false);
   view()->addSubview(collectionView);
   setContentScrollView(collectionView);
   dataSource = std::make_shared<MvvmCollectionViewDataSource>(collectionView);

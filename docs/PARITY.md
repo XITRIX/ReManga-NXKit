@@ -18,6 +18,7 @@ Reference: native ReManga working tree based on `720f8e9`; SDK base `1e613eb3`. 
 | Profile and bookmarks | The Re:Manga account row opens the source email chooser and credential alert. A signed-in row opens Profile Details, which links to the server-backed bookmark grid and sign-out. The grid filters by categories present in the list. Manga Details uses the source checked category menu to set, change or remove a bookmark. | Credential alert styling and Password AutoFill differ from UIKit. Social login, alternate backends, and native color-picker UI remain. |
 | Backend selection | Persisted source popup values. Selecting an unported backend now visibly reports the missing adapter and clears ReManga content. | NewManga/MangaDex adapters are not implemented; the app never silently relabels ReManga data. |
 | Cross-platform | Shared C++ UIKit screens, Apple HTTP transport, libcurl on Switch, portable symbol provider. | Switch hardware/focus/network verification; fallback icons differ from Apple's system catalog. |
+| Gamepad navigation | The Switch uses NXKit’s existing bottom glass bar. Entry lands on the selected tab, Up or Confirm enters its content, and L/R focus the destination content. Moving Up enters the navigation item group on the source side when available. Focused cells lift above sibling views and directional reveal animates the actual scroll offset. Controller-focused buttons, tabs, and menu rows use a bright face with contrasting content. Details uses natural controller scrolling across passive sections, then focuses the next visible chapter or embedded control. | The original Switch recording showed clipped rows and abrupt scroll. Regression tests cover the corrected focus route, stable collection geometry, and interruption of scroll animation. Console interaction with the replacement build remains to be verified. |
 | Switch 2 (kaiHEN) | Shared C++ UIKit screens with libounce, OunceVK, Inter and the authored portable symbols. | Console launch, live HTTPS, input and visual parity remain unverified. Inter and the icons differ from the native iOS assets. |
 
 Switch 2 shader baking uses NXKit's offscreen rendering cases. An optional
@@ -92,8 +93,10 @@ settling finishes. The touch-release sequence still needs a matched console
 and iOS check.
 
 Details displays the cover as soon as its raster is ready and installs the
-fluid gradient when the palette returns from the asset worker. The sampling
-resolution, selected colors and gradient recipe are preserved.
+fluid gradient when the palette returns from the asset worker. The gradient
+uses the source palette and motion, with a smaller intermediate for its
+broad blur. Raster comparisons of the two paths differ by at most two
+8-bit channel values in the tested cases.
 
 ## iOS rotation and layout freshness
 

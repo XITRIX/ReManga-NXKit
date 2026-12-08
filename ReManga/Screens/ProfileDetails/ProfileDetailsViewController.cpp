@@ -5,6 +5,13 @@ namespace ReManga {
 class ProfileDetailsViewController::Delegates : public UICollectionViewDelegate {
 public:
   std::weak_ptr<ProfileDetailsViewController> parent;
+  std::optional<bool> collectionViewCanFocusItemAtIndexPath(
+      const std::shared_ptr<UICollectionView> &, IndexPath path) override {
+    if (auto self = parent.lock())
+      if (auto item = self->dataSource->itemIdentifierForIndexPath(path))
+        return (*item)->canBeSelected();
+    return false;
+  }
   void collectionViewDidSelectItemAtIndexPath(
       const std::shared_ptr<UICollectionView> &, IndexPath path) override {
     if (auto self = parent.lock())
@@ -21,6 +28,7 @@ void ProfileDetailsViewController::viewDidLoad() {
   navigationItem()->setLargeTitleDisplayMode(UINavigationItemLargeTitleDisplayMode::never);
   collectionView = new_shared<UICollectionView>(NXRect{}, std::make_shared<UICollectionViewFlowLayout>());
   collectionView->setBackgroundColor(UIColor::systemGroupedBackground);
+  collectionView->setRemembersLastFocusedIndexPath(true);
   view()->addSubview(collectionView);
   setContentScrollView(collectionView);
   dataSource = std::make_shared<MvvmCollectionViewDataSource>(collectionView);
