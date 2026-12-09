@@ -1,5 +1,20 @@
 # Source-port verification · 16 November 2026
 
+## Picture in Picture avoidance update on iPhone · 9 December 2026
+
+ReManga built against upstream NXKit `8f74d18` with the overlay avoidance
+changes applied locally. Its iOS binary contains the window aggregation,
+tab controller contribution and native bridge. The arm64 iPhoneOS build used
+the iOS 27.1 SDK and runtime Metal shaders. ReManga's model tests passed.
+The NXKit Core, navigation, and tab controller raster suites passed on
+the updated submodule.
+
+CoreDevice installed the update in place over USB as
+`ru.xitrix.remanga.nxkit` on iPhone Pro XITRIX (iPhone 15 Pro Max, iOS 27.3
+build `24C5058a`). The phone listed ReManga 0.1.0 (build 1) and accepted a
+foreground launch. A separate native fixture on the same device verified
+the PiP movement and restoration. The ReManga install check covered launch.
+
 ## Manga Details scrolling on iPhone · 8 December 2026
 
 XCTest replayed the same five drags in Solo Leveling Details on iPhone 15
