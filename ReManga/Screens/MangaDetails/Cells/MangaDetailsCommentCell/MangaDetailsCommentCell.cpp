@@ -13,6 +13,31 @@ void MangaDetailsCommentViewModel::setupCell(
       std::static_pointer_cast<MangaDetailsCommentViewModel>(
           shared_from_this()));
 }
+void MangaDetailsCommentViewModel::vote(bool like) {
+  if (state.value().kind == ViewModelState::Kind::loading)
+    return;
+  state.accept({ViewModelState::Kind::loading});
+  auto weak = std::weak_ptr<MangaDetailsCommentViewModel>(
+      std::static_pointer_cast<MangaDetailsCommentViewModel>(shared_from_this()));
+  services->voteComment(model.id, like, [weak, like](auto result) {
+    if (auto self = weak.lock()) {
+      if (!result) {
+        self->state.accept({ViewModelState::Kind::error, result.error});
+        return;
+      }
+      auto &comment = self->model;
+      if (comment.isLiked)
+        comment.score -= *comment.isLiked ? 1 : -1;
+      if (comment.isLiked == like)
+        comment.isLiked.reset();
+      else {
+        comment.isLiked = like;
+        comment.score += like ? 1 : -1;
+      }
+      self->state.accept({});
+    }
+  });
+}
 void MangaDetailsCommentViewModel::toggleReplies() {
   if (repliesLoading.value())
     return;
@@ -102,13 +127,14 @@ MangaDetailsCommentCell::MangaDetailsCommentCell() {
     return UIButton::buttonWithConfiguration(c, UIAction("", action));
   };
   auto weak = weak_from_base<MangaDetailsCommentCell>();
-  auto unauthorized = [weak] {
+  likeButton = make("chevron.up", [weak] {
     if (auto self = weak.lock(); self && self->viewModel)
-      self->viewModel->state.accept(
-          {ViewModelState::Kind::error, "Требуется авторизация"});
-  };
-  likeButton = make("chevron.up", unauthorized);
-  dislikeButton = make("chevron.down", unauthorized);
+      self->viewModel->vote(true);
+  });
+  dislikeButton = make("chevron.down", [weak] {
+    if (auto self = weak.lock(); self && self->viewModel)
+      self->viewModel->vote(false);
+  });
   replyButton = make("arrowshape.turn.up.left", [] {});
   repliesButton = make("", [weak] {
     if (auto self = weak.lock(); self && self->viewModel)
@@ -122,6 +148,21 @@ MangaDetailsCommentCell::MangaDetailsCommentCell() {
   for (auto v : {nameLabel, dateLabel, textLabel})
     messageContainer->addSubview(v);
 }
+void MangaDetailsCommentCell::applyVote() {
+  const auto &m = viewModel->model;
+  scoreLabel->setText(std::to_string(m.score));
+  for (auto pair : std::vector<std::pair<std::shared_ptr<UIButton>, bool>>{
+           {likeButton, m.isLiked == true},
+           {dislikeButton, m.isLiked == false}}) {
+    auto c = pair.second ? UIButtonConfiguration::filledButtonConfiguration()
+                         : UIButtonConfiguration::tintedButtonConfiguration();
+    c.setButtonSize(UIButtonConfigurationSize::mini);
+    c.setImage(UIImage::systemImageNamed(
+        pair.first == likeButton ? "chevron.up" : "chevron.down"));
+    pair.first->setConfiguration(c);
+  }
+  setNeedsLayout();
+}
 void MangaDetailsCommentCell::setup(
     const std::shared_ptr<MangaDetailsCommentViewModel> &vm) {
   disposeBag.clear();
@@ -131,7 +172,11 @@ void MangaDetailsCommentCell::setup(
   dateLabel->setText(displayDate(m.date));
   textLabel->setAttributedText(
       htmlToAttributedString(m.html.empty() ? m.text : m.html));
-  scoreLabel->setText(std::to_string(m.score));
+  disposeBag.push_back(vm->state.bind(
+      [weak = weak_from_base<MangaDetailsCommentCell>()](const auto &) {
+        if (auto self = weak.lock())
+          self->applyVote();
+      }));
   pinImageView->setHidden(!m.isPinned);
   messageContainer->layer()->setBorderWidth(m.isPinned || m.score >= 10 ? 1
                                                                         : 0);
@@ -146,16 +191,6 @@ void MangaDetailsCommentCell::setup(
     v->setBackgroundColor(UIColor::gray);
     contentView()->addSubview(v);
     hierarchyLines.push_back(v);
-  }
-  for (auto pair : std::vector<std::pair<std::shared_ptr<UIButton>, bool>>{
-           {likeButton, m.isLiked == true},
-           {dislikeButton, m.isLiked == false}}) {
-    auto c = pair.second ? UIButtonConfiguration::filledButtonConfiguration()
-                         : UIButtonConfiguration::tintedButtonConfiguration();
-    c.setButtonSize(UIButtonConfigurationSize::mini);
-    c.setImage(UIImage::systemImageNamed(
-        pair.first == likeButton ? "chevron.up" : "chevron.down"));
-    pair.first->setConfiguration(c);
   }
   auto weak = weak_from_base<MangaDetailsCommentCell>();
   disposeBag.push_back(vm->isExpanded.bind([weak](bool e) {

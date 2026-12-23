@@ -11,6 +11,7 @@ public:
   std::function<void()> expandedChanged;
   MangaDetailsCommentViewModel(Comment c, std::shared_ptr<Services> s)
       : model(std::move(c)), services(std::move(s)) {}
+  void vote(bool like);
   void toggleReplies();
   void loadReplies(int page);
   std::vector<std::shared_ptr<MangaDetailsCommentViewModel>>

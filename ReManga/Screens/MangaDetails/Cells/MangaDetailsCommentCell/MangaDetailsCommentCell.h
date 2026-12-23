@@ -23,6 +23,7 @@ private:
   std::vector<std::shared_ptr<NXKit::UIView>> hierarchyLines;
   size_t generation = 0;
   void loadAvatar();
+  void applyVote();
   void applyReplies(bool);
   NXKit::NXFloat messageHeight(NXKit::NXFloat);
   NXKit::NXFloat actionsHeight();

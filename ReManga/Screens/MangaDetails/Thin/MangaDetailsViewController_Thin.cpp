@@ -19,21 +19,23 @@ public:
     if (auto self = parent.lock())
       self->updateBackgroundImageSize();
   }
-  std::optional<bool> collectionViewCanFocusItemAtIndexPath(
-      const std::shared_ptr<UICollectionView> &, IndexPath path) override {
-    if (const auto self = parent.lock()) {
+  bool canSelect(IndexPath path) const {
+    if (const auto self = parent.lock())
       if (const auto vm = self->dataSource->itemIdentifierForIndexPath(path))
-        return std::dynamic_pointer_cast<MangaDetailsChapterViewModel>(*vm)
-            && self->viewModel->shouldSelectModel(*vm);
-    }
-    return false;
-  }
-  bool collectionViewShouldSelectItemAtIndexPath(
-      const std::shared_ptr<UICollectionView> &, IndexPath p) override {
-    if (auto self = parent.lock())
-      if (auto vm = self->dataSource->itemIdentifierForIndexPath(p))
         return self->viewModel->shouldSelectModel(*vm);
     return false;
+  }
+  std::optional<bool> collectionViewCanFocusItemAtIndexPath(
+      const std::shared_ptr<UICollectionView> &, IndexPath path) override {
+    return canSelect(path);
+  }
+  bool collectionViewShouldHighlightItemAtIndexPath(
+      const std::shared_ptr<UICollectionView> &, IndexPath path) override {
+    return canSelect(path);
+  }
+  bool collectionViewShouldSelectItemAtIndexPath(
+      const std::shared_ptr<UICollectionView> &, IndexPath path) override {
+    return canSelect(path);
   }
   void collectionViewDidSelectItemAtIndexPath(
       const std::shared_ptr<UICollectionView> &c, IndexPath p) override {
@@ -208,9 +210,7 @@ void MangaDetailsViewController::viewDidLoad() {
       auto sections = self->dataSource->snapshot().sectionIdentifiers();
       for (size_t s = 0; s < sections.size(); ++s)
         for (size_t i = 0; i < sections[s]->items.size(); ++i)
-          if (auto vm = std::dynamic_pointer_cast<MangaDetailsChapterViewModel>(
-                  sections[s]->items[i]);
-              vm && self->viewModel->shouldSelectModel(vm))
+          if (self->viewModel->shouldSelectModel(sections[s]->items[i]))
             self->collectionView->selectItemAtIndexPath({int(i), int(s)});
       self->viewModel->selectedItems =
           self->collectionView->indexPathsForSelectedItems();

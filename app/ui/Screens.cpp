@@ -266,12 +266,34 @@ void startSmoke(const std::shared_ptr<Services> &services,
                         vm->state.value().error.c_str());
                 std::exit(4);
               }
+              const auto checkRows = [&] {
+                const auto collection = detail->collectionView;
+                const auto delegate = std::dynamic_pointer_cast<UICollectionViewDelegate>(
+                    collection->delegate.lock());
+                const auto &sections = vm->items.value();
+                for (size_t s = 0; s < sections.size(); ++s) {
+                  const auto &rows = sections[s]->items;
+                  for (size_t i = 0; i < rows.size(); ++i) {
+                    const IndexPath path{int(i), int(s)};
+                    const bool chapter = bool(std::dynamic_pointer_cast<MangaDetailsChapterViewModel>(rows[i]));
+                    if (!delegate ||
+                        delegate->collectionViewShouldHighlightItemAtIndexPath(collection, path) != chapter ||
+                        delegate->collectionViewShouldSelectItemAtIndexPath(collection, path) != chapter) {
+                      SDL_Log("REMANGA_SMOKE FAIL selection: %s", rows[i]->reusableId().c_str());
+                      std::exit(4);
+                    }
+                  }
+                }
+              };
+              checkRows();
               vm->selectorVM->selected.accept(1);
               detail->collectionView->layoutIfNeeded();
+              checkRows();
               SDL_Log("REMANGA_SMOKE source_chapters=%zu sections=%zu",
                       vm->chapters.size(), vm->items.value().size());
               vm->selectorVM->selected.accept(2);
               detail->collectionView->layoutIfNeeded();
+              checkRows();
               vm->selectorVM->selected.accept(0);
               detail->collectionView->layoutIfNeeded();
               std::vector<Chapter> chapters;

@@ -163,6 +163,8 @@ int main() {
           "encode UTF-8 query");
     check(plainText("<p>A &amp; B</p><br/>C") == "A & B\n\nC",
           "description HTML conversion");
+    check(parseComments(Json{{"next", nullptr}, {"results", Json::array()}}).empty(),
+          "empty v3 comments page");
     auto encodedComment = parseComments(Json::array({
         {{"id", 1}, {"text", "&lt;p dir=&quot;ltr&quot;&gt;Спасибо&lt;/p&gt;"}}
     }));

@@ -17,8 +17,7 @@ private:
   std::shared_ptr<Delegates> delegates;
   std::shared_ptr<Services> services;
   std::shared_ptr<NXKit::UIBarButtonItem> filterButtonItem, orderButtonItem;
-  using DataSource = NXKit::UICollectionViewDiffableDataSource<
-      int, std::shared_ptr<MangaCellViewModel>>;
+  class DataSource;
   std::shared_ptr<DataSource> dataSource;
   void applyModels(const CatalogViewModel::Models &);
   void applyOrderMenu(const std::vector<ApiMangaIdModel> &,

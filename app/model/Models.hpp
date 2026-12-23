@@ -80,6 +80,8 @@ std::string parseEmailAccessToken(const Json &);
 ApiMangaUserModel parseAccount(const Json &);
 std::vector<ApiMangaBookmarkModel> parseBookmarkTypes(const Json &);
 CatalogPage parseBookmarks(const Json &);
+Json chapterPurchaseBody(const std::string &id);
+Json commentVoteBody(const std::string &id, bool like);
 Json bookmarkRequestBody(const std::string &title, const std::optional<std::string> &type);
 ChapterList parseChapters(const Json &);
 std::vector<Page> parsePages(const Json &);

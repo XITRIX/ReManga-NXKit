@@ -13,7 +13,11 @@ namespace ReManga {
 namespace fs = std::filesystem;
 namespace {
 const std::string api = "https://api.remanga.org/api/v2/";
+const std::string commentsAPI = "https://api.remanga.org/api/v3/activity/comments/";
 const std::string accountAPI = "https://api.remanga.org/api/users/";
+std::string bearer(const std::string &token) {
+  return token.empty() ? std::string{} : "bearer " + token;
+}
 class StatusError : public std::runtime_error {
 public:
   explicit StatusError(long status)
@@ -119,8 +123,11 @@ std::vector<std::byte> Services::request(const HTTPRequest &input) {
     throw StatusError(response.status);
   return std::move(response.bytes);
 }
-Json Services::requestJSON(const std::string &url) {
-  return requestJSON(HTTPRequest{url});
+template <class T, class Parser>
+void Services::apiGet(std::string url, Parser parse, Completion<T> done) {
+  accountRequest<T>([this, url = std::move(url), parse](const auto &authorization) {
+    return parse(requestJSON({url, HTTPMethod::get, {}, authorization}));
+  }, std::move(done), false);
 }
 Json Services::requestJSON(const HTTPRequest &input) {
   auto bytes = request(input);
@@ -142,7 +149,7 @@ void Services::accountRequest(Work perform, Completion<T> done, bool requiresAcc
   }
   const auto generation = _accountGeneration;
   work([weak = weak_from_this(), generation,
-        authorization = authenticated ? "bearer " + _accessToken : std::string{},
+        authorization = bearer(_accessToken),
         perform = std::move(perform), done = std::move(done)]() mutable {
     Result<T> result;
     bool expired = false;
@@ -175,16 +182,17 @@ void Services::signIn(std::string email, std::string password, Completion<bool> 
   }
   const auto generation = ++_accountGeneration;
   _refreshingAccount = false;
-  work([weak = weak_from_this(), this, generation, email = std::move(email),
+  work([weak = weak_from_this(), this, generation, authorization = bearer(_accessToken),
+        email = std::move(email),
         password = std::move(password), done = std::move(done)]() mutable {
     std::string token;
     Result<ApiMangaUserModel> result;
     try {
       const auto body = Json{{"user", email}, {"password", password},
                              {"g-recaptcha-response", "WITHOUT_TOKEN"}}.dump();
-      token = parseEmailAccessToken(requestJSON({accountAPI + "login/", HTTPMethod::post, body}));
+      token = parseEmailAccessToken(requestJSON({accountAPI + "login/", HTTPMethod::post, body, authorization}));
       result.value = parseAccount(requestJSON({api + "users/current/",
-                                      HTTPMethod::get, {}, "bearer " + token}));
+                                      HTTPMethod::get, {}, bearer(token)}));
     } catch (const StatusError &error) {
       result.error = error.status == 400 || error.status == 401 || error.status == 403
           ? "Неверный логин или пароль" : error.what();
@@ -368,68 +376,28 @@ void Services::catalog(int page, std::string query, std::string sort,
   url += "&page=" + std::to_string(page);
   for (const auto &filter : filters)
     url += "&" + encode(filter.kind) + "=" + encode(filter.id);
-  // Keychain restoration precedes profile delivery. The catalog only needs
-  // the bearer token, so it can start alongside users/current/.
-  if (!_accessToken.empty()) {
-    accountRequest<CatalogPage>([this, url = std::move(url)](const auto &authorization) {
-      return parseCatalog(requestJSON({url, HTTPMethod::get, {}, authorization}));
-    }, std::move(done));
-    return;
-  }
-  work([this, url = std::move(url), done = std::move(done)] {
-    Result<CatalogPage> r;
-    try {
-      r.value = parseCatalog(requestJSON(url));
-    } catch (const std::exception &e) {
-      r.error = e.what();
-    }
-    onMain([done, r = std::move(r)]() mutable { done(std::move(r)); });
-  });
+  apiGet(std::move(url), parseCatalog, std::move(done));
 }
 void Services::details(Manga manga, Completion<Manga> done) {
-  auto fetch = [this, slug = std::move(manga.slug)](const std::string &authorization) {
-    auto json = requestJSON({api + "titles/" + encode(slug) + "/", HTTPMethod::get, {}, authorization});
+  apiGet(api + "titles/" + encode(manga.slug) + "/", [](const Json &json) {
     auto result = parseManga(json);
     if (json.contains("cover") && json["cover"].is_object())
       result.cover = resolveURL(stringValue(
           json["cover"], "high", stringValue(json["cover"], "mid")));
     return result;
-  };
-  if (!_accessToken.empty()) {
-    accountRequest<Manga>(std::move(fetch), std::move(done));
-    return;
-  }
-  work([fetch = std::move(fetch), done = std::move(done)] {
-    Result<Manga> r;
-    try {
-      r.value = fetch({});
-    } catch (const std::exception &e) {
-      r.error = e.what();
-    }
-    onMain([done, r = std::move(r)]() mutable { done(std::move(r)); });
-  });
+  }, std::move(done));
 }
 void Services::chapters(std::string branch, int page,
                         Completion<ChapterList> done) {
   const auto url = api + "titles/chapters/?branch_id=" + encode(branch) +
                    "&ordering=-index&user_data=1&count=30&page=" + std::to_string(page);
-  accountRequest<ChapterList>([this, url](const auto &authorization) {
-    return parseChapters(requestJSON({url, HTTPMethod::get, {}, authorization}));
-  }, std::move(done), /*requiresAccount=*/false);
+  apiGet(url, parseChapters, std::move(done));
 }
 void Services::pages(std::string chapter, bool offline,
                      Completion<std::vector<Page>> done) {
   if (!offline) {
     const auto url = api + "titles/chapters/" + encode(chapter) + "/";
-    accountRequest<std::vector<Page>>([this, url](const auto &authorization) {
-      return parsePages(requestJSON({url, HTTPMethod::get, {}, authorization}));
-    }, [weak = weak_from_this(), done = std::move(done)](auto result) {
-      if (auto self = weak.lock(); self && result)
-        for (const auto &page : result.value)
-          if (!page.fallbackURL.empty())
-            self->_fallbacks[page.url] = page.fallbackURL;
-      done(std::move(result));
-    }, /*requiresAccount=*/false);
+    apiGet(url, parsePages, std::move(done));
     return;
   }
   work([this, chapter = std::move(chapter), done = std::move(done)] {
@@ -446,61 +414,59 @@ void Services::pages(std::string chapter, bool offline,
     onMain([done, r = std::move(r)]() mutable { done(std::move(r)); });
   });
 }
+void Services::buyChapter(std::string id, Completion<bool> done) {
+  if (!_activePurchases.insert(id).second) {
+    done({false, "Покупка этой главы уже выполняется"});
+    return;
+  }
+  accountRequest<bool>([this, id](const auto &authorization) {
+    auto result = requestJSON({"https://api.remanga.org/api/billing/buy-chapter/",
+                               HTTPMethod::post, chapterPurchaseBody(id).dump(), authorization});
+    return stringValue(result, "msg") == "Ok";
+  }, [this, id, done = std::move(done)](Result<bool> result) {
+    _activePurchases.erase(id);
+    if (result && result.value)
+      refreshAccount();
+    else if (result)
+      result.error = "Сервер не подтвердил покупку главы";
+    done(std::move(result));
+  });
+}
+void Services::voteComment(std::string id, bool like, Completion<bool> done) {
+  accountRequest<bool>([this, id = std::move(id), like](const auto &authorization) {
+    request({"https://api.remanga.org/api/activity/votes/", HTTPMethod::post,
+             commentVoteBody(id, like).dump(), authorization});
+    return true;
+  }, std::move(done));
+}
 void Services::comments(std::string id, bool chapter,
                         Completion<std::vector<Comment>> done, int page,
                         int count) {
-  work(
-      [this, id = std::move(id), chapter, page, count, done = std::move(done)] {
-        Result<std::vector<Comment>> r;
-        try {
-          r.value = parseComments(requestJSON(
-              api + "activity/comments/?" +
-              (chapter ? "chapter_id=" : "title_id=") + encode(id) +
-              "&chapter_page=-1&ordering=-id&count=" + std::to_string(count) +
-              "&page=" + std::to_string(page)));
-        } catch (const std::exception &e) {
-          r.error = e.what();
-        }
-        onMain([done, r = std::move(r)]() mutable { done(std::move(r)); });
-      });
+  const std::string target = chapter ? "chapter&chapter_page=-1" : "title";
+  apiGet(commentsAPI + "?mode=threads&target_type=" + target +
+             "&target_id=" + encode(id) + "&ordering=-id&count=" +
+             std::to_string(count) + "&page=" + std::to_string(page),
+         parseComments, std::move(done));
 }
 void Services::commentReplies(std::string id,
                               Completion<std::vector<Comment>> done, int page,
                               int count) {
-  work([this, id = std::move(id), done = std::move(done), page, count] {
-    Result<std::vector<Comment>> result;
-    try {
-      result.value = parseComments(
-          requestJSON(api + "activity/comments/?reply_to=" + encode(id) +
-                      "&ordering=-id&count=" + std::to_string(count) +
-                      "&page=" + std::to_string(page)));
-    } catch (const std::exception &error) {
-      result.error = error.what();
-    }
-    onMain([done, result = std::move(result)]() mutable {
-      done(std::move(result));
-    });
-  });
+  apiGet(commentsAPI + "?mode=threads&reply_to_id=" + encode(id) +
+             "&count=" + std::to_string(count) + "&page=" + std::to_string(page),
+         parseComments, std::move(done));
 }
 void Services::tags(Completion<std::vector<Tag>> done) {
-  work([this, done = std::move(done)] {
-    Result<std::vector<Tag>> r;
-    try {
-      auto envelope = requestJSON(
-          "https://api.remanga.org/api/forms/titles/"
-          "?get=genres&get=categories&get=types&get=status&get=age_limit");
-      const auto &j = envelope.at("content");
-      for (const auto &kind :
-           {"genres", "categories", "types", "status", "age_limit"})
-        if (j.contains(kind) && j[kind].is_array())
-          for (const auto &t : j[kind])
-            r.value.push_back(
-                {stringValue(t, "id"), stringValue(t, "name"), kind});
-    } catch (const std::exception &e) {
-      r.error = e.what();
-    }
-    onMain([done, r = std::move(r)]() mutable { done(std::move(r)); });
-  });
+  apiGet("https://api.remanga.org/api/forms/titles/"
+         "?get=genres&get=categories&get=types&get=status&get=age_limit",
+         [](const Json &envelope) {
+    std::vector<Tag> tags;
+    const auto &j = envelope.at("content");
+    for (const auto &kind : {"genres", "categories", "types", "status", "age_limit"})
+      if (j.contains(kind) && j[kind].is_array())
+        for (const auto &t : j[kind])
+          tags.push_back({stringValue(t, "id"), stringValue(t, "name"), kind});
+    return tags;
+  }, std::move(done));
 }
 void Services::image(std::string url,
                      Completion<std::shared_ptr<NXKit::UIImage>> done) {
@@ -577,7 +543,7 @@ void Services::download(Manga manga, Chapter chapter,
     return;
   }
   work([this, manga = std::move(manga), chapter = std::move(chapter),
-        authorization = _accessToken.empty() ? std::string{} : "bearer " + _accessToken,
+        authorization = bearer(_accessToken),
         progress = std::move(progress), done = std::move(done)] {
     Result<bool> r;
     try {
@@ -742,24 +708,13 @@ void Services::setBackendKey(std::string key) {
 namespace ReManga {
 void Services::similarTitles(std::string slug,
                              Completion<std::vector<Manga>> completion) {
-  work([this, slug = std::move(slug), completion = std::move(completion)] {
-    Result<std::vector<Manga>> result;
-    try {
-      auto bytes =
-          request(api + "titles/" + encode(slug) + "/similar/?count=10");
-      if (!bytes.empty()) {
-        auto json = Json::parse(
-            reinterpret_cast<const char *>(bytes.data()),
-            reinterpret_cast<const char *>(bytes.data() + bytes.size()));
-        for (const auto &item : json.at("results"))
-          result.value.push_back(parseManga(item.at("title")));
-      }
-    } catch (const std::exception &error) {
-      result.error = error.what();
-    }
-    onMain([completion, result = std::move(result)]() mutable {
-      completion(std::move(result));
-    });
-  });
+  apiGet(api + "titles/" + encode(slug) + "/similar/?count=10",
+         [](const Json &json) {
+    std::vector<Manga> titles;
+    if (!json.empty())
+      for (const auto &item : json.at("results"))
+        titles.push_back(parseManga(item.at("title")));
+    return titles;
+  }, std::move(completion));
 }
 } // namespace ReManga

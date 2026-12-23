@@ -38,6 +38,18 @@ void openReader(const std::shared_ptr<UIViewController> &from,
     return;
   auto model = std::make_shared<MangaReaderViewModel>(
       services, std::move(manga), std::move(chapters), index, offline, page);
+  if (auto details = std::dynamic_pointer_cast<MangaDetailsViewController>(from)) {
+    model->chapterPurchased = [weak = std::weak_ptr<MangaDetailsViewModel>(
+                                   details->viewModel)](const std::string &id) {
+      if (auto vm = weak.lock())
+        for (auto &chapter : vm->chapters)
+          if (chapter->model.id == id) {
+            chapter->model.isAvailable = true;
+            chapter->isAvailable.accept(true);
+            chapter->unlocked.accept(true);
+          }
+    };
+  }
   auto reader = new_shared<MangaReaderViewController>(model);
   model->showComments = [weak =
                              std::weak_ptr<MangaReaderViewController>(reader),

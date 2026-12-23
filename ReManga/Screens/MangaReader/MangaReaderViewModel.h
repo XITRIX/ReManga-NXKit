@@ -26,6 +26,7 @@ public:
   std::shared_ptr<MangaReaderLoadNextViewModel> mangaNextLoaderVM =
       std::make_shared<MangaReaderLoadNextViewModel>();
   std::function<void()> dismiss, showComments;
+  std::function<void(const std::string &)> chapterPurchased;
   void binding();
   void gotoPreviousChapter();
   void gotoNextChapter();

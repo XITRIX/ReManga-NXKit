@@ -13,7 +13,7 @@ Reference: native ReManga working tree based on `720f8e9`; SDK base `1e613eb3`. 
 | Short-list presentation cadence | Physical Profile pulls reached 114.6 fps on average and the first 300 ms of return reached 116.5 fps in the installed build. | The tail of spring return produces fewer distinct presentations. Native cadence has not been measured in this device comparison. |
 | Filters | Original hierarchical section snapshots, source cells, expansion, multiselect and clear/close controls. | Detent animation remains a fade prototype; scroll handoff, keyboard/tablet adaptation and exact material/corner optics remain incomplete. |
 | Details | Thin source controller, full-width cover, overlaid title/aliases, palette/FluidGradient port, header cap, stats/selector/description/tags/translators/similars/chapter/comment cells. Tag pills use the source's tertiary system fill and the expand pill uses the inherited tint. No invented download navigation item. | Initial header positioning, exact gradient animation/color-space behavior, native text shaping and full HTML/CSS fidelity remain unmatched. |
-| Reader | Original standalone controller owns UINavigationBar/UIToolbar; source page cells, chapter title menu, previous/next, pull-to-next, tap/velocity chrome hiding, pinch, comments sheet and paid-chapter overlay. Signed-in chapter lists and page requests use server purchase entitlements. | Header intrinsic height, exact glass/symbol metrics, gesture thresholds, status-bar hiding, keyboard avoidance, new purchases and account activity writes remain unmatched. |
+| Reader | Original standalone controller owns UINavigationBar/UIToolbar; source page cells, chapter title menu, previous/next, pull-to-next, tap/velocity chrome hiding, pinch, comments sheet and paid-chapter overlay. Signed-in chapter lists and page requests use server purchase entitlements. | Header intrinsic height, exact glass/symbol metrics, gesture thresholds, status-bar hiding, keyboard avoidance and remaining account activity writes need further work. Live billing remains unverified. |
 | History/downloads | Source list cells, continue spinner, resume directly from History, DownloadDetails chapter list, offline reader and trailing swipe deletion. | Reactive in-progress download rows/queue management and exact swipe animation/coordination. |
 | Profile and bookmarks | The Re:Manga account row opens the source email chooser and credential alert. A signed-in row opens Profile Details, which links to the server-backed bookmark grid and sign-out. The grid filters by categories present in the list. Manga Details uses the source checked category menu to set, change or remove a bookmark. | Credential alert styling and Password AutoFill differ from UIKit. Social login, alternate backends, and native color-picker UI remain. |
 | Backend selection | Persisted source popup values. Selecting an unported backend now visibly reports the missing adapter and clears ReManga content. | NewManga/MangaDex adapters are not implemented; the app never silently relabels ReManga data. |
@@ -320,3 +320,64 @@ The first image request can still wait for maintenance on a worker.
 Catalog keeps its rows and scroll position when the saved session's profile
 arrives. Bookmark labels may appear after the content because their lookup
 requires the profile ID. Explicit sign-in and sign-out still refresh content.
+
+Catalog pagination now preserves the existing cells for a pure append.
+Bookmark badges retain live blur and full-resolution foreground labels.
+The iPhone test used a scripted offset replay. Touch tracking and focus
+animations on console have not been compared in this pass.
+
+## 2026-12-23 Catalog and details navigation
+
+Both pages remain live during interactive pop. The raster test updates both
+collections at half progress and verifies cancellation. Text and covers can
+look softer during the transition on 3× screens. Native density returns on
+completion or cancellation. Sustained 120 Hz and native visual parity remain
+unverified.
+
+## 2026-12-23 Glass menu tint
+
+A menu inherits the presenting glass tint as it appears. Both surfaces
+transition to the menu tint and reverse together on dismissal, including
+an interrupted opening. Exact native timing and visual parity on a device
+still need comparison.
+
+## 2026-12-23 Navigation glass and scroll pockets
+
+Navigation glass now samples content before the top pocket blur. The pocket
+still blurs around rounded corners and beneath the title. Native visual
+parity and perspective transforms remain unverified.
+
+## 2026-12-23 Status bar tap
+
+The primary top-edge list accepts a status bar tap by default. Applications
+can disable it using setScrollsToTop(false) or veto it in the delegate.
+NXKit prioritizes the selected top-edge list even if another scroll view
+is present. Native iPhone arbitration can reject multiple eligible views.
+The physical gesture and exact animation timing still need device comparison.
+
+## 2026-12-23 Repeated tab taps
+
+Reselecting a tab returns to root while preserving the previous list
+position. A subsequent tap reveals the large title and search field.
+The root scroll respects scrollsToTop and delegate veto.
+
+## 2026-12-23 Status bar touch filtering
+
+The app rejects a system scroll request overlapping a navigation button
+touch. The 80 ms release interval is an implementation choice. A system-only
+tap within that interval may be ignored if the app receives no new contact.
+
+## 2026-12-23 Manga details row interaction
+
+Headers, translators and other informational rows no longer highlight or
+select on tap. This deliberately narrows the Swift reference's permissive
+default. Descriptions, tags, comments and similar titles keep their
+existing child interactions.
+
+## Comments and authenticated API requests, 2026-12-23
+
+Title comments, chapter comments and replies use the current threaded API.
+An empty title thread and a failed initial request now have distinct messages.
+The existing vote buttons use authenticated writes. Comment composition remains
+unfinished. The chapter confirmation uses the account balance when available.
+Live voting, billing and signed-in UI parity have not been verified.

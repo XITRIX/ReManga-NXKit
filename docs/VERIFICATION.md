@@ -2050,3 +2050,124 @@ Catalog view model with isolated token storage and a fixture transport. Run
 after configuring macOS. Ten repeated runs passed for both response orders,
 in-place bookmark labels, one loading state and one authorized Catalog request,
 sign-out, a rejected token before profile delivery, and guest startup.
+
+### 2026-12-23 · Catalog scrolling on iPhone 15 Pro Max
+
+iOS 27.3 (24C65), 430 × 932 points at 3×, 120 Hz, Low Power Mode off.
+An instrumented RelWithDebInfo build used a temporary display-link callback
+requesting 120 Hz after Catalog populated. The four-second segments moved
+from y=150 to 1050 and back, down to 5750, back to 150, then repeated the
+initial pass. The offset was capped at the loaded content extent. FPS uses
+distinct nonzero Metal presentation timestamps within each segment.
+
+| Segment | Original FPS | Revised FPS | Longest gap before / after |
+| --- | ---: | ---: | ---: |
+| Near top | 96.7 | 119.7 | 20.84 / 12.50 ms |
+| Paging | 111.9 | 120.0 | 133.36 / 8.34 ms |
+| Return | 115.6 | 120.0 | 20.84 / 8.34 ms |
+| Repeat | 100.2 | 120.0 | 20.84 / 8.34 ms |
+
+Median GPU command-buffer time on the repeat went from 9.19 to 5.45 ms.
+The original trace rejected grouped blur throughout the populated grid.
+With grouped blur and incremental append, the repeat reached 120 fps, but
+paging still hit the loaded boundary for 150 ms. One viewport of lookahead
+removed that wait in the final replay. Live network responses and cached
+covers can vary. Thermal state was nominal before and fair afterward.
+The replay does not measure touch latency or guarantee sustained 120 Hz.
+The temporary callback was removed for the installed build.
+
+## 2026-12-23 Catalog to details transitions
+
+ReManga RelWithDebInfo on iPhone 15 Pro Max, iOS 27.3 (24C65), Low Power
+Mode off. A temporary display-link replay opened the first Catalog item
+three times, popped twice and drove the gesture recognizer to 68% over
+one second before release. FPS uses distinct Metal presentation timestamps
+during the first half second of each animation and the full drag.
+
+| Phase | Baseline FPS | Live rendering FPS |
+| --- | ---: | ---: |
+| First push | 62.8 | 97.8 |
+| Warm pushes | 74.3 / 72.2 | 109.1 / 105.0 |
+| Pops | 73.8 / 70.3 | 98.9 / 70.3 |
+| Drag | 71.7 | 75.9 |
+| Settle | 78.6 | 86.7 |
+
+Single runs with live loading, fair baseline thermal state and nominal
+final thermal state. Drag intervals above 20 ms increased from 13 to 19.
+The first push still had a 37.5 ms gap. This replay cannot establish
+finger latency or consistent 120 Hz. The installed build omits the replay.
+
+The 3× raster test checks new colors on both sides of a stationary swipe,
+partial dimming and cancellation. The interactive suite also reports a
+glass extent mismatch reproduced with unmodified navigation sources.
+
+## 2026-12-23 Glass tint handoff
+
+The ButtonTests raster harness reads resolved shader uniforms from the
+source, temporary button material and pane. It exercises a prominent glass
+button, a neutral menu, reversal before opening completes, full dismissal,
+and a separate transition between red and blue. The controller zoom case
+also checks the temporary pair during presentation and dismissal.
+For a visual check, open a menu from a prominent tinted glass button over
+a contrasting background. Watch the entire expanding surface lose its hue,
+then dismiss and check that the hue returns across the collapsing surface.
+Repeat with a tap outside during expansion. Check for an isolated colored
+circle and verify the button's original appearance after each dismissal.
+
+## 2026-12-23 Navigation glass and scroll pockets
+
+ScrollEdgeEffectsTests passed 223 checks in the app's NXKit build and 218
+in the canonical tree. The new raster test draws alternating black and
+white pixels and checks contrast inside a navigation item, outside its
+curved outline and after hiding or translating the glass. For device review,
+scroll detailed covers under each side of the bar and compare the center
+of a glass button with the adjacent title band while pressing the button.
+
+## 2026-12-23 Status bar tap
+
+UIKitNavigationTests drives UIWindow::handleStatusBarTap and advances the
+real scroll timer. Checks include a collapsed large title and search bar,
+delegate veto and completion, cancellation, and routing through tabs.
+On an iPhone, scroll Catalog until both rows disappear, tap the status
+bar and confirm both rows and the first item return. Repeat during
+deceleration and interrupt the return with a drag.
+
+## 2026-12-23 Repeated tab taps
+
+UIKitNavigationTests checks programmatic reselection, pop without
+scrolling, then scroll-to-top on a second activation. UIKitTabTests
+routes touches with a vetoing and an accepting delegate. For device
+review, scroll Catalog, open details, tap Catalog twice and check the
+preserved position after the first tap and expanded rows after the second.
+
+## 2026-12-23 Status bar touch filtering
+
+LayoutPassTests passed in both framework trees. The guard accepts a
+system-only request, rejects a request during an app touch and immediately
+after release, then accepts a fresh status bar contact. For device review,
+scroll Catalog down and tap the upper edges of both navigation items.
+Check that the button acts alone, then tap the clock to reveal the first row.
+
+## 2026-12-23 Manga details row interaction
+
+The macOS build and model tests passed. A standalone check linked against
+the app verified non-chapter rejection in reading and download modes,
+reader availability, and chapter eligibility for downloads. The app smoke
+path now checks the highlight and selection delegates across description,
+chapter and comment sections. For touch review, tap the translator heading,
+a translator, a tag, a similar title and a chapter, then verify Select All
+in download mode.
+
+## Comments and authenticated API requests, 2026-12-23
+
+Anonymous GETs returned HTTP 404 for v2 comments and HTTP 200 for v3.
+The app parser read 20 title comments for title 2060, six replies for comment
+21570326 and an empty page for chapter 211773. No live writes were performed.
+
+The macOS build, scripts/test.sh and CatalogStartupTests passed. The injected
+transport verified bearer headers before profile restoration, guest reads,
+guest write rejection, vote and purchase bodies, duplicate purchase blocking,
+rejection, success with profile refresh and HTTP 401 session expiry.
+
+The signed RelWithDebInfo iOS build installed and launched on the paired iPhone.
+Device verification covered launch only.

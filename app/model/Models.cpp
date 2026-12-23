@@ -26,7 +26,7 @@ const Json &pageResults(const Json &page) {
 Json numericID(const std::string &value) {
   const auto id = Json::parse(value, nullptr, false);
   if (!id.is_number_integer() || value.find_first_not_of("0123456789") != std::string::npos)
-    throw std::runtime_error("Некорректный идентификатор закладки");
+    throw std::runtime_error("Некорректный идентификатор");
   return id;
 }
 }
@@ -231,6 +231,12 @@ CatalogPage parseBookmarks(const Json &j) {
   }
   return result;
 }
+Json chapterPurchaseBody(const std::string &id) {
+  return {{"chapter", numericID(id)}, {"currency", "money"}};
+}
+Json commentVoteBody(const std::string &id, bool like) {
+  return {{"comment", numericID(id)}, {"type", like ? 0 : 1}};
+}
 Json bookmarkRequestBody(const std::string &title, const std::optional<std::string> &type) {
   if (type)
     return {{"title", numericID(title)}, {"type", numericID(*type)}};
@@ -302,7 +308,8 @@ std::vector<Page> parsePages(const Json &j) {
   }
   return out;
 }
-std::vector<Comment> parseComments(const Json &j) {
+std::vector<Comment> parseComments(const Json &response) {
+  const auto &j = response.contains("results") ? response.at("results") : response;
   std::vector<Comment> out;
   if (!j.is_array())
     throw std::runtime_error("Некорректный список комментариев");

@@ -1,9 +1,42 @@
 #include "CatalogViewController.h"
 #include "Cells/MangaCell/MangaCell.h"
 #include <cmath>
-#include <set>
+#include <unordered_set>
 using namespace NXKit;
 namespace ReManga {
+class CatalogViewController::DataSource final
+    : public UICollectionViewDiffableDataSource<int, std::shared_ptr<MangaCellViewModel>> {
+public:
+  using UICollectionViewDiffableDataSource::UICollectionViewDiffableDataSource;
+
+  void update(const std::shared_ptr<UICollectionView> &collection,
+              const CatalogViewModel::Models &models) {
+    std::unordered_set<std::string> ids;
+    CatalogViewModel::Models unique;
+    unique.reserve(models.size());
+    for (const auto &model : models)
+      if (ids.insert(model->id.value()).second)
+        unique.push_back(model);
+
+    const auto count = collectionViewNumberOfItemsInSection(collection, 0);
+    // Keep mounted cells only if their exact models and indices survive.
+    if (count > 0 && unique.size() >= size_t(count)) {
+      int i = 0;
+      while (i < count && itemIdentifierForIndexPath({i, 0}) == unique[i])
+        ++i;
+      if (i == count) {
+        if (unique.size() > size_t(count))
+          appendItemsToLastSection({unique.begin() + count, unique.end()});
+        return;
+      }
+    }
+    Snapshot snapshot;
+    snapshot.appendSections({0});
+    snapshot.appendItems(unique);
+    apply(std::move(snapshot));
+  }
+};
+
 class CatalogViewController::Delegates
     : public UICollectionViewDelegateFlowLayout,
       public UISearchControllerDelegate,
@@ -27,10 +60,13 @@ public:
     return {width, width * 1.41f + 42};
   }
   void scrollViewDidScroll(std::shared_ptr<UIScrollView> scroll) override {
-    if (auto self = parent.lock();
-        self && scroll->contentOffset().y + scroll->bounds().height() >
-                    scroll->contentSize().height - 400)
-      self->viewModel->loadNext();
+    // Fetch the next page as it enters the collection's one-screen
+    // lookahead so covers can start loading before the last row is visible.
+    const auto height = scroll->bounds().height();
+    const auto remaining = scroll->contentSize().height - scroll->contentOffset().y - height;
+    if (height > 0 && remaining < height)
+      if (auto self = parent.lock())
+        self->viewModel->loadNext();
   }
   void collectionViewDidSelectItemAtIndexPath(
       const std::shared_ptr<UICollectionView> &, IndexPath path) override {
@@ -168,15 +204,7 @@ void CatalogViewController::viewLayoutMarginsDidChange() {
 }
 void CatalogViewController::applyModels(
     const CatalogViewModel::Models &models) {
-  DataSource::Snapshot snapshot;
-  snapshot.appendSections({0});
-  std::set<std::string> ids;
-  CatalogViewModel::Models unique;
-  for (const auto &model : models)
-    if (ids.insert(model->id.value()).second)
-      unique.push_back(model);
-  snapshot.appendItems(unique);
-  dataSource->apply(std::move(snapshot));
+  dataSource->update(collectionView, models);
 }
 void CatalogViewController::applyOrderMenu(
     const std::vector<ApiMangaIdModel> &sorts, const ApiMangaIdModel &current) {

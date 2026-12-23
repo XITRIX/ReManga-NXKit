@@ -273,10 +273,8 @@ void MangaDetailsViewModel::refresh() {
         body->items.push_back(loader);
       }
     } else {
-      body->items.push_back(
-          std::make_shared<MangaDetailsLoadingPlaceholderViewModel>());
-      addHeader("");
-      addHeader("");
+      addHeader(isCommentsFetchingDone ? "Нет комментариев"
+                                       : "Не удалось загрузить комментарии");
     }
     break;
   }
@@ -321,12 +319,13 @@ void MangaDetailsViewModel::loadNextComments() {
 
 bool MangaDetailsViewModel::shouldSelectModel(
     const std::shared_ptr<MvvmViewModel> &vm) const {
-  if (auto chapter =
-          std::dynamic_pointer_cast<MangaDetailsChapterViewModel>(vm);
-      chapter && chaptersMenuVM->downloadState.value())
-    return !chapter->loadingProgress.value().has_value() &&
-           chapter->unlocked.value() != false;
-  return true;
+  const auto chapter = std::dynamic_pointer_cast<MangaDetailsChapterViewModel>(vm);
+  if (!chapter)
+    return false;
+  if (!chaptersMenuVM->downloadState.value())
+    return bool(navigateToReader);
+  return !chapter->loadingProgress.value().has_value() &&
+         chapter->unlocked.value() != false;
 }
 void MangaDetailsViewModel::itemSelected(
     const std::shared_ptr<MvvmViewModel> &vm) {

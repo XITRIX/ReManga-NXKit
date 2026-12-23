@@ -1,5 +1,6 @@
 #include "Screens/Catalog/CatalogViewModel.h"
 #include "services/AccountToken.hpp"
+#include "Screens/Overlays/MangaPayment/MangaPaymentViewModel.h"
 #include <DispatchQueue.h>
 #include <atomic>
 #include <chrono>
@@ -117,6 +118,101 @@ static void run(Order order, const fs::path &root) {
   check(!unexpected, "unexpected request, authorization or serialization");
 }
 
+static void checkAPI(const fs::path &root) {
+  token = "fixture";
+  std::atomic<int> purchases{}, reads{}, votes{};
+  std::atomic<bool> unexpected{}, guest{};
+  auto services = std::make_shared<Services>(root, [&](const HTTPRequest &request) {
+    if (request.authorization != (guest ? "" : "bearer fixture") ||
+        (!guest && request.allowsRedirects()))
+      unexpected = true;
+    const auto &url = request.url;
+    if (url.ends_with("/api/billing/buy-chapter/")) {
+      if (request.method != HTTPMethod::post ||
+          Json::parse(request.body) != Json{{"chapter", 42}, {"currency", "money"}})
+        unexpected = true;
+      switch (++purchases) {
+      case 1: return response(R"({"msg":"Denied"})");
+      case 2: return response(R"({"msg":"Ok"})");
+      default: return HTTPResponse{401, {}};
+      }
+    }
+    if (url.ends_with("/api/activity/votes/")) {
+      ++votes;
+      if (request.method != HTTPMethod::post ||
+          Json::parse(request.body) != Json{{"comment", 5}, {"type", 0}})
+        unexpected = true;
+      return HTTPResponse{204, {}};
+    }
+    if (url.ends_with("users/current/"))
+      return response(R"({"id":7,"username":"test"})");
+    ++reads;
+    if (url.find("/api/v3/activity/comments/?mode=threads&") != std::string::npos) {
+      if (url.find("target_type=chapter&chapter_page=-1&target_id=42") == std::string::npos &&
+          url.find("target_type=title&target_id=7") == std::string::npos &&
+          url.find("reply_to_id=5") == std::string::npos)
+        unexpected = true;
+      return response(R"({"next":null,"results":[{"id":5,"text":"Hello","rated":0,"count_replies":2}]})");
+    }
+    if (url.find("/forms/titles/") != std::string::npos)
+      return response(R"({"content":{}})");
+    if (url.ends_with("/similar/?count=10"))
+      return response(R"({"results":[]})");
+    unexpected = true;
+    return HTTPResponse{404, {}};
+  });
+  int completed = 0;
+  auto comments = [&](Result<std::vector<Comment>> result) {
+    check(result && result.value.size() == 1 && result.value.front().id == "5" &&
+          result.value.front().isLiked == true && result.value.front().childrenCount == 2,
+          "v3 comments");
+    ++completed;
+  };
+  services->comments("7", false, comments);
+  services->comments("42", true, comments);
+  services->commentReplies("5", comments);
+  auto success = [&](auto result) {
+    check(bool(result), "API request failed");
+    ++completed;
+  };
+  services->tags(success);
+  services->similarTitles("test", success);
+  services->voteComment("5", true, success);
+  waitUntil([&] { return completed == 6; });
+  check(reads == 5 && votes == 1 && !unexpected, "stored token before profile");
+
+  Chapter chapter;
+  chapter.id = "42";
+  chapter.isAvailable = false;
+  int unlocked = 0;
+  auto payment = std::make_shared<MangaPaymentViewModel>(chapter, services, [&] { ++unlocked; });
+  payment->pay();
+  payment->pay();
+  bool blocked = false;
+  services->buyChapter("42", [&](auto result) { blocked = !result; });
+  check(blocked, "duplicate purchase across readers");
+  waitUntil([&] { return payment->state.value().kind == ViewModelState::Kind::error; });
+  check(!unlocked && purchases == 1, "duplicate or rejected purchase");
+  auto dismiss = payment->state.value().task;
+  dismiss();
+  payment->pay();
+  waitUntil([&] { return unlocked && services->account.value(); });
+  check(unlocked == 1 && purchases == 2, "confirmed purchase");
+  auto rejected = [&](Result<bool> result) {
+    check(!result && !result.value, "unauthorized write");
+    ++completed;
+  };
+  services->buyChapter("42", rejected);
+  waitUntil([&] { return completed == 7; });
+  check(token.empty(), "expired purchase token");
+  guest = true;
+  services->buyChapter("42", rejected);
+  services->voteComment("5", true, rejected);
+  services->comments("7", false, comments);
+  waitUntil([&] { return completed == 10; });
+  check(purchases == 3 && votes == 1 && reads == 6 && !unexpected, "guest API access");
+}
+
 int main() {
   NXKit::DispatchQueue::main();
   const auto root = fs::temp_directory_path() /
@@ -125,6 +221,7 @@ int main() {
     check(fs::create_directory(root), "test directory");
     for (auto order : {Order::catalogFirst, Order::profileFirst, Order::expired, Order::guest})
       run(order, root);
+    checkAPI(root);
     fs::remove_all(root);
     std::cout << "Catalog startup tests passed\n";
   } catch (const std::exception &error) {

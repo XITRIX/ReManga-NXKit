@@ -288,9 +288,21 @@ void MangaReaderViewController::stateDidChange(const ViewModelState &state) {
     overlayViewController->view()->removeFromSuperview();
     overlayViewController->removeFromParent();
   }
+  const auto index = viewModel->currentChapter.value();
+  auto purchased = [weak = std::weak_ptr<MangaReaderViewModel>(viewModel), index,
+                    notify = viewModel->chapterPurchased,
+                    id = viewModel->chapters[index].id] {
+    if (notify)
+      notify(id);
+    if (auto reader = weak.lock()) {
+      reader->chapters[index].isAvailable = true;
+      if (reader->currentChapter.value() == index)
+        reader->loadPages();
+    }
+  };
   overlayViewController = new_shared<MangaPaymentViewController>(
       std::make_shared<MangaPaymentViewModel>(
-          viewModel->chapters[viewModel->currentChapter.value()]));
+          viewModel->chapters[index], viewModel->services, std::move(purchased)));
   attachOverlayViewController(overlayViewController);
 }
 void MangaReaderViewController::attachOverlayViewController(

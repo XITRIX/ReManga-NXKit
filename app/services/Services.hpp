@@ -41,6 +41,8 @@ public:
   void similarTitles(std::string slug, Completion<std::vector<Manga>>);
   void chapters(std::string branch, int page, Completion<ChapterList>);
   void pages(std::string chapter, bool offline, Completion<std::vector<Page>>);
+  void buyChapter(std::string id, Completion<bool>);
+  void voteComment(std::string id, bool like, Completion<bool>);
   void comments(std::string id, bool chapter, Completion<std::vector<Comment>>,
                 int page = 1, int count = 20);
   void commentReplies(std::string, Completion<std::vector<Comment>>,
@@ -84,7 +86,8 @@ private:
   bool _stopping = false;
   void work(std::function<void()>);
   std::vector<std::byte> request(const std::string &);
-  Json requestJSON(const std::string &);
+  template <class T, class Parser>
+  void apiGet(std::string url, Parser, Completion<T>);
   std::vector<std::byte> request(const HTTPRequest &);
   Json requestJSON(const HTTPRequest &);
   template <class T, class Work>
@@ -108,6 +111,7 @@ private:
   std::unordered_map<std::string,
                      std::vector<Completion<std::shared_ptr<NXKit::UIImage>>>>
       _pendingImages;
+  std::set<std::string> _activePurchases;
   std::set<std::string> _activeDownloads;
   std::unordered_map<std::string, std::string> _fallbacks;
 };

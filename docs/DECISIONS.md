@@ -19,12 +19,12 @@ All new framework paths below are **minimum working scenario implementations**, 
 | Activity/segmented/color picker | Actual SDK components; source call sites retained. | Color picker is an RGBA-slider prototype, without Apple's grid/spectrum/eyedropper. Segmented selection uses the shared NXKit LiquidLens. The activity indicator draws eight constant-width radial blades with a sweeping opacity trail. |
 | Visual effects | Source material calls use the existing portable BackdropEffectView; configured capsule radii now reach the actual material shaders. | A full UIVisualEffectView/contentView facade is still missing. Uneven material optical contours remain approximate. |
 | Shape/gradient/pinch | SDK gradient and shape layers/path snapshots, trim/animations, two-touch pinch and multiple gesture targets. | Conic/path morph/dash features and exact native pinch thresholds/pair replacement absent. |
-| Alerts/payment | SDK alert-style UIAlertController/actions; source paid overlay and confirmation. | Action sheets absent. Authenticated payment is not ported; unauthenticated payment reports authorization required. No test executes a purchase. |
+| Alerts/payment | SDK alert-style UIAlertController/actions; source paid overlay and confirmation. | Action sheets absent. Confirmed purchases require a token and a successful billing response. Tests use simulated billing. |
 | App dependencies | Source-shaped MVVM helpers, UIImageColors/FluidGradient ports, measured TagListView packing and HTML helper. | HTML parser supports text/bold/breaks/paragraphs, not arbitrary CSS/tables/links/attachments. The source capitalizedSentence helper covers Latin/Cyrillic backend tag names; general locale-sensitive casing, marquee scrolling and complete third-party behavior remain absent. |
 | UIKit launch definition | Existing minimal link adapter in app/NXKitCompatibility.cpp. | Move default hook into SDK after accounting for legacy consumers. |
 | Symbols | Native provider first; explicit consumer fallback assets for other platforms. | Authored fallback glyphs are visibly different; no claim that SF Symbols are available on Switch. |
 | Network/cache | Portable application services, strict HTTPS, bounded retries, image coalescing/cache and downloaded chapter manifests. | Production cancellation, memory-pressure behavior, pause/resume/background downloads incomplete. |
-| Auth/providers | Re:Manga email login follows the Swift endpoints. A successful current-account request supplies the profile. Apple builds store the access token in Keychain. Portable builds keep it in memory for the session. | Social login, likes, purchases, NewManga and MangaDex remain separate source ports. |
+| Auth/providers | Re:Manga email login follows the Swift endpoints. A successful current-account request supplies the profile. Apple builds store the access token in Keychain. Portable builds keep it in memory for the session. | Social login, chapter likes, NewManga and MangaDex remain separate source ports. |
 
 Original send/reply buttons that have no bound action in the Swift source remain unbound; this port does not invent posting behavior. Native XIB files are reference authorities, not instructions to import Apple's nib format or hardcode an iPhone size.
 
@@ -619,3 +619,83 @@ the same account generation resolves bookmark names on existing cell models.
 A session change invalidates pending requests and reloads the list. A 401
 also signals sign-out when the profile has not arrived yet, allowing a guest
 request to replace the rejected request.
+
+### Catalog scrolling and pagination
+
+Preserve the visible cells when the deduplicated Catalog models extend the
+current snapshot with an identical prefix. Replacements, removals and
+reordering still apply the whole snapshot. Request the next page when less
+than one viewport remains, matching the collection's lookahead. The shared
+NXKit blur renderer accepts the built-in collection cell layer because its
+focus transform uses ordinary canvas operations. The existing checks for
+custom drawing, masks and opacity still apply to the subtree.
+
+## 2026-12-23 Live navigation transitions
+
+Both mounted controllers can present new data throughout a swipe, including
+while the user holds the gesture still. The previous controller receives
+its existing appearance callback at swipe start. The transition does not
+trigger an extra network request or retain page images across frames.
+NXKit draws eligible opaque collection pages into fresh 1.5× surfaces
+on displays above 2× during the transition. It draws the dimming fill
+with animated color alpha to avoid a full-page opacity group. The navigation
+bar and outer clipping retain native resolution.
+
+## 2026-12-23 Glass tint during menu and zoom transitions
+
+Use the existing morph progress to resolve one tint for the source, moving
+button glass and presented pane. An untinted endpoint fades the other hue
+to zero coverage. The temporary rendering override keeps each member's
+interaction and shape independent and leaves configured effects intact.
+Group material selection uses the same tint as the shader. This prevents
+the shrinking button from retaining accent priority over a neutral menu.
+
+## 2026-12-23 Navigation glass above scrolled content
+
+Clip the top pocket's backdrop pass to exclude the live glass outlines of
+leading and trailing bar items. Resolve both the host and the item through
+their presentation layers so the cutout follows movement. Keep the existing
+content fade and the glass material's own optical processing.
+
+## 2026-12-23 Status bar tap
+
+The iOS backend forwards the system scroll-to-top gesture through a
+transparent native receiver that ignores ordinary touch hit testing.
+UIKitCore selects the active controller's top-edge content scroll view.
+It animates the vertical offset to the live container minimum, which
+includes the space needed to expand collapsed navigation accessories.
+
+## 2026-12-23 Repeated tab taps
+
+A user reselecting a tab performs one action after delegate approval.
+A deeper stack pops to root. A root or plain tab uses the status bar's
+top-edge scroll action. Programmatic selection and dragging the indicator
+back to the original tab preserve the stack.
+
+## 2026-12-23 Status bar touch filtering
+
+The system scroll callback carries no location. A passive iOS window
+recognizer compares the contact origin with the current status bar frame.
+Suppress a simultaneous system scroll during an app touch and for 80 ms
+after release. An observed new status bar contact clears that interval.
+Tab reselection bypasses this platform filter.
+
+## 2026-12-23 Manga details row interaction
+
+Use MangaDetailsViewModel::shouldSelectModel for row highlighting,
+selection, focus and Select All. Only chapter rows have an action on the
+outer collection. Require a reader callback in reading mode and retain
+the existing unlock and progress checks for downloads. Embedded controls
+and the similar-title collection handle their own input.
+
+## Comments and authenticated API requests, 2026-12-23
+
+API reads snapshot the current bearer token before worker dispatch, including
+during profile restoration. Media downloads never receive account credentials.
+The retired v2 comments route returned HTTP 404. Use v3 threaded targets and
+reply IDs, preserving the existing escaped HTML handling for comment text.
+
+Only explicit payment confirmation submits the billing POST. Reject concurrent
+purchases of the same chapter and never retry a write automatically. Require
+the Swift client's success marker before refreshing the account, updating
+the corresponding chapter in Details and loading pages in the active reader.
