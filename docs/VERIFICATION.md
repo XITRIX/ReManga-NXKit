@@ -2171,3 +2171,24 @@ rejection, success with profile refresh and HTTP 401 session expiry.
 
 The signed RelWithDebInfo iOS build installed and launched on the paired iPhone.
 Device verification covered launch only.
+
+## Alert controller, 2026-12-23
+
+The NXKit reference comparison ran on iPhone 17 Pro simulator, iOS 27.0 (24A434). It covered alert and sheet dismissal, preferred actions, the long-title stack, dark appearance and text fields above the software keyboard. These were isolated Demo scenarios. No credentials or payment were submitted.
+
+The signed RelWithDebInfo ReManga iOS build installed and launched on the paired iPhone. Device verification covered launch only.
+
+## Glass transitions, 2026-12-23
+
+The NXKit comparison app on iPhone 17 Pro simulator, iOS 27.0 (24A434),
+retained stripe detail under the alert during entry and exit. Native effect-only
+probes with and without interaction kept the content visible. The alert and
+glass raster suites passed. Touch captures showed Continue dismissing the
+alert and outside taps dismissing only the sheet.
+
+## Glass foreground blending, 2026-12-23
+
+On iPhone 17 Pro simulator (iOS 27.0, 24A434), the SDK alert's destructive
+text matched native RGB (255,104,107) in dark appearance and measured
+(233,40,44) against (233,40,45) in light appearance. The dark message
+matched (109,109,109). See NXKit AlertComparison modes 17–19.

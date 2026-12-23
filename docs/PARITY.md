@@ -381,3 +381,12 @@ An empty title thread and a failed initial request now have distinct messages.
 The existing vote buttons use authenticated writes. Comment composition remains
 unfinished. The chapter confirmation uses the account balance when available.
 Live voting, billing and signed-in UI parity have not been verified.
+
+## Alert controller, 2026-12-23
+
+The app uses the shared iOS 27-style alert presentation for sign-in, errors and payment confirmation. Anchored popovers and exact material rendering remain incomplete.
+
+## Alert transition, 2026-12-23
+
+The alert now animates interactive glass and foreground content separately.
+The iOS 27 simulator comparison still shows small tint and font differences.

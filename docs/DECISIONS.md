@@ -19,7 +19,7 @@ All new framework paths below are **minimum working scenario implementations**, 
 | Activity/segmented/color picker | Actual SDK components; source call sites retained. | Color picker is an RGBA-slider prototype, without Apple's grid/spectrum/eyedropper. Segmented selection uses the shared NXKit LiquidLens. The activity indicator draws eight constant-width radial blades with a sweeping opacity trail. |
 | Visual effects | Source material calls use the existing portable BackdropEffectView; configured capsule radii now reach the actual material shaders. | A full UIVisualEffectView/contentView facade is still missing. Uneven material optical contours remain approximate. |
 | Shape/gradient/pinch | SDK gradient and shape layers/path snapshots, trim/animations, two-touch pinch and multiple gesture targets. | Conic/path morph/dash features and exact native pinch thresholds/pair replacement absent. |
-| Alerts/payment | SDK alert-style UIAlertController/actions; source paid overlay and confirmation. | Action sheets absent. Confirmed purchases require a token and a successful billing response. Tests use simulated billing. |
+| Alerts/payment | SDK alert-style UIAlertController/actions; source paid overlay and confirmation. | Unanchored action sheets use the shared SDK presentation. Confirmed purchases require a token and a successful billing response. Tests use simulated billing. |
 | App dependencies | Source-shaped MVVM helpers, UIImageColors/FluidGradient ports, measured TagListView packing and HTML helper. | HTML parser supports text/bold/breaks/paragraphs, not arbitrary CSS/tables/links/attachments. The source capitalizedSentence helper covers Latin/Cyrillic backend tag names; general locale-sensitive casing, marquee scrolling and complete third-party behavior remain absent. |
 | UIKit launch definition | Existing minimal link adapter in app/NXKitCompatibility.cpp. | Move default hook into SDK after accounting for legacy consumers. |
 | Symbols | Native provider first; explicit consumer fallback assets for other platforms. | Authored fallback glyphs are visibly different; no claim that SF Symbols are available on Switch. |
@@ -699,3 +699,9 @@ Only explicit payment confirmation submits the billing POST. Reject concurrent
 purchases of the same chapter and never retry a write automatically. Require
 the Swift client's success marker before refreshing the account, updating
 the corresponding chapter in Details and loading pages in the active reader.
+
+## Alert glass, 2026-12-23
+
+Use the SDK's interactive visual effect view. Keep the presenter live while
+the alert fades its own controls and scales the plate. The native effect
+setter alone leaves the children visible.
