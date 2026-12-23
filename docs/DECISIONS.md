@@ -601,3 +601,21 @@ scrolls through passive sections until an eligible item becomes fully
 visible or the scroll reaches its edge. The collection can hold focus
 while crossing a long gap, including when the next eligible cell has
 not been mounted yet.
+
+### Image cache maintenance at launch
+
+The services constructor snapshots downloaded chapter IDs and queues eviction on
+the existing worker pool. Image reads and downloads use the same once flag so
+eviction finishes before workers access payloads. Catalog requests, layout and
+presentation can proceed independently. Only an over-budget cache needs the
+download manifests and modification times. Read each eligible timestamp once
+before sorting to avoid filesystem calls inside the comparator.
+
+### Parallel Catalog and profile restoration
+
+Use the stored bearer token for Catalog and search as soon as services have
+loaded it. The profile request runs independently. Profile delivery within
+the same account generation resolves bookmark names on existing cell models.
+A session change invalidates pending requests and reloads the list. A 401
+also signals sign-out when the profile has not arrived yet, allowing a guest
+request to replace the rejected request.

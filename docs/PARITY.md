@@ -312,3 +312,11 @@ when the system appearance differs.
 Chapter Comments keeps loading pages for the reader's comment count.
 Visible comment cells still load avatars and show the existing indicator.
 Detached fitting cells measure text and actions without requesting avatars.
+
+Image cache eviction no longer blocks the first frame. The 256 MiB budget,
+oldest-first eviction and protection for downloaded chapters are unchanged.
+The first image request can still wait for maintenance on a worker.
+
+Catalog keeps its rows and scroll position when the saved session's profile
+arrives. Bookmark labels may appear after the content because their lookup
+requires the profile ID. Explicit sign-in and sign-out still refresh content.

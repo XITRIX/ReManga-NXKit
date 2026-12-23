@@ -36,6 +36,10 @@ private:
   int page = 1;
   bool isLoading = false, hasNext = true;
   size_t fetchGeneration = 0, searchGeneration = 0, filterGeneration = 0;
+  size_t session = 0;
+  bool loadingBookmarks = false;
+  std::optional<std::vector<ApiMangaBookmarkModel>> bookmarkTypes;
+  void updateBookmarks();
   void publishItems();
   void fetchItems();
   void fetchSearchItems();

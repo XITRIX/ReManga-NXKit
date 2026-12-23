@@ -2020,3 +2020,33 @@ installed on the iPhone 15 Pro Max running iOS 27.3 (24C5058a). CoreDevice
 confirmed installation sequences 5732 for NXKit Demo and 5740 for ReManga.
 Both launch paths matched the newly installed bundles. This deployment
 verified launch. The scrolling benchmarks above were run in Simulator.
+
+### 2026-12-23 · iPhone launch with a populated cache
+
+Measured three process launches before and after the cache change on the same
+iPhone 15 Pro Max, iOS 27.3 (24C65), arm64 RelWithDebInfo, with about 5,500
+entries in the existing image cache directory. Each launch used the regular
+app flow with the previous process terminated. Temporary steady-clock probes
+started at runApplication and ended after the first swapBuffers call.
+
+| Elapsed time in ms | Before | After |
+| --- | --- | --- |
+| Services constructor | 2335, 2266, 2509 | 2, 9, 9 |
+| First frame submitted | 2471, 2434, 2647 | 216, 195, 168 |
+
+In the optimized build the first drawable callback with a nonzero Metal
+presentation timestamp arrived at 261, 249 and 202 ms. The baseline probe
+only observed the first drawable, which could be dropped, so the comparison
+uses submission time. Measurements exclude process startup before the app
+entry point and do not measure network content readiness. Probes were removed
+after profiling. Portable model tests cover the inclusive budget boundary,
+sidecar cleanup, temporary files, eviction order and pinned downloads.
+
+### 2026-12-23 · Catalog session restoration
+
+The macOS CatalogStartupTests target uses the real main queue, services and
+Catalog view model with isolated token storage and a fixture transport. Run
+`cmake --build build/macos --target CatalogStartupTests && build/macos/CatalogStartupTests`
+after configuring macOS. Ten repeated runs passed for both response orders,
+in-place bookmark labels, one loading state and one authorized Catalog request,
+sign-out, a rejected token before profile delivery, and guest startup.

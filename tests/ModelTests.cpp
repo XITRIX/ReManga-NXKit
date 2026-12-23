@@ -1,5 +1,8 @@
 #include "model/Models.hpp"
 #include "services/Http.hpp"
+#include "services/ImageCache.hpp"
+#include <chrono>
+#include <set>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -14,8 +17,39 @@ Json fixture(const char *name) {
   f >> j;
   return j;
 }
+void testImageCache() {
+  namespace fs = std::filesystem;
+  const auto dir = fs::temp_directory_path() /
+      ("remanga-test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+  check(fs::create_directory(dir), "create temporary cache");
+  struct Cleanup {
+    fs::path path;
+    ~Cleanup() { std::error_code ec; fs::remove_all(path, ec); }
+  } cleanup{dir};
+  const auto now = fs::file_time_type::clock::now();
+  for (auto name : {"pinned", "old", "new"}) {
+    std::ofstream(dir / name) << "1234";
+    std::ofstream(dir / (std::string(name) + ".json")) << "metadata";
+  }
+  std::ofstream(dir / "pending.tmp") << "pending";
+  fs::last_write_time(dir / "pinned", now - std::chrono::hours(2));
+  fs::last_write_time(dir / "old", now - std::chrono::hours(1));
+  int reads = 0;
+  auto pins = [&] { ++reads; return std::set<std::string>{"pinned"}; };
+  trimImageCache(dir, 12, pins);
+  check(reads == 0 && fs::exists(dir / "old"), "skip maintenance at budget");
+  trimImageCache(dir, 8, pins);
+  check(reads == 1 && !fs::exists(dir / "old") && !fs::exists(dir / "old.json"),
+        "evict oldest unpinned payload and sidecar");
+  check(fs::exists(dir / "new") && fs::exists(dir / "pending.tmp"),
+        "retain newer and in-flight files");
+  trimImageCache(dir, 0, pins);
+  check(fs::exists(dir / "pinned") && fs::exists(dir / "pinned.json"),
+        "retain downloads even when over budget");
+}
 int main() {
   try {
+    testImageCache();
     auto catalog = parseCatalog(fixture("catalog.json"));
     check(catalog.items.size() == 3, "v2 catalog count");
     check(catalog.hasNext, "v2 pagination");

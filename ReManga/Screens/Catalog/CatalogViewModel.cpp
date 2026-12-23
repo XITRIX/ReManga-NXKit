@@ -1,6 +1,7 @@
 #include "CatalogViewModel.h"
 #include "Utils/Properties.h"
 #include <DispatchQueue.h>
+#include <algorithm>
 using namespace NXKit;
 namespace ReManga {
 CatalogViewModel::CatalogViewModel(std::shared_ptr<Services> services,
@@ -41,13 +42,18 @@ void CatalogViewModel::binding() {
         }
       },
       false));
-  disposeBag.push_back(api.profile().bind([weak,
-      user = api.profile().value() ? api.profile().value()->id : std::string{}](const auto &profile) mutable {
-    const auto id = profile ? profile->id : std::string{};
-    if (user == id)
-      return;
-    user = id;
+  session = api.accountGeneration();
+  disposeBag.push_back(api.profile().bind([weak](const auto &) {
     if (auto self = weak.lock()) {
+      // Restoring a profile for the token already used by this page only
+      // supplies the user ID needed to resolve bookmark labels.
+      if (self->session == self->api.accountGeneration()) {
+        self->updateBookmarks();
+        return;
+      }
+      self->session = self->api.accountGeneration();
+      self->bookmarkTypes.reset();
+      self->loadingBookmarks = false;
       ++self->searchGeneration;
       self->searchItems.accept({});
       self->resetVM();
@@ -57,7 +63,44 @@ void CatalogViewModel::binding() {
   }, false));
   resetVM();
 }
+void CatalogViewModel::updateBookmarks() {
+  if (!api.profile().value() || loadingBookmarks)
+    return;
+  bool needsTypes = false;
+  for (const auto *models : {&allItems.value(), &searchItems.value()}) {
+    for (const auto &cell : *models) {
+      auto &manga = cell->model;
+      if (manga.bookmarkType.empty() || !manga.bookmarkName.empty())
+        continue;
+      if (!bookmarkTypes) {
+        needsTypes = true;
+        break;
+      }
+      const auto type = std::find_if(bookmarkTypes->begin(), bookmarkTypes->end(),
+          [&](const auto &t) { return t.id == manga.bookmarkType || t.name == manga.bookmarkType; });
+      if (type != bookmarkTypes->end()) {
+        manga.bookmarkName = type->name;
+        cell->bookmark.accept(type->name);
+      }
+    }
+  }
+  if (!needsTypes)
+    return;
+  loadingBookmarks = true;
+  auto weak = std::weak_ptr<CatalogViewModel>(
+      std::static_pointer_cast<CatalogViewModel>(shared_from_this()));
+  api.fetchBookmarkTypes([weak, generation = session](auto result) {
+    if (auto self = weak.lock(); self && self->session == generation) {
+      self->loadingBookmarks = false;
+      if (result) {
+        self->bookmarkTypes = std::move(result.value);
+        self->updateBookmarks();
+      }
+    }
+  });
+}
 void CatalogViewModel::publishItems() {
+  updateBookmarks();
   items.accept(searchQuery.value().empty() ? allItems.value()
                                            : searchItems.value());
 }

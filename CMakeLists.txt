@@ -187,3 +187,15 @@ if(PLATFORM_IOS AND PLATFORM MATCHES "^SIMULATOR" AND NOT CMAKE_GENERATOR STREQU
             --resources "${CMAKE_CURRENT_SOURCE_DIR}/app/platforms/ios"
         VERBATIM)
 endif()
+
+# Uses the real services, view model and main queue with isolated token storage.
+if(APPLE AND PLATFORM_DESKTOP)
+    add_executable(CatalogStartupTests EXCLUDE_FROM_ALL
+        tests/CatalogStartupTests.cpp app/NXKitCompatibility.cpp
+        app/services/Services.cpp app/services/Http.cpp app/model/Models.cpp
+        Libraries/UIImageColors/UIImageColors.cpp ReManga/Api/ReManga/ReMangaApi.cpp
+        ReManga/Screens/Catalog/CatalogViewModel.cpp)
+    target_include_directories(CatalogStartupTests PRIVATE
+        ReManga Libraries Libraries/MvvmFoundation Libraries/UIImageColors app ThirdParty/json)
+    target_link_libraries(CatalogStartupTests PRIVATE Xitrix::UIKit)
+endif()

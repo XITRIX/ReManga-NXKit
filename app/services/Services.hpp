@@ -30,6 +30,7 @@ public:
   BehaviorRelay<std::optional<ApiMangaUserModel>> account{std::nullopt};
   void signIn(std::string email, std::string password, Completion<bool>);
   void refreshAccount();
+  size_t accountGeneration() const { return _accountGeneration; }
   bool signOut();
   void fetchBookmarkTypes(Completion<std::vector<ApiMangaBookmarkModel>>);
   void fetchBookmarks(Completion<BookmarkLibrary>);
@@ -94,7 +95,9 @@ private:
                                      const std::string &fallback = {});
   std::filesystem::path cachePath(const std::string &) const;
   std::filesystem::path manifestPath(const std::string &) const;
-  void trimCache();
+  std::once_flag _cacheMaintenance;
+  std::vector<std::string> _launchDownloads;
+  void prepareImageCache();
   struct CachedImage {
     std::shared_ptr<NXKit::UIImage> image;
     size_t bytes;

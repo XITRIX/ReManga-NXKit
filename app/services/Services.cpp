@@ -1,4 +1,5 @@
 #include "Services.hpp"
+#include "ImageCache.hpp"
 #include "Http.hpp"
 #include "AccountToken.hpp"
 #include <DispatchQueue.h>
@@ -65,7 +66,11 @@ Services::Services(fs::path root, Transport transport, bool storesAccount)
   for (const char *field : {"history", "downloads"})
     if (!_state.contains(field) || !_state[field].is_array())
       _state[field] = Json::array();
-  trimCache();
+  // Snapshot library state before workers start. Only cache consumers need
+  // to wait for eviction, so catalog requests and the first frame can proceed.
+  for (const auto &chapter : _state["downloads"])
+    _launchDownloads.push_back(stringValue(chapter, "id"));
+  _jobs.emplace_back([this] { prepareImageCache(); });
   for (int i = 0; i < 4; ++i)
     _workers.emplace_back([this] {
       for (;;) {
@@ -209,8 +214,10 @@ bool Services::signOut() {
   const bool removed = !_storesAccount || storeAccountToken({});
   ++_accountGeneration;
   _refreshingAccount = false;
+  const bool hadSession = !_accessToken.empty() || account.value().has_value();
   _accessToken.clear();
-  if (account.value())
+  // Expiry can precede the first profile response. Notify Catalog even then.
+  if (hadSession)
     account.accept(std::nullopt);
   return removed;
 }
@@ -292,6 +299,7 @@ fs::path Services::manifestPath(const std::string &id) const {
 }
 std::vector<std::byte> Services::cachedBytes(const std::string &url,
                                              const std::string &fallback) {
+  prepareImageCache();
   const auto path = cachePath(url);
   // URL metadata prevents a hash collision from binding an unrelated image.
   auto meta = readJSON(path.string() + ".json");
@@ -334,31 +342,23 @@ std::vector<std::byte> Services::cachedBytes(const std::string &url,
   }
   return bytes;
 }
-void Services::trimCache() {
-  std::set<std::string> pinned;
-  for (const auto &chapter : _state["downloads"])
-    for (const auto &p :
-         readJSON(manifestPath(stringValue(chapter, "id")), Json::array()))
-      pinned.insert(cachePath(stringValue(p, "url")).filename().string());
-  std::vector<fs::directory_entry> files;
-  uintmax_t size = 0;
-  for (const auto &e : fs::directory_iterator(_root / "cache"))
-    if (e.is_regular_file() && e.path().extension().empty()) {
-      files.push_back(e);
-      size += e.file_size();
+void Services::prepareImageCache() {
+  std::call_once(_cacheMaintenance, [this] {
+    try {
+      trimImageCache(_root / "cache", 256 * 1024 * 1024, [this] {
+        std::set<std::string> pinned;
+        for (const auto &id : _launchDownloads)
+          for (const auto &page : readJSON(manifestPath(id), Json::array()))
+            pinned.insert(cachePath(stringValue(page, "url")).filename().string());
+        return pinned;
+      });
+    } catch (const std::exception &error) {
+      // A file can disappear during a user-initiated download removal.
+      // Leave any remaining eviction for the next launch.
+      SDL_Log("ReManga cache maintenance skipped: %s", error.what());
     }
-  std::sort(files.begin(), files.end(), [](auto &a, auto &b) {
-    return a.last_write_time() < b.last_write_time();
+    _launchDownloads.clear();
   });
-  for (const auto &e : files) {
-    if (size <= 256 * 1024 * 1024)
-      break;
-    if (pinned.contains(e.path().filename().string()))
-      continue;
-    size -= e.file_size();
-    fs::remove(e.path());
-    fs::remove(e.path().string() + ".json");
-  }
 }
 void Services::catalog(int page, std::string query, std::string sort,
                        std::vector<Tag> filters, Completion<CatalogPage> done) {
@@ -368,29 +368,11 @@ void Services::catalog(int page, std::string query, std::string sort,
   url += "&page=" + std::to_string(page);
   for (const auto &filter : filters)
     url += "&" + encode(filter.kind) + "=" + encode(filter.id);
-  if (account.value()) {
-    accountRequest<CatalogPage>([this, url = std::move(url), userID = account.value()->id](
-        const auto &authorization) {
-      auto result = parseCatalog(requestJSON({url, HTTPMethod::get, {}, authorization}));
-      if (std::none_of(result.items.begin(), result.items.end(),
-                      [](const auto &item) { return !item.bookmarkType.empty(); }))
-        return result;
-      try {
-        const auto types = bookmarkTypesFor(userID, authorization);
-        for (auto &item : result.items) {
-          const auto type = std::find_if(types.begin(), types.end(), [&](const auto &value) {
-            return item.bookmarkType == value.id || item.bookmarkType == value.name;
-          });
-          if (type != types.end())
-            item.bookmarkName = type->name;
-        }
-      } catch (const StatusError &error) {
-        if (error.status == 401)
-          throw;
-      } catch (const std::exception &) {
-        // The catalog remains usable if the optional badge lookup fails.
-      }
-      return result;
+  // Keychain restoration precedes profile delivery. The catalog only needs
+  // the bearer token, so it can start alongside users/current/.
+  if (!_accessToken.empty()) {
+    accountRequest<CatalogPage>([this, url = std::move(url)](const auto &authorization) {
+      return parseCatalog(requestJSON({url, HTTPMethod::get, {}, authorization}));
     }, std::move(done));
     return;
   }

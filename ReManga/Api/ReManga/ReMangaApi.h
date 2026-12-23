@@ -12,6 +12,10 @@ public:
   }
   std::vector<ApiMangaIdModel> fetchSortingTypes() const;
   auto profile() const { return services->account; }
+  size_t accountGeneration() const { return services->accountGeneration(); }
+  void fetchBookmarkTypes(Completion<std::vector<ApiMangaBookmarkModel>> done) {
+    services->fetchBookmarkTypes(std::move(done));
+  }
   void fetchCatalog(int page, std::vector<Tag> filters, ApiMangaIdModel sorting,
                     Completion<CatalogPage> completion);
   void fetchSearch(std::string query, int page, ApiMangaIdModel sorting,
