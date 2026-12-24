@@ -6,8 +6,8 @@
 #include "include/effects/SkGradient.h"
 #include "include/effects/SkImageFilters.h"
 #include <CADisplayLink.h>
-#include <Timer.h>
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <random>
 using namespace NXKit;
@@ -61,7 +61,11 @@ class FluidLayer : public CALayer {
   std::vector<Blob> blobs;
   NXFloat speed, blur;
   std::mt19937 random{std::random_device{}()};
-  Timer clock;
+  using Clock = std::chrono::steady_clock;
+  Clock::time_point start = Clock::now();
+  double elapsed() const {
+    return std::chrono::duration<double>(Clock::now() - start).count();
+  }
   NXFloat uniform(NXFloat a, NXFloat b) {
     return std::uniform_real_distribution<NXFloat>(a, b)(random);
   }
@@ -116,13 +120,13 @@ public:
   }
   FluidLayer(FluidLayer *other)
       : CALayer(other), blobs(other->blobs), speed(other->speed),
-        blur(other->blur), random(other->random), clock(other->clock) {}
+        blur(other->blur), random(other->random), start(other->start) {}
   std::shared_ptr<CALayer> copy() override {
     return new_shared<FluidLayer>(this);
   }
   void tick() {
-    const auto time = (Timer() - clock) / 1000.;
-    if (speed <= 0)
+    const auto time = elapsed();
+    if (bounds().width() <= 0 || bounds().height() <= 0)
       return;
     for (auto &blob : blobs)
       if (time >= blob.next) {
@@ -134,7 +138,7 @@ public:
     setNeedsDisplay();
   }
   void draw(SkCanvas *canvas) override {
-    const auto time = (Timer() - clock) / 1000.;
+    const auto time = elapsed();
     const auto size = bounds().size;
     if (size.width <= 0 || size.height <= 0)
       return;
@@ -182,10 +186,14 @@ public:
                                           std::move(highlights), speed, blur)) {
     setClipsToBounds(true);
     setBackgroundColor(UIColor::systemBackground);
+    if (speed <= 0) return;
     link =
         std::make_unique<CADisplayLink>([weak = weak_from_base<FluidView>()] {
-          if (auto self = weak.lock(); self && self->window())
-            std::static_pointer_cast<FluidLayer>(self->layer())->tick();
+          const auto self = weak.lock();
+          if (!self || !self->window()) return;
+          for (std::shared_ptr<UIView> view = self; view; view = view->superview().lock())
+            if (view->isHidden() || view->alpha() < .01f) return;
+          std::static_pointer_cast<FluidLayer>(self->layer())->tick();
         });
   }
 };

@@ -1,4 +1,5 @@
 #include "MangaReaderPageCell.h"
+#include <DispatchQueue.h>
 using namespace NXKit;
 namespace ReManga {
 std::shared_ptr<UICollectionViewCell>
@@ -23,11 +24,15 @@ void MangaReaderPageCell::setup(
     const std::shared_ptr<MangaReaderPageViewModel> &vm) {
   disposeBag.clear();
   MvvmCollectionViewCell::setup(vm);
-  disposeBag.push_back(
-      vm->imageSize.bind([weak = weak_from_base<MangaReaderPageCell>()](auto) {
-        if (auto self = weak.lock())
-          self->invalidateIntrinsicContentSize();
-      }));
+  // Cached images can correct the aspect ratio before the collection attaches
+  // this cell. Invalidate once attached, and skip the relay's initial value.
+  disposeBag.push_back(vm->imageSize.bind(
+      [weak = weak_from_base<MangaReaderPageCell>()](auto) {
+        DispatchQueue::main()->async([weak] {
+          if (auto self = weak.lock())
+            self->invalidateIntrinsicContentSize();
+        });
+      }, false));
   disposeBag.push_back(vm->imageUrl.bind(
       [weak = weak_from_base<MangaReaderPageCell>()](const auto &url) {
         if (auto self = weak.lock()) {
@@ -62,14 +67,7 @@ void MangaReaderPageCell::prepareForReuse() {
 void MangaReaderPageCell::layoutSubviews() {
   MvvmCollectionViewCell::layoutSubviews();
   const auto bounds = contentView()->bounds();
-  const auto guide = traitCollection() &&
-                             traitCollection()->horizontalSizeClass() ==
-                                 UIUserInterfaceSizeClass::regular
-                         ? contentView()->layoutMarginsGuide()
-                         : contentView()->safeAreaLayoutGuide();
-  const auto horizontal = guide->layoutFrame();
-  imageView->setFrame({horizontal.minX(), bounds.minY(), horizontal.width(),
-                       bounds.height()});
+  imageView->setFrame(bounds);
   const auto spinner = activityView->sizeThatFits(bounds.size);
   activityView->setFrame({(bounds.width() - spinner.width) / 2,
                           (bounds.height() - spinner.height) / 2,

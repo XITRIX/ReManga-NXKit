@@ -705,3 +705,138 @@ the corresponding chapter in Details and loading pages in the active reader.
 Use the SDK's interactive visual effect view. Keep the presenter live while
 the alert fades its own controls and scales the plate. The native effect
 setter alone leaves the children visible.
+
+## Alert tracking and feedback, 2026-12-24
+
+The SDK retains the initiating touch and moves the highlight between alert
+actions. UISelectionFeedbackGenerator reports a change only when the enabled
+target changes. The iOS backend attaches UIKit feedback to the SDL window
+and converts local points into window coordinates. SDL rumble approximates
+the feedback on other platforms.
+
+## Alert reselection and menu feedback, 2026-12-24
+
+Use the current highlighted action to detect entries. Leaving clears the
+target, so reentering the same action emits a new selection event. Menu
+presentation prepares selection feedback silently. Dragging into
+an enabled row requests selection feedback. Row rebuilds stay silent.
+
+### 2026-12-24 — Alert highlight blending
+
+Keep semantic title colors in the SDK alert text transformer so glass can blend over the live pressed fill. Ordinary button configuration stays unchanged.
+
+### 2026-12-24 — Alert panel tracking and silent menus
+
+The alert glass panel tracks touches forwarded from passive content. Buttons and text fields retain their own tracking. A shared target supplies highlight and selection feedback.
+
+### Navigation rubber-banding — 2026-12-24
+
+Use the top scroll view’s actual overscroll to position the expanded navigation rows. Keep this extra height out of the child safe area and saved collapse position so it cannot change the spring endpoint.
+
+### Scroll position during resize — 2026-12-24
+
+On resize, preserve the leading visible item by index path and the fraction clipped under the adjusted inset. Use content fractions for plain scroll views and when no item can be matched. Reflow retires inertia if the offset needs to move. Keep already collapsed navigation rows collapsed when their combined height changes.
+
+## Text editing · 24 December 2026
+
+Search, alert fields and multiline editors use the shared NXKit text input
+model. Automatic presentation chooses inline editing on iOS. The platform
+keyboard client exchanges text, traits and selection with NXKit. NXKit owns
+the visible layout and hit testing. An explicit overlay keeps the draft on
+the system side until the user submits it.
+
+### 2026-12-24 · Text selection and system services
+
+NXKit draws the selection handles after the editor's local clip. Parent
+clipping and scrolling still apply. The iOS keyboard responder supplies
+UIEditMenuInteraction commands, and UITextLoupeSession samples the visible
+content view. The app does not maintain its own list of system services.
+
+### 2026-12-24 · Handle drags during Writing Tools
+
+NXKit owns the selection while the finger is moving. During Writing Tools
+it publishes the range to UIKit at the end of the drag. Keyboard traits
+are independent of selection updates. Native document edits still pass
+through the text delegate.
+
+### 2026-12-24 · Scroll views and text input
+
+Manga details and reader comments opt into interactive keyboard dismissal.
+Vertical bounce allows the same gesture on short comment lists. UIKit
+drives the iOS keyboard transition, while NXKit owns scrolling and caret
+geometry. Other scroll views retain the default dismissal mode of none.
+Focus prefers the full editor. Typing reveals the nearest reachable caret
+without expanding content insets or the scrollable range.
+
+### 2026-12-24 · Manga details comment touch area
+
+Keep the native XIB's noninteractive placeholder and use text container
+insets for the existing padding. The editor spans the rounded container from
+the leading edge to the Send button. Measure line height independently of
+the previous centering insets so the cell can shrink as well as grow.
+
+## 2026-12-24 — Navigation input during slides
+
+Use UIKit's final destination coordinates for push and pop input. The
+temporary departing host stops accepting touches. Both pages remain live
+and the existing animation timing and 120 Hz request are unchanged.
+
+## 2026-12-24 — Manga Details background power use
+
+The 10 Hz redraw limit made the fluid background visibly jump between
+poses. Let the visible gradient request each scheduled frame again. Its
+speed controls the spring motion independently of the display cadence.
+Retain the monotonic clock and skip work for detached or hidden hierarchies,
+empty bounds and static gradients. The earlier savings on visible Details
+were specific to the discarded 10 Hz version.
+
+## 2026-12-24 — Catalog search focus
+
+Keep the activation callbacks, first-responder change and model layout
+synchronous. On iOS only, when editing activates search, pace the first
+two distinct animation samples together across the navigation bar, search
+field and content. This prevents native keyboard activation and initial
+keyboard layout from consuming most of the transition. A delayed start
+can extend the wall time to completion. The normal clock remains in use
+for dismissal and independent animations. Preserve full-resolution content
+throughout. A reduced-density grid trial gave inconsistent GPU savings.
+
+## Reader chapter controls · 24 December 2026
+
+Keep chapter navigation in the existing title view. Split the glass pill into three contiguous tap targets. NXKit passes touches through empty space in the side-item container and positions a long menu using its laid-out checked row.
+
+## Reader comments sheet · 24 December 2026
+
+Use the NXKit keyboard layout guide for the comment composer. Keep the 8-point bottom constraint from the Swift XIB and count the keyboard overlap only once in the list and scroll indicator insets. The sheet temporarily extends its frame for editing without changing the selected detent.
+
+## Interactive keyboard dismissal · 24 December 2026
+
+Use the native keyboard guide while the iOS scroll pan changes. Let the system frame notification drive release and cancellation. An interactive comments scroll cannot transfer the same pan to sheet detent dragging while the focused editor has a docked keyboard.
+
+## Reader comments performance · 24 December 2026
+
+Keep the live reader and sheet. Blend the sheet filter at its existing restore and apply dimmer opacity directly to its fill. Keep the Swift reader’s comment fetching and total count. Add rows to the collection in small batches up to two viewports beyond the visible edge. Scrolling and resizing resume preparation as needed.
+
+## Reader comments live glass · 24 December 2026
+
+Use the live canvas as the input to native glass and group filters. Each draw retains its own output clip and blend mode. Reuse matching reductions within that draw and skip key and fill lighting only where both bands are zero. No screen snapshots, changes to sampling density, or refresh caps were introduced.
+
+## Comments sheet GPU sampling · 24 December 2026
+
+Use clamp sampling on the packed native blur atlas. The shader already restricts each tap to the selected tile's texel centers. Bounding the atlas by the tiles actually emitted avoids repeated transparent-border math. Keep the existing capture density, filter taps and full-resolution output. The general-purpose backdrop path still supports transparent samples outside its domain.
+
+## Reader control compositing · 24 December 2026
+
+For pixel-aligned glass controls, pass the preceding blur texture directly to the next reduction shader. Preserve its signed origin, bilinear filtering and transparent exterior. The intermediate target already bounds the output. This avoids drawing a filtered layer and copying it back at each step. Fractional transforms and complex clips keep the existing deferred path. No new snapshots or cross-frame content reuse. Keep hardware antialiasing on iOS. A raster-only diagnostic hurt drag performance.
+
+## Reader page width and comment editing · 24 December 2026
+
+The reader reserves the safe or readable column through flow layout section
+insets. Cell sizing and image layout therefore share one width, while gestures
+still cover the viewport. A cached image can correct page metadata during cell
+setup, so the cell requests relayout on the next main queue turn after attachment.
+
+The comment editor fills the rounded field. Its placeholder passes touches
+through and the send button remains above the editor. Text padding stays fixed
+as the draft grows. The normal layout pass updates the text and field together
+without starting a separate animation for each keystroke.

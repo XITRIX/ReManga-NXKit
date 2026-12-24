@@ -30,10 +30,12 @@ MangaDetailsMakeCommentCell::MangaDetailsMakeCommentCell() {
   textView = new_shared<UITextView>();
   textView->setFont(UIFont::systemFontOfSize(15));
   textView->setScrollEnabled(false);
+  textView->setTextContainerInset({8, 8, 8, 16});
   textView->setContentInsetAdjustmentBehavior(
       UIScrollViewContentInsetAdjustmentBehavior::never);
   commentContainer->addSubview(textView);
   placeholderLabel = new_shared<UILabel>();
+  placeholderLabel->setUserInteractionEnabled(false);
   placeholderLabel->setText("Написать комментарий");
   placeholderLabel->setFont(UIFont::systemFontOfSize(15));
   placeholderLabel->setTextColor(UIColor::secondaryLabel);
@@ -62,13 +64,17 @@ void MangaDetailsMakeCommentCell::setup(
         }
       }));
 }
+// Measure the lines independently of the centering insets from the last layout.
+static NXFloat lineBlockHeight(UITextView &editor, NXFloat width) {
+  const auto insets = editor.textContainerInset();
+  return editor.sizeThatFits({width, 10000}).height - insets.top - insets.bottom;
+}
 NXSize MangaDetailsMakeCommentCell::sizeThatFits(NXSize s) {
   const auto m = contentView()->layoutMargins();
   const auto button = sendButton->sizeThatFits({1000, 1000});
   const auto width =
-      std::max(0.f, s.width - m.left - m.right - button.width - 32);
-  auto text = textView->sizeThatFits({width, 10000});
-  return {s.width, std::max(44.f, text.height) + 16};
+      std::max(0.f, s.width - m.left - m.right - button.width - 8);
+  return {s.width, std::max(44.f, lineBlockHeight(*textView, width) + 16) + 16};
 }
 void MangaDetailsMakeCommentCell::layoutSubviews() {
   MvvmCollectionViewListCell::layoutSubviews();
@@ -82,11 +88,13 @@ void MangaDetailsMakeCommentCell::layoutSubviews() {
   sendButton->setFrame({c.width() - 8 - button.width,
                         c.height() - 8 - button.height, button.width,
                         button.height});
-  const auto width = std::max(0.f, c.width() - button.width - 32);
-  const auto text = textView->sizeThatFits({width, 10000});
-  textView->setFrame({8, (c.height() - text.height) / 2, width, text.height});
+  // Put the padding inside the editor so its entire visible area takes taps.
+  const auto width = std::max(0.f, sendButton->frame().minX());
+  const auto padding = std::max(0.f, (c.height() - lineBlockHeight(*textView, width)) / 2);
+  textView->setTextContainerInset({padding, 8, padding, 16});
+  textView->setFrame({0, 0, width, c.height()});
   const auto ph = placeholderLabel->sizeThatFits({width, 1000});
   placeholderLabel->setFrame(
-      {12, (c.height() - ph.height) / 2, std::max(0.f, width - 8), ph.height});
+      {12, (c.height() - ph.height) / 2, std::max(0.f, width - 32), ph.height});
 }
 } // namespace ReManga

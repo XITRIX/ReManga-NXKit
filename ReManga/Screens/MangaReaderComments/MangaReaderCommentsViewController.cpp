@@ -5,6 +5,14 @@
 using namespace NXKit;
 namespace ReManga {
 namespace {
+std::shared_ptr<MvvmCollectionSectionModel> commentPrefix(
+    const MvvmCollectionSectionModel& section, std::size_t count) {
+  return std::make_shared<MvvmCollectionSectionModel>(
+      MvvmCollectionSectionModel{section.id, section.header, section.style,
+        section.showsSeparators, section.backgroundColor,
+        {section.items.begin(), section.items.begin() + count}});
+}
+
 class ReaderCommentsLayout final : public MvvmCollectionViewLayout {
 public:
   explicit ReaderCommentsLayout(const std::shared_ptr<MvvmCollectionViewDataSource>& source)
@@ -45,20 +53,15 @@ private:
 };
 }
 
-class MangaReaderCommentsViewController::Delegates : public UITextViewDelegate {
+class MangaReaderCommentsViewController::Delegates : public UITextViewDelegate, public UICollectionViewDelegate {
 public:
   std::weak_ptr<MangaReaderCommentsViewController> parent;
+  void scrollViewDidScroll(std::shared_ptr<UIScrollView>) override {
+    if (auto self = parent.lock()) self->scheduleCommentBatch();
+  }
   void textViewDidChange(const std::shared_ptr<UITextView> &text) override {
-    if (auto self = parent.lock()) {
+    if (auto self = parent.lock())
       self->viewModel->commentText.accept(text->text());
-      text->invalidateIntrinsicContentSize();
-      UIView::animate(.2, [weak = parent] {
-        if (auto self = weak.lock()) {
-          self->view()->setNeedsLayout();
-          self->view()->layoutIfNeeded();
-        }
-      });
-    }
   }
 };
 void MangaReaderCommentsViewController::viewDidLoad() {
@@ -66,6 +69,8 @@ void MangaReaderCommentsViewController::viewDidLoad() {
   collectionView = new_shared<UICollectionView>(
       NXRect{}, std::make_shared<UICollectionViewFlowLayout>());
   collectionView->setAllowsFocus(false);
+  collectionView->setAlwaysBounceVertical(true);
+  collectionView->setKeyboardDismissMode(UIScrollViewKeyboardDismissMode::interactive);
   view()->addSubview(collectionView);
   setContentScrollView(collectionView);
   dataSource = std::make_shared<MvvmCollectionViewDataSource>(collectionView);
@@ -82,13 +87,13 @@ void MangaReaderCommentsViewController::viewDidLoad() {
   commentContainer->layer()->setCornerRadius(16);
   commentContainer->layer()->setCornerCurve(CALayerCornerCurve::continuous);
   commentView->addSubview(commentContainer);
-  textView = new_shared<FlexibleTextView>();
-  textView->maxHeight = 90;
+  textView = new_shared<UITextView>();
   textView->setFont(UIFont::systemFontOfSize(15));
   textView->setContentInsetAdjustmentBehavior(
       UIScrollViewContentInsetAdjustmentBehavior::never);
   commentContainer->addSubview(textView);
   placeholderLabel = new_shared<UILabel>();
+  placeholderLabel->setUserInteractionEnabled(false);
   placeholderLabel->setText("Написать комментарий");
   placeholderLabel->setFont(UIFont::systemFontOfSize(15));
   placeholderLabel->setTextColor(UIColor::secondaryLabel);
@@ -101,6 +106,7 @@ void MangaReaderCommentsViewController::viewDidLoad() {
   delegates = std::make_shared<Delegates>();
   delegates->parent = weak;
   textView->delegate = delegates;
+  collectionView->delegate = delegates;
   auto dismiss = std::make_shared<UIBarButtonItem>(
       UIBarButtonSystemItem::close, UIAction("", [weak] {
         if (auto self = weak.lock())
@@ -118,6 +124,8 @@ void MangaReaderCommentsViewController::viewDidLoad() {
         self->textView->setText(text);
       self->placeholderLabel->setHidden(!text.empty());
       self->sendButton->setEnabled(!text.empty());
+      // Lay out the new lines and caret together, including after clearing a draft.
+      self->view()->setNeedsLayout();
     }
   }));
   BaseViewController::viewDidLoad();
@@ -143,13 +151,23 @@ void MangaReaderCommentsViewController::updateComments(
                     return comment && comment->model.hierarchy == 0;
                   });
   if (!isAppend) {
+    // Expanding a reply can replace rows inside the loaded prefix. Keep
+    // the remaining offscreen comments deferred across that replacement.
+    if (section && pendingComments && displayed && displayed < section->items.size()) {
+      pendingComments = section;
+      displayedComments = commentPrefix(*section, displayed);
+      dataSource->applyModels({displayedComments});
+      scheduleCommentBatch();
+      return;
+    }
     pendingComments.reset();
     displayedComments = section;
     dataSource->applyModels(sections);
     return;
   }
   pendingComments = section;
-  if (!commentBatchScheduled) applyNextCommentBatch();
+  if (!displayed) applyNextCommentBatch();
+  else scheduleCommentBatch();
 }
 void MangaReaderCommentsViewController::applyNextCommentBatch() {
   if (!pendingComments) return;
@@ -161,53 +179,62 @@ void MangaReaderCommentsViewController::applyNextCommentBatch() {
   if (end == pendingComments->items.size()) {
     displayedComments = std::move(pendingComments);
   } else {
-    const auto &section = *pendingComments;
-    displayedComments = std::make_shared<MvvmCollectionSectionModel>(
-        MvvmCollectionSectionModel{section.id, section.header, section.style,
-          section.showsSeparators, section.backgroundColor,
-          {section.items.begin(), section.items.begin() + end}});
+    displayedComments = commentPrefix(*pendingComments, end);
   }
   if (appending)
     dataSource->appendModels({displayedComments->items.begin() + displayed,
                               displayedComments->items.end()});
   else
     dataSource->applyModels({displayedComments});
-  if (pendingComments) {
-    commentBatchScheduled = true;
-    DispatchQueue::main()->asyncAfter(.020, [weak = weak_from_base<MangaReaderCommentsViewController>()] {
-      if (auto self = weak.lock()) {
-        self->commentBatchScheduled = false;
-        self->applyNextCommentBatch();
-      }
-    });
-  }
+  scheduleCommentBatch();
+}
+void MangaReaderCommentsViewController::scheduleCommentBatch() {
+  if (!pendingComments || commentBatchScheduled) return;
+  // Collection layout preloads one viewport past the visible rows. Keep
+  // another viewport ready for a fling or a change to the larger detent.
+  const auto viewport = collectionView->bounds();
+  if (collectionView->contentSize().height > viewport.maxY() + 2 * viewport.height()) return;
+  commentBatchScheduled = true;
+  DispatchQueue::main()->asyncAfter(.020, [weak = weak_from_base<MangaReaderCommentsViewController>()] {
+    if (auto self = weak.lock()) {
+      self->commentBatchScheduled = false;
+      self->applyNextCommentBatch();
+    }
+  });
 }
 void MangaReaderCommentsViewController::viewDidLayoutSubviews() {
   const auto b = view()->bounds();
-  const auto safe = view()->safeAreaInsets();
+  const auto bottom = view()->keyboardLayoutGuide()->layoutFrame().height();
   collectionView->setFrame(b);
   const auto margins = commentView->layoutMargins();
   const auto button = sendButton->sizeThatFits({b.width(), 1000});
   const auto width = std::max(0.f, b.width() - margins.left - margins.right);
-  textView->setContentInset({0, 8, 0, button.width + 24});
-  auto text = textView->sizeThatFits({width, 10000});
-  const auto height = std::max(44.f, text.height);
-  commentView->setFrame({0, b.height() - safe.bottom - height - 16, b.width(),
-                         safe.bottom + height + 16});
+  constexpr NXFloat minimumHeight = 44, maximumHeight = 90;
+  const auto ph = placeholderLabel->sizeThatFits({width, 1000});
+  const auto padding = std::max(0.f, (minimumHeight - ph.height) / 2);
+  textView->setTextContainerInset({padding, 8, padding, button.width + 24});
+  const auto fitted = textView->sizeThatFits({width, 10000}).height;
+  const auto height = std::clamp(fitted, minimumHeight, maximumHeight);
+  textView->setScrollEnabled(fitted > maximumHeight);
+  commentView->setFrame({0, b.height() - bottom - height - 16, b.width(),
+                         bottom + height + 16});
   effectView->setFrame(commentView->bounds());
   commentContainer->setFrame({margins.left, 8, width, height});
-  textView->setFrame({0, (height - text.height) / 2, width, text.height});
-  const auto ph = placeholderLabel->sizeThatFits({width, 1000});
+  // Keep the whole field tappable. The send button remains above the editor.
+  textView->setFrame(commentContainer->bounds());
+  if (fitted <= maximumHeight && textView->contentOffset() != NXPoint{})
+    textView->setContentOffset({}, false);
   placeholderLabel->setFrame(
       {12, (height - ph.height) / 2, std::max(0.f, width - 24), ph.height});
   sendButton->setFrame({width - 8 - button.width, height - 8 - button.height,
                         button.width, button.height});
   collectionView->setContentInset(
-      {0, 0, height + collectionView->layoutMargins().bottom, 0});
+      {0, 0, height + std::max(bottom, collectionView->layoutMargins().bottom), 0});
   auto indicatorInsets = collectionView->verticalScrollIndicatorInsets();
   indicatorInsets.bottom = collectionView->contentInset().bottom;
   collectionView->setVerticalScrollIndicatorInsets(indicatorInsets);
   textView->setVerticalScrollIndicatorInsets({6, 0, 6, -.5f});
   BaseViewController::viewDidLayoutSubviews();
+  scheduleCommentBatch();
 }
 } // namespace ReManga

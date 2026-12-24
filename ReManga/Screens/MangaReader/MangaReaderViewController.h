@@ -3,6 +3,7 @@
 #include "Classes/Utils/CollectionViewUtils/MvvmCollectionViewDataSource.h"
 #include "MangaReaderViewModel.h"
 #include <UIPinchGestureRecognizer.h>
+#include <UICollectionViewFlowLayout.h>
 #include <UIToolbar.h>
 namespace ReManga {
 class MangaReaderHeaderView : public NXKit::UIView {
@@ -32,6 +33,7 @@ public:
 
 private:
   class Delegates;
+  std::shared_ptr<NXKit::UICollectionViewFlowLayout> pageLayout;
   std::shared_ptr<Delegates> delegates;
   std::shared_ptr<MvvmCollectionViewDataSource> dataSource;
   std::shared_ptr<NXKit::UINavigationBar> navigationBar;

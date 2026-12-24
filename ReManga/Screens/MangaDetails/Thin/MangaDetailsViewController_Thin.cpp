@@ -68,6 +68,7 @@ void MangaDetailsViewController::viewDidLoad() {
       NXRect{}, std::make_shared<UICollectionViewFlowLayout>());
   collectionView->setPreservesSuperviewLayoutMargins(true);
   collectionView->setAlwaysBounceVertical(true);
+  collectionView->setKeyboardDismissMode(UIScrollViewKeyboardDismissMode::interactive);
   collectionView->setAllowsMultipleSelectionDuringEditing(true);
   collectionView->setRemembersLastFocusedIndexPath(true);
   collectionView->setFocusTrackingMode(UIScrollViewFocusTrackingMode::natural);

@@ -2192,3 +2192,289 @@ On iPhone 17 Pro simulator (iOS 27.0, 24A434), the SDK alert's destructive
 text matched native RGB (255,104,107) in dark appearance and measured
 (233,40,44) against (233,40,45) in light appearance. The dark message
 matched (109,109,109). See NXKit AlertComparison modes 17–19.
+
+## Feedback generators and alert drags, 2026-12-24
+
+The signed iOS build linked the native feedback backend and launched on
+the paired iPhone. NXKit headless touch tests passed for horizontal and
+stacked alerts, including callback identity and selection tick counts.
+All 1,497 UIButton cases passed. A macOS SDL virtual gamepad received
+selection, impact, notification and canvas pulses. Physical haptic strength,
+spatial placement, Android and Switch motors were not tested.
+
+## Alert reentry and menu feedback, 2026-12-24
+
+The main and pinned SDK suites verified one tick on reentry, movement
+between menu actions, silent disabled rows and release without an extra
+tick. Button tests passed in both builds (1,498 and 1,506 cases). The
+pinned alert suite also exposed a null trait collection during two-field
+layout before attachment. Both suites passed with a layer-scale fallback.
+Physical haptic strength was not measured.
+
+### 2026-12-24 — Alert panel tracking and silent menus
+
+Both SDKs passed routed touch checks for semantic foreground, header entry, cancellation, gap entry, dimmer exclusion and single dispatch. Button tests passed 1,498 cases in NXKit and 1,506 in the pinned SDK. The pinned opening-frame timing check required a rerun. The reference simulator timed out during boot, so exact held-state colors and physical haptic feel are unverified.
+
+The signed RelWithDebInfo iOS build with panel tracking, semantic titles and silent menu opening installed and launched on the paired iPhone. Device interaction was not exercised.
+
+### Navigation rubber-banding — 2026-12-24
+
+UIKitNavigationTests passed in both SDKs. Routed drags checked title and search together, each alone and inline-only navigation during pull, rebound and settlement. The glass transform probe now uses fixed red for its fixed RGB threshold. The signed RelWithDebInfo iOS build installed and launched on the paired iPhone. No on-device gesture or side-by-side UIKit capture was performed.
+
+### Scroll position during resize — 2026-12-24
+
+Collection, navigation and scroll physics tests passed in both SDKs. The navigation fixture kept item 123 at 58% clipping across a 402 × 874 to 874 × 402 resize with collapsed search and title. Pinned list/search tests also passed. The signed RelWithDebInfo build installed and launched on the paired iPhone. Physical rotation was not observed.
+
+## Text editing · 24 December 2026
+
+The signed iPhoneOS build used the patched SDK working tree after `19cb156`.
+The SDK collection and text-input tests, list and search suite, and 1,506
+button checks passed. The canonical Demo/InputComparison harness compared
+the native and NXKit controls on iPhone 17 Pro, iOS 27.0 (24A434). Both
+selected UTF-16 offsets 6–11 for “bravo” and extended to 6–19. The keyboard
+trackpad moved to offset 3 and typing advanced to 4. The overlay test
+cancelled a field draft and confirmed a multiline draft. These measurements
+cover the Demo controls. ReManga device interactions need separate verification.
+
+The final signed ReManga update installed and launched on the paired iPhone.
+The final multiline handle drag on the simulator ended at 6–14 in both apps.
+The canonical Android debug APK built offline with the installed SDK resource
+compiler. Switch verification was limited to a devkitA64 syntax check.
+
+### 2026-12-24 · Selection regression checks
+
+The canonical InputComparison probe on iPhone 17 Pro, iOS 27.0 (24A434)
+compared the native and NXKit loupe, overflow tap and swipe. Pixel checks
+detected handles outside the field's leading edge and the view's top edge.
+A focused triple tap selected 0–25 and 0–75 in the two sample editors.
+After moving keyboard activation to the next main-loop turn, the same full
+ranges appeared from a cold start. The signed ReManga build installed and
+launched on the paired iPhone. Gesture checks were performed in the simulator.
+
+### 2026-12-24 · Writing Tools handle tracking
+
+The iPhone 17 Pro simulator on iOS 27.0 (24A434) exercised the real selection
+gesture and keyboard client with simulated Writing Tools lifecycle and stale
+selection callbacks. The test compares the handle position and keyboard
+range after release. Keyboard, menu and triple-tap regressions passed, along
+with Core collection and text tests, list and search tests, and 1,506 button
+cases. The signed build installed and launched on the paired iPhone. No live
+Apple Intelligence rewrite was performed.
+
+### 2026-12-24 · Keyboard dismissal and editor visibility
+
+Core regressions in both SDK trees cover empty trailing lines, emoji, CRLF,
+nested scroll offsets, disabled scrolling and unreachable positions. On
+iPhone 17 Pro simulator, iOS 27.0 (24A434), the InputComparison fixture
+verified default, on-drag and interactive dismissal. In a continuous
+down-and-back drag the keyboard rested at y=546, followed the finger to
+y=750 and returned to 546. The maximum measured difference from the expected
+edge was four points in 190 samples. These measurements used the SDK Demo.
+
+### 2026-12-24 · Manga details comment touch area
+
+Model tests and the simulator and signed iOS builds passed. On iPhone 17
+Pro simulator, iOS 27.0 (24A434), launch with `--capture=comment-input`.
+The isolated production comment cell passed nine hit tests per state
+(empty, single line, three lines, cleared) and Send hit testing with nonempty
+drafts. A center tap through SDL focused the editor and opened the keyboard.
+The signed app installed and launched on the paired iPhone 15 Pro Max.
+The live manga details screen was not exercised on the physical phone.
+
+## 2026-12-24 — Navigation input during slides
+
+A temporary native iPhone 17 Pro simulator probe (iOS 27.0, 24A434)
+sampled UIWindow hit testing at x = 50, 150, 250 and 350 pt every 30 ms.
+Throughout push and pop the same destination buttons won at their final
+positions, including when still covered. This sampled hit testing directly.
+
+Both NXKit checkouts passed InteractiveNavigationTests, including a routed
+scroll starting during push, pop, committed swipe and cancelled swipe, then
+continuing after completion. Canonical UIKitNavigationTests passed. The app
+checkout's UIKitNavigationTests failed the search placeholder raster and
+search field action checks. Both failures reproduced with the original
+navigation controller linked into a separate baseline executable.
+
+The signed final-coordinate build installed and launched on the paired iPhone.
+Physical touch behavior was not manually verified on the phone.
+
+## 2026-12-24 — Sustained rendering and idle power
+
+Physical iPhone 15 Pro Max, iOS 27.3 (24C65), 430 × 932 pt at 3×,
+Low Power Mode off, connected to power. RelWithDebInfo with NXKit's
+opt-in frame metrics and console export. The native Time Profiler sample
+of stationary Catalog was short (about 10 s). Most sampled NXKit stacks
+were in event handling and window geometry, with little rendering.
+
+On the first Catalog title in `--capture=details`, measure seconds 5–45
+relative to the first CPU row, excluding initial navigation and loading.
+Both runs had 184 traversed layers per drawn frame and nominal thermal state.
+
+| Stationary Details | Original | 10 Hz experiment (reverted) |
+| --- | ---: | ---: |
+| Drawn frames over 40 s | 1,200 | 400 |
+| Summed GPU command time per second | 272.9 ms | 97.8 ms |
+| Frame wall time per second including waits and idle ticks | 223.7 ms | 86.2 ms |
+| Layout and render time per second | 118.5 ms | 46.3 ms |
+
+These timings are proxies for work, not watts or temperature. Random blob
+motion, live network responses and device clocks vary. In a separate
+`--capture=reader-page` sample, the Reader drew 150 frames over seconds
+5–45 and none in the last 12 s. The Details background was detached.
+Ten repeated animated Catalog → Details → Catalog cycles with an animated
+half-viewport scroll released the Details controller after every pop.
+Catalog submitted no frames over seconds 34–45 in that baseline replay.
+The app model tests passed.
+
+In the revised build the same ten controllers were released. A temporary
+display-link replay then scrolled Catalog for 90 s at a requested 120 Hz
+between offsets 150 and 1050 pt (four-second cosine period, same rows).
+The following steady windows use seconds since the first CPU sample.
+FPS uses distinct nonzero successful Metal presentation timestamps.
+GPU and drawable acquisition columns show median milliseconds per frame.
+
+| Window | FPS | GPU | Acquire |
+| --- | ---: | ---: | ---: |
+| 38–58 | 119.97 | 5.27 | 0.57 |
+| 58–78 | 119.97 | 5.30 | 0.57 |
+| 78–98 | 119.97 | 6.28 | 0.58 |
+| 98–118 | 115.47 | 8.86 | 4.41 |
+| 118–126 | 103.33 | 9.29 | 5.10 |
+
+iOS reported fair at 57.56 s and serious at 82.55 s. Median layout stayed
+below 0.05 ms. Footprint stayed near 570.5 MB from 60 through 120 s.
+No draws occurred at 128–137 s. Sustained scrolling still exceeds the
+8.33 ms GPU budget under thermal pressure. This run does not isolate a
+specific shader, measure touch latency or establish time to throttle from
+a cold device. It followed other workloads. The signed final build without
+the temporary replay installed and launched on the iPhone.
+
+## 2026-12-24 — Restore visible Manga Details gradient cadence
+
+The 10 Hz experiment caused visible jitter and was reverted. On the same
+iPhone 15 Pro Max, using distinct successful Metal presentations during
+seconds 5–45 of the Details capture, the restored build delivered 29.99 FPS.
+Median, p95 and longest frame gaps were 33.34, 41.68 and 45.84 ms, matching
+the pre-experiment values. The capped build measured 100.02, 108.36 and
+108.36 ms. The restored run reported serious thermal state at 30 s. These
+are pacing measurements, not a visual flicker test. Signed iOS build and
+model tests passed. Installed on the paired phone.
+
+## 2026-12-24 — Catalog focus while the navigation bar collapses
+
+On iPhone 15 Pro Max, iOS 27.3 (24C65), RelWithDebInfo, 120 Hz, Low
+Power Mode off, a temporary replay tapped the actual Catalog field through
+SDL for 100 ms four times at three-second intervals. Each search was
+active before dismissal. The samples below count distinct successful
+Metal presentations of frames submitted in the first 500 ms after native
+keyboard activation began. Times are relative to that activation call,
+not finger-down. The initial benchmark started at fair thermal state.
+These are individual runs with variable system keyboard and GPU delays.
+
+| Focus | Visible frames before / after | First present ms before / after | Last present ms before / after |
+| --- | ---: | ---: | ---: |
+| First | 5 / 17 | 203 / 216 | 257 / 421 |
+| Second | 11 / 17 | 135 / 136 | 260 / 336 |
+| Third | 13 / 20 | 116 / 112 | 261 / 312 |
+| Fourth | 13 / 18 | 111 / 112 | 265 / 329 |
+
+The first native responder call took 66 / 64 ms and the first Metal
+submission 17.5 / 17.5 ms. The benefit is smoother visible motion after
+the main thread unblocks. End-to-end focus latency did not improve.
+Median GPU time during the revised collapse was 9.3–10.2 ms across runs,
+still above 8.33 ms. The live reduced-density experiment was discarded.
+Temporary diagnostics and the replay were removed for the final build.
+
+UIKitNavigationTests, interactive navigation and collection/list/search
+suites passed in both checkouts. Canonical UIKitCoreCollectionTests and
+ReMangaModelTests passed. The standalone SDK has a simpler search controller
+without the app checkout's integrated collapse. Its tests cover the shared
+clock and input changes.
+
+## Reader chapter controls · 24 December 2026
+
+On the paired iPhone, temporary SDL touch probes in the reader moved from chapter 1 to 2 and back. The title opened the chapter menu at its maximum offset of 9,034 points with chapter 1 at the end. Selecting chapter 2 updated the title. The probes were removed for the shipping build. ReManga model tests passed.
+
+## Reader comments sheet · 24 December 2026
+
+On the paired iPhone, a temporary reader-comments probe focused the editor
+and measured its lower edge in window coordinates. With the docked keyboard
+at y=585, the editor ended at y=572.48 (medium) and y=572 (large).
+The medium sheet grew from 503.84 to 816.84 points and returned to 503.84
+on resignation. Large stayed at 873. Its bottom-left radius matched the
+55-point window radius. The probe was removed. These are settled geometry
+checks, not a frame-by-frame comparison with native UIKit. Both checkouts
+passed the Core and UIKit sheet tests. ReManga model tests passed.
+
+## Reader comments performance · 24 December 2026
+
+XCUITest on iPhone 17 Pro simulator, iOS 27.0 (24A434), drove the native keyboard dismissal pan. A drag stopping at y=515.7 left the keyboard at y=546. A longer drag moved its top to y=760.33. The composer bottom moved from 538.32 to 752.65 and the medium sheet height from 763.68 to 549.35. Release dismissed the keyboard. Reverse movement was tested with synthetic keyboard guide samples in both sheet suites.
+
+A temporary SDL touch replay on a 430 × 932 point, 120 Hz iPhone running iOS 27.3 (24C65) opened reader comments, dragged up through medium to large and scrolled the list. Median scrolling layout fell from 0.61 ms to 0.09 ms. The two optimized runs measured 61 and 63 FPS during expansion and 75 and 74.5 FPS while scrolling, versus 61 and 73 initially. The first 380 ms of presentation averaged 61–62 FPS across all three runs. Idle frames after presentation are excluded. Baseline thermal state was nominal and both follow-up runs reported serious. GPU time remained the largest cost. Measurements preceded the final reply-expansion guard. The harness and temporary frame export interval were removed.
+
+## Reader comments live glass · 24 December 2026
+
+A temporary SDL touch replay on a 430 × 932 point iPhone at 120 Hz running iOS 27.3 (24C65) used presentation timestamps for the first 380 ms of entry, expansion and scrolling. Low Power Mode was off. The two optimized runs and the recompiled control reported fair thermal state. The live feed and resulting scroll offsets varied between launches.
+
+| Phase | Control FPS | Optimized FPS | Control median GPU ms | Optimized median GPU ms |
+| --- | ---: | ---: | ---: | ---: |
+| Presentation | 62.7 | 80.0 / 81.8 | 19.47 | 14.00 / 13.34 |
+| Medium to large | 61.5 | 71.4 / 71.7 | 19.54 | 19.58 / 17.58 |
+| Scroll | 74.6 | 85.4 / 84.1 | 13.90 | 12.40 / 12.32 |
+
+GlassTintMatrix rendered light and dark 1152 × 2112 fixtures with large, tinted and clear glass over the demo photo. Sharing and lighting alone matched byte for byte. Direct backdrop filtering changed 33 channel values per fixture by one step, with no larger difference. The replay and shortened metrics interval were removed before the normal device build.
+
+## Comments sheet GPU sampling · 24 December 2026
+
+Sampled Metal stages every ninth frame during the comments expansion on the same 120 Hz iPhone. The main glass pass grew from 3.22 ms at 0.14 s to 4.90 ms at 0.67 s in the original run (serious thermal state). A shader-only experiment measured 4.90 ms at 0.63 s (fair) and was discarded. With the new atlas sampling, the pass measured 4.03 ms at 0.63 s (fair). That frame had 130 passes versus 127 originally. The other fragment stages still totaled about 9.6 ms, including the reader underneath, blur reductions, compositing and foreground controls. Stage totals are diagnostic and can overlap.
+
+Two runs without Metal pass counters measured 73.75 and 68.41 FPS over the one-second gesture, at nominal and fair thermal states. The previous 71–72 FPS falls inside that range. The live feed and offsets varied. The device replay preceded the equivalent change from computing packed bounds by formula to accumulating emitted tile rectangles.
+
+GlassTintMatrix used the previous light and dark 1152 × 2112 fixtures. An experiment removing per-level intermediates changed pixels substantially and was reverted. NativeGlassBlurTests covers native versus generic atlas sampling with and without the first tile. Temporary SDL replay and counter sampling changes were removed.
+
+## Reader control compositing · 24 December 2026
+
+On the 120 Hz iPhone, the original renderer issued 130 passes in a sampled expansion frame, including four 4× MSAA passes over a 1290 × 2796 target. Moving paths to the raster atlas measured 44 FPS during the drag and was discarded. The phone disconnected before the revised renderer could be installed.
+
+Compared MetalGlassStressPerformance on Mac at 3× in original, revised, revised, original order. Each run had four 60-frame passes, discarding the first for warmup. Median total frame times including GPU completion were 12.91 and 11.85 ms originally, 10.74 and 11.30 ms revised. The scrolling subsets measured 14.25 and 12.61 ms originally, 11.18 and 11.78 ms revised. These are unpaced stress timings, not iPhone presentation FPS.
+
+Separate 12-frame runs compared RGBA readbacks at frames 0, 5 and 10. All three matched byte for byte. Both 3× light and dark GlassTintMatrix renders also matched exactly. The high-contrast raster stripe test matched at half and eighth density. Deep blur on near-uniform stripes differed by at most one 8-bit channel value. Temporary readback, swipe playback and GPU diagnostics were removed.
+
+### iPhone 15 Pro Max follow-up · 24 December 2026
+
+Three replays after reconnection on iOS 27.3 (24C65), 120 Hz, Low Power Mode off, fair thermal state. Rates use presented frames during the first 380 ms of entry and the one-second expansion and scroll gestures. The live feed and offsets varied, particularly in the third run.
+
+| Phase | Run 1 FPS | Run 2 FPS | Run 3 FPS | Median FPS |
+| --- | ---: | ---: | ---: | ---: |
+| Entry | 93.31 | 96.50 | 95.43 | 95.43 |
+| Medium to large | 77.93 | 78.29 | 77.27 | 77.93 |
+| Scroll | 90.87 | 81.34 | 87.71 | 87.71 |
+
+A separate Metal stage trace counted 102 passes during expansion and 97 on reaching large, down from 130 and 125 in the previous trace. The sheet material still rose from 2.69 ms to 4.31 ms over 0.11–0.71 s. Four screen-sized 4× MSAA passes totaled 2.30 ms of fragment work at 0.71 s. The previous trace reported nominal thermal state. The updated build remains below 120 FPS. Both temporary source edits were verified restored by hash, then the signed normal build was installed and launched.
+
+## Reader comment editing and page sizing · 24 December 2026
+
+On iPhone 15 Pro Max, iOS 27.3 (24C65), a temporary reader-comments capture
+tested 1,030 points inside the field. All resolved to the editor or send button.
+SDL taps at the placeholder and two points from the top and bottom each focused
+the previously unfocused editor. Each tap was followed by resigning focus.
+
+With the keyboard open, inserting text, wrapping words and inserting newlines
+produced field heights of 44, 62, 80 and 90 points. Vertical padding stayed at
+13 points. Longer drafts scrolled within the field. Deleting to one line
+restored 44 points and zero offset. No comment was submitted.
+
+To repeat manually, open reader comments at the medium detent. Tap the hint
+and both edges separately, dismissing the keyboard between taps. Type across
+several wraps, press Return, then delete back to an empty field. Verify that
+the last line stays visible and the field stays above the keyboard. Rotate the
+reader midway through a page in both directions and check adjacent page edges
+with newly loaded and cached images.
+
+The on-device resize check temporarily detached the reader collection from
+its portrait presentation and resized it with a loaded page. Cell and image
+frames both measured 430 × 1038, 814 × 1965 (932-wide viewport with 59-point
+test insets on each side), 360 × 869 and 430 × 1038 points. Every height
+matched the rounded image aspect ratio. This simulated geometry check did
+not exercise system rotation or automatic landscape inset delivery. Temporary
+capture instrumentation was removed before the final build.

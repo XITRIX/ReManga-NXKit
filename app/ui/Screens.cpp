@@ -5,6 +5,7 @@
 #include "Screens/Downloads/DownloadsViewController.h"
 #include "Screens/History/HistoryViewController.h"
 #include "Screens/MangaDetails/Thin/MangaDetailsViewController_Thin.h"
+#include "Screens/MangaDetails/Cells/MangaDetailsMakeCommentCell/MangaDetailsMakeCommentCell.h"
 #include "Screens/MangaReader/Cells/MangaReaderPageCell/MangaReaderPageCell.h"
 #include "Screens/MangaReader/MangaReaderViewController.h"
 #include "Screens/MangaReader/OfflineMangaReaderViewModel.h"
@@ -111,6 +112,42 @@ void dumpCaptureTree(const std::shared_ptr<UIView> &view, int depth = 0) {
 void startCapture(const std::shared_ptr<Services> &services,
                   const std::shared_ptr<UITabBarController> &tabs,
                   const std::string &target) {
+  if (target == "comment-input") {
+    DispatchQueue::main()->asyncAfter(.5, [tabs] {
+      auto cell = new_shared<MangaDetailsMakeCommentCell>();
+      auto model = std::make_shared<MangaDetailsMakeCommentViewModel>();
+      cell->setup(model);
+      auto host = tabs->view();
+      host->addSubview(cell);
+      auto editor = descendant<UITextView>(cell);
+      auto send = descendant<UIButton>(cell);
+      auto box = editor->superview().lock();
+      for (auto draft : {"", "One line", "One\nTwo\nThree", ""}) {
+        model->commentText.accept(draft);
+        const auto size = cell->sizeThatFits(host->bounds().size);
+        cell->setFrame({0, host->bounds().midY() - size.height, size.width, size.height});
+        cell->layoutIfNeeded();
+        const auto width = send->frame().minX(), height = box->bounds().height();
+        auto hits = [&](NXPoint point, const std::shared_ptr<UIView> &target) {
+          auto hit = cell->hitTest(box->convertToView(point, cell), nullptr);
+          return hit && (hit == target || hit->isDescendantOf(target));
+        };
+        for (auto x : {1.f, width / 2, width - 1})
+          for (auto y : {1.f, height / 2, height - 1})
+            if (!hits({x, y}, editor)) {
+              SDL_Log("REMANGA_COMMENT_INPUT FAIL at %.1f,%.1f", x, y);
+              std::exit(11);
+            }
+        if (send->isEnabled() && !hits({send->frame().midX(), send->frame().midY()}, send))
+          std::exit(12);
+      }
+      captureTap(box, {box->bounds().midX(), box->bounds().midY()});
+      DispatchQueue::main()->asyncAfter(.75, [editor] {
+        SDL_Log("REMANGA_COMMENT_INPUT %s", editor->isFirstResponder() ? "PASS" : "FAIL focus");
+      });
+    });
+    return;
+  }
   DispatchQueue::main()->asyncAfter(15, [weak = std::weak_ptr<UITabBarController>(tabs), target] {
     if (auto tabs = weak.lock()) {
       SDL_Log("REMANGA_CAPTURE_STATE %s", target.c_str());

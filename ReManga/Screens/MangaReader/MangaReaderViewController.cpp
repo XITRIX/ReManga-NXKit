@@ -2,6 +2,7 @@
 #include "Cells/MangaReaderPageCell/MangaReaderPageCell.h"
 #include "Screens/Overlays/MangaPayment/MangaPaymentViewController.h"
 #include <UILayoutGuide.h>
+#include <algorithm>
 #include <cmath>
 using namespace NXKit;
 namespace ReManga {
@@ -49,11 +50,13 @@ void MangaReaderHeaderView::layoutSubviews() {
   const auto b = navBarViewBackground->bounds();
   const auto p = previousButton->sizeThatFits(b.size),
              n = nextButton->sizeThatFits(b.size);
-  previousButton->setFrame({8, 0, p.width, b.height()});
-  nextButton->setFrame({b.width() - 8 - n.width, 0, n.width, b.height()});
-  headerTitleButton->setFrame(
-      {16 + p.width, 0, std::max(0.f, b.width() - 32 - p.width - n.width),
-       b.height()});
+  // Split the whole pill into contiguous targets, including the padding
+  // around each chevron. Keep the chapter title usable at narrow widths.
+  const auto side = std::min(std::max({44.f, p.width + 12, n.width + 12}),
+                             b.width() / 3);
+  previousButton->setFrame({0, 0, side, b.height()});
+  headerTitleButton->setFrame({side, 0, b.width() - 2 * side, b.height()});
+  nextButton->setFrame({b.width() - side, 0, side, b.height()});
 }
 class MangaReaderViewController::Delegates
     : public UICollectionViewDelegateFlowLayout,
@@ -70,19 +73,15 @@ public:
         size_t(p.item()) >= self->viewModel->pages.value().size())
       return {};
     const auto vm = self->viewModel->pages.value()[p.item()];
+    const auto inset = self->pageLayout->sectionInset();
+    const auto width = std::max(0.f, c->bounds().width() - inset.left - inset.right);
     if (auto page = std::dynamic_pointer_cast<MangaReaderPageViewModel>(vm)) {
       const auto image = page->imageSize.value();
-      auto width = c->safeAreaLayoutGuide()->layoutFrame().width();
-      if (auto traits = self->traitCollection();
-          traits &&
-          traits->horizontalSizeClass() == UIUserInterfaceSizeClass::regular)
-        width = c->readableContentGuide()->layoutFrame().width();
-      return {c->bounds().width(),
-              image.width > 0
-                  ? NXFloat(std::nearbyint(width / image.width * image.height))
-                  : 0};
+      return {width, image.width > 0 && image.height > 0
+                         ? NXFloat(std::nearbyint(width / image.width * image.height))
+                         : 0};
     }
-    return {c->bounds().width(), 50};
+    return {width, 50};
   }
   void scrollViewDidScroll(std::shared_ptr<UIScrollView> scroll) override {
     if (auto self = parent.lock()) {
@@ -126,10 +125,10 @@ void MangaReaderViewController::viewDidLoad() {
   auto weak = weak_from_base<MangaReaderViewController>();
   setViewRespectsSystemMinimumLayoutMargins(false);
   view()->setLayoutMargins({0, 0, 0, 0});
-  auto flow = std::make_shared<UICollectionViewFlowLayout>();
-  flow->setMinimumLineSpacing(0);
-  flow->setMinimumInteritemSpacing(0);
-  collectionView = new_shared<UICollectionView>(NXRect{}, flow);
+  pageLayout = std::make_shared<UICollectionViewFlowLayout>();
+  pageLayout->setMinimumLineSpacing(0);
+  pageLayout->setMinimumInteritemSpacing(0);
+  collectionView = new_shared<UICollectionView>(NXRect{}, pageLayout);
   collectionView->setLayoutMargins({0, 0, 0, 0});
   collectionView->setAlwaysBounceVertical(true);
   collectionView->setAllowsFocus(false);
@@ -260,7 +259,20 @@ void MangaReaderViewController::viewDidLoad() {
 void MangaReaderViewController::viewDidLayoutSubviews() {
   const auto b = view()->bounds();
   const auto safe = view()->safeAreaInsets();
+  if (zoomStartLocation && collectionView->bounds().size != b.size)
+    resetZoom(false);
   collectionView->setFrame(b);
+  // Keep the scroll surface full-screen, with one column for sizing and drawing.
+  const auto traits = traitCollection();
+  const auto column = traits && traits->horizontalSizeClass() ==
+                                    UIUserInterfaceSizeClass::regular
+                          ? view()->readableContentGuide()
+                          : view()->safeAreaLayoutGuide();
+  const auto frame = column->layoutFrame();
+  const UIEdgeInsets insets{0, std::max(0.f, frame.minX() - b.minX()),
+                            0, std::max(0.f, b.maxX() - frame.maxX())};
+  if (pageLayout->sectionInset() != insets)
+    pageLayout->setSectionInset(insets);
   const auto navHeight =
                  navigationBar->sizeThatFits({b.width(), b.height()}).height,
              toolHeight = toolBar->sizeThatFits({b.width(), b.height()}).height;

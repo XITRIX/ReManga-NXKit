@@ -390,3 +390,124 @@ The app uses the shared iOS 27-style alert presentation for sign-in, errors and 
 
 The alert now animates interactive glass and foreground content separately.
 The iOS 27 simulator comparison still shows small tint and font differences.
+
+## Sliding alert actions, 2026-12-24
+
+Horizontal and stacked alert buttons support drag selection. The action
+under the finger at release wins. Disabled actions and cancelled touches
+do not dispatch. Overflow lists retain scroll gesture cancellation.
+
+## Menu and alert haptics, 2026-12-24
+
+Alerts and menus tick again when a drag leaves an enabled action and
+returns. Opening a menu does not produce a haptic.
+
+### 2026-12-24 — Alert highlight blending
+
+Destructive titles retain system red through press, slide, re-entry and cancellation. Disabled actions retain secondary label styling.
+
+### 2026-12-24 — Alert panel tracking and silent menus
+
+A drag from the header or a gap can select an enabled action. Starting on the dimmer cannot initiate an action drag.
+
+### Navigation rubber-banding — 2026-12-24
+
+Pulling down at the top moves the large title and inactive search bar together with Catalog content. The inline controls and active search stay anchored.
+
+### Scroll position during resize — 2026-12-24
+
+A portrait grid with three columns can rotate to five columns without losing the leading manga. Positions at the top and bottom stay pinned. Pagination alone preserves the offset. The SDK assumes stable index paths during rotation. A simultaneous reorder can change which item occupies that path.
+
+## Text editing · 24 December 2026
+
+**Partial.** Selection and replacement use UTF-16 offsets with grapheme-safe
+editing. Both controls support caret dragging, range handles, word selection,
+clipboard actions, hardware arrows and the iOS keyboard trackpad. Secure fields
+mask text and disable copying and cutting. Word snapping and drag thresholds
+can differ from UIKit. Full text services, bidirectional selection, marked-text
+semantics and arbitrary keyboard avoidance remain incomplete.
+
+### 2026-12-24 · Selection controls
+
+The arrow in the compact menu expands on tap or a leading swipe and release.
+The iOS comparison showed Look Up, Translate and Share in both menus. The
+reference field also offered AutoFill and Search Web, while the NXKit client
+offered Replace. Triple tap selects the entire document across paragraphs.
+
+### 2026-12-24 · Writing Tools selection
+
+Both editors follow the moving selection edge and ignore stale native range
+callbacks during touch tracking. The standard edit menu stays out of the
+way while Writing Tools is active. The live panel needs device verification.
+
+### 2026-12-24 · Keyboard tracking and return
+
+The keyboard stays still until the downward contact reaches its top edge,
+tracks the finger and reopens on reversal. The pinned SDK handles trailing
+newlines and scrolls the active editor through nested viewports. Interactive
+tracking is iOS-specific. Floating keyboards remain unverified.
+
+### 2026-12-24 · Manga details comment entry
+
+The placeholder passes touches through as in the Swift reference XIB.
+The larger editor frame intentionally extends into the surrounding padding
+to make the entire writing area tappable. Send owns its original button frame.
+
+## 2026-12-24 — Navigation input during slides
+
+Catalog can receive a new drag while Manga Details is still sliding away.
+A native UIKit window probe on iPhone 17 Pro, iOS 27.0 (24A434), hit the
+destination at its final coordinates during both push and pop. The same
+routing applies after swipe-back release, with cancellation returning
+interaction to the original page. Swipe-back release was tested in NXKit only.
+
+## 2026-12-24 — Fluid gradient cadence
+
+Manga Details uses the normal NXKit cadence again, typically 30 Hz at
+rest. The 10 Hz experiment caused visible jitter on the device. Scrolling
+and navigation can still request higher rates. The random animation has
+not been pixel-compared to the Swift app.
+
+## 2026-12-24 — Catalog search focus
+
+Catalog search keeps the original 220 ms ease-out and 120 Hz request.
+The initial presentation compensates for two main-thread stalls. The
+keyboard still uses the native responder and startup time varies. The
+placeholder remains at its intrinsic width when space permits. A tap can
+now complete the field's primary action as well as position the caret.
+Automated replay measures visible frame delivery, not native visual parity.
+
+## Reader chapter controls · 24 December 2026
+
+The reader’s arrows advance and rewind chapters. The center title opens the single-selection chapter menu at the active chapter. The row stays centered where the available scroll range allows.
+
+## Reader comments sheet · 24 December 2026
+
+Compared the reader comments XIB and Swift KeyboardHandler. The composer tracks the docked keyboard through the floating sheet transform. Both bottom corners use the live display radius and gap through expansion. Side-by-side native visual parity remains unverified.
+
+## Interactive keyboard dismissal · 24 December 2026
+
+The comments sheet and composer now share the same live keyboard position during a drag. The comments list remains scrollable before the finger meets the keyboard. The existing composer constraint and scroll insets use the updated guide.
+
+## Reader comments performance · 24 December 2026
+
+The comments list progressively exposes measured rows. Scroll indicator length can change as new rows are added. Opening a thread inside the prepared range keeps its offscreen tail deferred. Native frame-rate parity has not been reached.
+
+## Reader comments live glass · 24 December 2026
+
+Reader comments retain live glass while presenting and dragging between detents. The device replay improved in all three phases but remains below 120 FPS. Light and dark 3× raster comparisons each showed 33 one-level channel differences in 7,299,072 RGB values. Device pixel identity was not measured.
+
+## Comments sheet GPU sampling · 24 December 2026
+
+A follow-up on the medium-to-large drag reduced the measured cost of the glass pass. The overall expansion rate still varies with feed contents and device state. Both 3× reference renders matched the previous implementation byte for byte. No new snapshots or cached screen content were introduced.
+
+## Reader control compositing · 24 December 2026
+
+The reader toolbar and navigation controls can use direct blur reductions when aligned to device pixels. Clipped controls within a resizing sheet can still use the deferred filter path. The sampled Metal frames on Mac matched byte for byte. After reconnection, three iPhone 15 Pro Max replays measured 77–78 FPS expanding the sheet. See the 24 December follow-up in VERIFICATION.md.
+
+## Reader and comments · 24 December 2026
+
+The reader uses the native app's safe or readable width and rounds page heights
+to the nearest point. The comments field keeps its 44-point minimum and
+90-point cap, then scrolls internally. The placeholder ignores touches as in
+the source XIB. Growth happens in the next layout pass with no typing animation.
