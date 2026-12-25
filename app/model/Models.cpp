@@ -234,6 +234,9 @@ CatalogPage parseBookmarks(const Json &j) {
 Json chapterPurchaseBody(const std::string &id) {
   return {{"chapter", numericID(id)}, {"currency", "money"}};
 }
+Json chapterVoteBody(const std::string &id) {
+  return {{"type", "chapters"}, {"data", {{"vote_type", 0}, {"chapter", numericID(id)}}}};
+}
 Json commentVoteBody(const std::string &id, bool like) {
   return {{"comment", numericID(id)}, {"type", like ? 0 : 1}};
 }
@@ -281,6 +284,19 @@ ChapterList parseChapters(const Json &j) {
   }
   return out;
 }
+
+float readerPageHeight(float columnWidth, float imageWidth, float imageHeight,
+                       float displayScale) {
+  // Keep the reader's nearest-even point rounding for ordinary pages.
+  // A chapter can also contain one-pixel strips. Keep their page indices
+  // and give them a drawable height when rounding would collapse them.
+  const float pixel = 1.f / std::max(1.f, displayScale);
+  if (!(imageWidth > 0 && imageHeight > 0))
+    return pixel;
+  const float height = std::nearbyint(columnWidth / imageWidth * imageHeight);
+  return std::isfinite(height) && height > 0 ? height : pixel;
+}
+
 std::vector<Page> parsePages(const Json &j) {
   std::vector<Page> out;
   if (!j.contains("pages") || !j["pages"].is_array())

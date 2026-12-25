@@ -16,9 +16,9 @@ public:
     tintColor.accept(services->tintColor());
     backendKey.accept(services->backendKey());
   }
-  void setTintColor(NXKit::UIColor color) {
+  void setTintColor(NXKit::UIColor color, bool persist = true) {
     tintColor.accept(color);
-    if (auto s = services.lock())
+    if (auto s = services.lock(); s && persist)
       s->setTintColor(color);
     if (auto window = NXKit::UIApplication::shared->keyWindow.lock())
       window->setTintColor(color);

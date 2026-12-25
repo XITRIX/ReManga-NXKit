@@ -18,7 +18,13 @@ inline void registerPortableSymbols() {
           auto image = NXKit::UIImage::fromRes(path, 1);
           if (!image)
             return image;
-          const auto pointSize = configuration.pointSize().value_or(17);
+          // The portable set has one raster per symbol. Approximate the
+          // large variant with a 24-point canvas at the tab bar's 18 points.
+          const auto symbolScale =
+              configuration.scale() == NXKit::UIImageSymbolScale::large
+                  ? 4.f / 3.f
+                  : 1.f;
+          const auto pointSize = configuration.pointSize().value_or(17) * symbolScale;
           auto sized = std::make_shared<NXKit::UIImage>(
               image->cgImage(), image->size().width / pointSize);
           sized->setRenderModeAsTemplate(true);

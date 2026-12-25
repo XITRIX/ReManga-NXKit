@@ -432,6 +432,14 @@ void Services::buyChapter(std::string id, Completion<bool> done) {
     done(std::move(result));
   });
 }
+void Services::toggleChapterLike(std::string id, Completion<bool> done) {
+  accountRequest<bool>([this, id = std::move(id)](const auto &authorization) {
+    // ReManga toggles the same chapter vote for both like and unlike.
+    request({api + "activity/vote/", HTTPMethod::post,
+             chapterVoteBody(id).dump(), authorization});
+    return true;
+  }, std::move(done));
+}
 void Services::voteComment(std::string id, bool like, Completion<bool> done) {
   accountRequest<bool>([this, id = std::move(id), like](const auto &authorization) {
     request({"https://api.remanga.org/api/activity/votes/", HTTPMethod::post,

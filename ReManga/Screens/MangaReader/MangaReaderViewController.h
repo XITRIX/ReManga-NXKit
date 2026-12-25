@@ -40,12 +40,14 @@ private:
   std::shared_ptr<NXKit::UIToolbar> toolBar;
   std::shared_ptr<MangaReaderHeaderView> navHeaderView;
   std::shared_ptr<NXKit::UIButton> likeButton, commentsButton, bookmarkButton;
+  std::shared_ptr<NXKit::UIBarButtonItem> likeButtonItem, bookmarkButtonItem;
   std::shared_ptr<NXKit::UIPinchGestureRecognizer> pinchGesture;
   std::optional<NXKit::NXPoint> zoomStartLocation;
   bool barsHidden = false;
   size_t lastPage = SIZE_MAX;
   void applyModels(const std::vector<std::shared_ptr<MvvmViewModel>> &);
   void applyMenu();
+  void applyBookmarksMenu();
   void zoomReader();
   void resetZoom(bool);
   bool couldHideNavigation() const;

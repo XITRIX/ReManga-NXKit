@@ -17,8 +17,8 @@ class ProfileColorPickerCell::Delegates
 public:
   void colorPickerViewControllerDidSelectColor(
       const std::shared_ptr<UIColorPickerViewController> &, UIColor color,
-      bool) override {
-    Properties::shared().setTintColor(color);
+      bool continuously) override {
+    Properties::shared().setTintColor(color, !continuously);
   }
 };
 ProfileColorPickerCell::ProfileColorPickerCell() {

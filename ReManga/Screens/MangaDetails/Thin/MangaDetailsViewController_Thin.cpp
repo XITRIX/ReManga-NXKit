@@ -3,6 +3,10 @@
 #include <UILayoutGuide.h>
 using namespace NXKit;
 namespace ReManga {
+namespace {
+constexpr NXFloat actionSize = 50;
+constexpr NXFloat actionSpacing = 8;
+}
 class MangaDetailsViewController::BackgroundView : public UIView {
 public:
   std::weak_ptr<MangaDetailsViewController> parent;
@@ -100,22 +104,26 @@ void MangaDetailsViewController::viewDidLoad() {
   subtitleLabel->setTextColor(UIColor::secondaryLabel);
   subtitleLabel->setNumberOfLines(0);
   gradientView->addSubview(subtitleLabel);
+  UIGlassContainerEffect glass;
+  glass.setSpacing(actionSpacing);
+  actionContainer = new_shared<GlassContainerView>(glass);
+  gradientView->addSubview(actionContainer);
   auto configuration =
       UIButtonConfiguration::prominentGlassButtonConfiguration();
   configuration.setCornerStyle(UIButtonConfigurationCornerStyle::capsule);
   bookmarkButton = UIButton::buttonWithConfiguration(configuration);
   bookmarkButton->setShowsMenuAsPrimaryAction(true);
   bookmarkButton->setHidden(true);
-  gradientView->addSubview(bookmarkButton);
+  actionContainer->contentView()->addSubview(bookmarkButton);
   continueButton =
       UIButton::buttonWithConfiguration(configuration, UIAction("", [weak] {
                                           if (auto self = weak.lock())
                                             self->viewModel->continueReading();
                                         }));
-  gradientView->addSubview(continueButton);
+  actionContainer->contentView()->addSubview(continueButton);
   continueButtonLoadingIndicator = new_shared<UIActivityIndicatorView>();
   continueButtonLoadingIndicator->setColor(UIColor::white);
-  gradientView->addSubview(continueButtonLoadingIndicator);
+  actionContainer->contentView()->addSubview(continueButtonLoadingIndicator);
   headerCapView = new_shared<UIView>();
   headerCapView->setClipsToBounds(true);
   headerCapView->setCornerConfiguration(
@@ -143,6 +151,7 @@ void MangaDetailsViewController::viewDidLoad() {
     if (auto self = weak.lock()) {
       self->titleLabel->setText(title);
       self->navTitleLabel->setText(title);
+      self->setTitle(title);
       self->imageViewHolder->setNeedsLayout();
     }
   }));
@@ -282,25 +291,30 @@ void MangaDetailsViewController::layoutBackground() {
   imageView->setFrame({0, 0, b.width(), h});
   activityIndicator->setFrame({(b.width() - 37) / 2, (h - 37) / 2, 37, 37});
   const auto margins = collectionView->layoutMargins();
-  const auto buttonCount = bookmarkButton->isHidden() ? 1 : 2;
-  const auto textWidth = std::max(0.f, b.width() - margins.left -
-                                           margins.right - buttonCount * 58);
+  const auto playX =
+      bookmarkButton->isHidden() ? 0.f : actionSize + actionSpacing;
+  const auto actionsWidth = playX + actionSize;
+  const auto textWidth = std::max(0.f, b.width() - margins.left - margins.right -
+                                          actionsWidth - actionSpacing);
   const auto titleHeight = titleLabel->sizeThatFits({textWidth, 10000}).height;
   const auto subtitleHeight =
       subtitleLabel->sizeThatFits({textWidth, 10000}).height;
-  const auto stackHeight = std::max(50.f, titleHeight + subtitleHeight);
+  const auto stackHeight = std::max(actionSize, titleHeight + subtitleHeight);
   const auto gradientHeight = 88 + stackHeight + 12 + 16;
   gradientView->setFrame({0, h - gradientHeight, b.width(), gradientHeight});
   const auto textY = 88 + stackHeight - titleHeight - subtitleHeight;
   titleLabel->setFrame({margins.left, textY, textWidth, titleHeight});
   subtitleLabel->setFrame(
       {margins.left, textY + titleHeight, textWidth, subtitleHeight});
-  continueButton->setFrame(
-      {b.width() - margins.right - 50, 88 + stackHeight - 50, 50, 50});
+  actionContainer->setFrame({b.width() - margins.right - actionsWidth,
+                             88 + stackHeight - actionSize, actionsWidth,
+                             actionSize});
+  bookmarkButton->setFrame({0, 0, actionSize, actionSize});
+  continueButton->setFrame({playX, 0, actionSize, actionSize});
+  constexpr NXFloat spinnerSize = 20;
+  constexpr auto inset = (actionSize - spinnerSize) / 2;
   continueButtonLoadingIndicator->setFrame(
-      {b.width() - margins.right - 35, 88 + stackHeight - 35, 20, 20});
-  bookmarkButton->setFrame(
-      {b.width() - margins.right - 108, 88 + stackHeight - 50, 50, 50});
+      {playX + inset, inset, spinnerSize, spinnerSize});
   headerCapView->setFrame(
       {0, h - 16, b.width(), std::max(0.f, b.height() - h + 16)});
   fluidGradientViewHolder->setFrame(headerCapView->bounds());

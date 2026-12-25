@@ -56,7 +56,8 @@ public:
   void bottomReached();
   void itemSelected(const std::shared_ptr<MvvmViewModel> &);
   void continueReading();
-  void selectBookmark(const ApiMangaBookmarkModel &);
+  void selectBookmark(const ApiMangaBookmarkModel &,
+                      std::function<void(std::string)> onError = {});
   bool shouldSelectModel(const std::shared_ptr<MvvmViewModel> &) const;
 
 private:

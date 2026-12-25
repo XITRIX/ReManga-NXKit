@@ -14,8 +14,8 @@ Reference: native ReManga working tree based on `720f8e9`; SDK base `1e613eb3`. 
 | Filters | Original hierarchical section snapshots, source cells, expansion, multiselect and clear/close controls. | Detent animation remains a fade prototype; scroll handoff, keyboard/tablet adaptation and exact material/corner optics remain incomplete. |
 | Details | Thin source controller, full-width cover, overlaid title/aliases, palette/FluidGradient port, header cap, stats/selector/description/tags/translators/similars/chapter/comment cells. Tag pills use the source's tertiary system fill and the expand pill uses the inherited tint. No invented download navigation item. | Initial header positioning, exact gradient animation/color-space behavior, native text shaping and full HTML/CSS fidelity remain unmatched. |
 | Reader | Original standalone controller owns UINavigationBar/UIToolbar; source page cells, chapter title menu, previous/next, pull-to-next, tap/velocity chrome hiding, pinch, comments sheet and paid-chapter overlay. Signed-in chapter lists and page requests use server purchase entitlements. | Header intrinsic height, exact glass/symbol metrics, gesture thresholds, status-bar hiding, keyboard avoidance and remaining account activity writes need further work. Live billing remains unverified. |
-| History/downloads | Source list cells, continue spinner, resume directly from History, DownloadDetails chapter list, offline reader and trailing swipe deletion. | Reactive in-progress download rows/queue management and exact swipe animation/coordination. |
-| Profile and bookmarks | The Re:Manga account row opens the source email chooser and credential alert. A signed-in row opens Profile Details, which links to the server-backed bookmark grid and sign-out. The grid filters by categories present in the list. Manga Details uses the source checked category menu to set, change or remove a bookmark. | Credential alert styling and Password AutoFill differ from UIKit. Social login, alternate backends, and native color-picker UI remain. |
+| History/downloads | Source list cells, continue spinner, resume directly from History, DownloadDetails chapter list, offline reader and trailing swipe deletion. | Reactive download rows and queue management, exact swipe timing, accessibility and automatic RTL. |
+| Profile and bookmarks | The Re:Manga account row opens the source email chooser and credential alert. A signed-in row opens Profile Details, which links to the server-backed bookmark grid and sign-out. The grid filters by categories present in the list. Manga Details uses the source checked category menu to set, change or remove a bookmark. | Credential alert styling and Password AutoFill differ from UIKit. Social login and alternate backends remain. See the separate color picker comparison below. |
 | Backend selection | Persisted source popup values. Selecting an unported backend now visibly reports the missing adapter and clears ReManga content. | NewManga/MangaDex adapters are not implemented; the app never silently relabels ReManga data. |
 | Cross-platform | Shared C++ UIKit screens, Apple HTTP transport, libcurl on Switch, portable symbol provider. | Switch hardware/focus/network verification; fallback icons differ from Apple's system catalog. |
 | Gamepad navigation | The Switch uses NXKit’s existing bottom glass bar. Entry lands on the selected tab, Up or Confirm enters its content, and L/R focus the destination content. Moving Up enters the navigation item group on the source side when available. Focused cells lift above sibling views and directional reveal animates the actual scroll offset. Controller-focused buttons, tabs, and menu rows use a bright face with contrasting content. Details uses natural controller scrolling across passive sections, then focuses the next visible chapter or embedded control. | The original Switch recording showed clipped rows and abrupt scroll. Regression tests cover the corrected focus route, stable collection geometry, and interruption of scroll animation. Console interaction with the replacement build remains to be verified. |
@@ -44,7 +44,7 @@ The current source audit restored Profile currency/subtitle visibility, currency
 
 The offline [side-by-side report](verification/parity/index.html) uses the editable [manifest](verification/parity/manifest.json) to keep capture availability separate from explicit visual review. A pair of screenshots alone does not verify interaction behavior or pixel parity.
 
-The 17 November comparison report contains 13 reviewed native/port pairs out of 15 scenarios, each tied to capture hashes. ReaderComments and ColorPicker lack valid native counterparts and remain unverified. The Search pair predates the 29 November activation update.
+The 17 November comparison report contains 13 reviewed native/port pairs out of 15 scenarios, each tied to capture hashes. That pass lacked valid native counterparts for ReaderComments and ColorPicker. The Search pair predates the 29 November activation update.
 
 This pass restored native collapsed Filters geometry (404-point custom detent plus live safe area), maximum-detent full-width opaque presentation, sidebar text/accessory spacing and separator alignment. Reader toolbar capsules/overflow and paid-button corners follow native evidence. Remaining measured gaps include Reader header height (44 versus 49.333 points), Details header fitting (about 6.083 points), chapter-row fitting and subpixel grid origins. Exact symbol metrics and materials still differ. App-specific compensating heights were not introduced.
 
@@ -326,13 +326,13 @@ Bookmark badges retain live blur and full-resolution foreground labels.
 The iPhone test used a scripted offset replay. Touch tracking and focus
 animations on console have not been compared in this pass.
 
-## 2026-12-23 Catalog and details navigation
+## 2026-12-25 Catalog and details navigation
 
-Both pages remain live during interactive pop. The raster test updates both
-collections at half progress and verifies cancellation. Text and covers can
-look softer during the transition on 3× screens. Native density returns on
-completion or cancellation. Sustained 120 Hz and native visual parity remain
-unverified.
+Both pages draw at 3× throughout the tested push, pop and interactive
+back gesture on a 3× canvas. The raster test updates both collections at
+half progress and verifies cancellation. The [iPhone replay](VERIFICATION.md#native-resolution-navigation)
+uses fixed Catalog and Details content. A matched comparison with native
+ReManga and performance with live network updates remain open.
 
 ## 2026-12-23 Glass menu tint
 
@@ -511,3 +511,152 @@ The reader uses the native app's safe or readable width and rounds page heights
 to the nearest point. The comments field keeps its 44-point minimum and
 90-point cap, then scrolls internally. The placeholder ignores touches as in
 the source XIB. Growth happens in the next layout pass with no typing animation.
+
+## History and list actions · 25 December 2026
+
+The History simulator fixture verified trailing tap deletion on a short
+entry and full-swipe deletion on a wrapping entry. The separate native
+collection fixture exercises both edges, multiple actions and five row
+heights. [Text actions](verification/swipe/comparison.png) and
+[actions with images](verification/swipe/symbols/comparison.png) show the
+same drags in UIKit and NXKit. Both edges now reveal underneath the moving
+row, including during a rapid reversal. A second capture pass measured
+the secondary button separately from the row, the full width of the
+expanding action and [symbol bounds at 3×](verification/swipe/symbols/glyphs.png).
+Some differences remain in the early reveal, caption rendering and the
+return after a rejected full swipe. The native comparison covers the
+collection fixture. Native ReManga History still needs a matched replay.
+
+Reversing before release now animates the row from its expanded position
+back to the moving finger. [Frame samples](verification/swipe/disarm.csv)
+show four reversals before and after the change on iPhone 15 Pro Max.
+This tests cancellation before invocation. Return after a handler reports
+failure remains a separate comparison gap. See [device timing](VERIFICATION.md#history-swipe-pacing)
+for the scripted input and measurement limits.
+
+The History fixture shows the separators [before a swipe](verification/swipe/separators/before.png),
+[with the middle row open](verification/swipe/separators/open.png) and
+[after dismissal](verification/swipe/separators/closed.png). Both bordering
+lines disappear and return. Native separator transition timing remains unmeasured.
+
+## Reader page strips · 25 December 2026
+
+The Swift reader's whole-point rounding yields zero for a 931 × 1 image
+in a 430-point column. The port gives this case one physical pixel while
+preserving page order and ordinary page heights. The native app's rendering
+of these strips has not been compared on device.
+
+## Collection data source changes · 25 December 2026
+
+[Paired frames](verification/updates/frames.csv) compare a plain UIKit
+list with NXKit on the same iPhone 18 Pro Max simulator. Item and section
+updates, mixed changes, inline resizing, tap deletion and full swipe are
+covered. In the [swipe comparison](verification/updates/swipes.png) the
+columns show UIKit tap, NXKit tap, UIKit full swipe and NXKit full swipe.
+Rows sample 0, 33, 67, 100, 133 and 167 ms after the update cue.
+
+Both ports of the fixture keep the destructive button exposed during
+removal. The button edge and departing tint can still differ by a few
+points. The reference uses plain marker cells. The ReManga History replay
+checks its own variable-height rows separately. Custom layouts, iPad and
+other platform animations have no paired captures in this pass.
+
+## Chapters download controls · 25 December 2026
+
+The menu moves Скачать between the margins as the sort buttons collapse
+and Отмена and Выбрать всё appear. Cancel reverses the arrangement.
+The port follows a native stack's width and opacity behavior using clipped
+button containers. The [recorded sequence](verification/updates/chapters.png)
+shows both directions. The title and arrow briefly have lower contrast near
+the middle of the color change. Exact clipping, easing and the surrounding
+collection animation still need a matched full native app comparison.
+
+## Chapter sort tint · 25 December 2026
+
+Both sort directions keep the selected app tint after reader dismissal.
+The inactive icon stays secondary. The assignments match the Swift source.
+The [before and after captures](verification/updates/sort-tint.png) compare
+the two port builds on the same simulator.
+
+## Manga Details glass actions · 25 December 2026
+
+Both bookmark states show just the icon, matching the Swift configuration
+and a native UIKit button probe. The shared glass container is an extension
+to the Swift layout. The [button captures](verification/updates/bookmark.png)
+show separate resting buttons and connected glass when either is pressed.
+The port draws a wider connection than the UIKit probe at peak expansion.
+Full signed-in screen parity and exact menu motion remain unverified.
+
+## Downloads tab symbol · 25 December 2026
+
+The [Downloads comparison](verification/updates/downloads-tab.png) shows
+the original port, updated port and UIKit probe from left to right. The
+top row is unselected and the bottom row is selected. Both updated icons
+match the measured UIKit bounds at 3×. Neighboring tab icons differ by
+at most one pixel in width or height. Portable raster assets, other display
+scales and the full Swift app have not been compared for this change.
+
+## Swipe dismissal highlight · 25 December 2026
+
+Tapping a revealed History row closes its actions without darkening
+the cell or the space around Delete. The [comparison](verification/swipe/retap.png)
+shows the original port on the left and the fix on the right, with the
+row open, pressed and closed. This compares two port builds only.
+
+## History Play button · 25 December 2026
+
+The [Play button comparison](verification/updates/history-play.png) shows
+the original port, updated port and UIKit with the Swift app's XIB from
+left to right. At 3× the new triangle has the same height and origin as
+the native sample and extends one pixel farther to the right. The circle
+and tap target remain 50 points. This check covers the icon only.
+
+## Reader Like and Bookmark · 25 December 2026
+
+Checked the Swift reader controller, XIB, title and reader view models,
+and ReManga vote request. The active Like uses pink glass, a filled heart
+and the chapter count. Bookmark presents the account groups as a primary
+menu. Its checkmark follows the current group, which can be tapped again
+to remove the bookmark. A saved title uses the app tint and a filled icon.
+
+The simulator exercised these states with local responses. Live account
+writes and a matched native material comparison remain unverified.
+
+## Reader bookmark menu transition · 25 December 2026
+
+The [frame comparison](verification/updates/reader-bookmark-morph.png)
+shows opening in the first two rows and closing in the last two. UIKit
+comes first in each pair, followed by NXKit. The bookmark capsule and
+the growing glass bubble merge. The capsule returns on dismissal. The
+first group stays nearest the bottom button.
+
+The two recordings differ in resting icon tint, horizontal inset, blur,
+and the exact outline during collapse. The smaller bubble remains more
+distinct in NXKit early in the expansion. The [frame measurements](verification/updates/reader-bookmark-morph.csv)
+give the elapsed time for each sample.
+
+### Color picker
+
+The standalone UIKit reference and NXKit comparison used the same iOS 27 simulator, starting color, light appearance and touch positions. Each pair shows UIKit on the left and NXKit on the right. See [Grid](verification/color-picker/grid.png), [Spectrum](verification/color-picker/spectrum.png) and [Sliders](verification/color-picker/sliders.png).
+
+Grid, spectrum and channel controls agree at the recorded selections. The Profile flow also supports editing hex and opacity, applying saved colors, and sampling the presenting screen. Differences remain in the sheet material and corners, symbol weight, shadows, text selection, saved-color context menu sizing, and loupe presentation. Palette storage is local. P3 and HDR display are limited by the SDR rendering path. Other screen sizes, languages and platforms have not received a full visual comparison.
+
+The picker now uses the shared slider lens for all five channels. Compare [opacity in light mode](verification/color-picker/slider-lens.png), [opacity in dark mode](verification/color-picker/slider-lens-dark.png) and [red in dark mode](verification/color-picker/slider-red-dark.png). UIKit is on the left. Rows show rest, pickup, two pulls past the upper limit and the settled control. The last dark opacity row follows the red-channel drag. The resting ring expands, the rail stretches and thins, and releasing restores its original dimensions. Differences remain in the lens edge, resting shadow, caption contrast and how the adjacent number appears through the glass.
+
+The [release comparison](verification/color-picker/release-comparison.png) shows UIKit, the previous NXKit build and the corrected NXKit build from top to bottom. The dark band during lowering is gone. NXKit reveals the sharp checkerboard sooner than UIKit. The [Hex Color caption](verification/color-picker/hex-tint.png) follows the changing app tint and the [stretched eyedropper](verification/color-picker/stretched-eyedropper.png) now samples the Sliders control below. Exact refraction strength in the header remains unmeasured.
+
+#### Rotation and keyboard
+
+The same controls now reflow into two columns in landscape. Compare [Grid](verification/color-picker/landscape-grid.png), [Spectrum](verification/color-picker/landscape-spectrum.png), [Sliders](verification/color-picker/landscape-sliders.png) and the [bottom scroll position](verification/color-picker/landscape-end.png) on the 844 × 390 simulator. UIKit is above NXKit. Both put hex below the fold on this screen and expose it by scrolling. The Spectrum marker stays visible for 33CC66.
+
+In the [landscape keyboard comparison](verification/color-picker/landscape-keyboard.png), the active hex field sits just above the keyboard. [Dismissal](verification/color-picker/landscape-dismiss.png) restores the previous scroll range. The larger UIKit simulator has an additional persisted blue swatch. These earlier captures predate the navigation controller change below. NXKit selects the field text on focus. UIKit also supplies a checkmark above the number pad that NXKit lacks.
+
+Rotation now moves the existing palette around the editor while resizing the controls. Both orientations retain the selected color and editing focus. The path is an NXKit design using the window timing curve. Exact UIKit motion and physical display cadence have not been compared. Untimed window resizes still switch directly.
+
+#### Picker navigation in dark mode
+
+Compare [the fields](verification/color-picker/navigation-dark.png), [the scrolled bar](verification/color-picker/navigation-dark-scroll.png) and [hex editing](verification/color-picker/navigation-dark-hex.png). UIKit is above NXKit. Content now blurs under the navigation bar instead of stopping at its edge. More detail remains visible through the NXKit scroll pocket. The landscape fields deliberately stand out from the background even though the native reference leaves them flush. The native fixture also has one extra saved swatch. [Public UIKit traits](verification/color-picker/presentation-levels.txt) show the picker and page sheet changing from elevated to base and back during rotation. The edge-attached sheet remains elevated. NXKit covers these cases in the sheet presentation tests.
+
+#### Back-button history · 26 December 2026
+
+[Held Back comparison](verification/navigation/back-history.png) shows UIKit on the left and NXKit on the right. Both show Chapters, Series and Library above the current Reader screen in the same order. Dragging to Series jumps there in a single transition. The menu also appears with just one prior screen. NXKit uses the regular menu interaction and leaves the menu open for a tap after a stationary hold. In the native simulator, releasing directly over the first row could select it. Text shading and transparency differ slightly. The custom Back item supplies its title only.

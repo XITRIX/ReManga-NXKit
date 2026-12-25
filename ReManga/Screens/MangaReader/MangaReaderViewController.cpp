@@ -1,9 +1,10 @@
 #include "MangaReaderViewController.h"
 #include "Cells/MangaReaderPageCell/MangaReaderPageCell.h"
+#include "Screens/MangaDetails/MangaDetailsViewModel.h"
 #include "Screens/Overlays/MangaPayment/MangaPaymentViewController.h"
+#include "Utils/Properties.h"
 #include <UILayoutGuide.h>
 #include <algorithm>
-#include <cmath>
 using namespace NXKit;
 namespace ReManga {
 MangaReaderHeaderView::MangaReaderHeaderView() {
@@ -74,12 +75,13 @@ public:
       return {};
     const auto vm = self->viewModel->pages.value()[p.item()];
     const auto inset = self->pageLayout->sectionInset();
-    const auto width = std::max(0.f, c->bounds().width() - inset.left - inset.right);
+    const auto traits = c->traitCollection();
+    const auto scale = traits ? std::max(1.f, traits->displayScale()) : 1.f;
+    const auto width =
+        std::max(1.f / scale, c->bounds().width() - inset.left - inset.right);
     if (auto page = std::dynamic_pointer_cast<MangaReaderPageViewModel>(vm)) {
       const auto image = page->imageSize.value();
-      return {width, image.width > 0 && image.height > 0
-                         ? NXFloat(std::nearbyint(width / image.width * image.height))
-                         : 0};
+      return {width, readerPageHeight(width, image.width, image.height, scale)};
     }
     return {width, 50};
   }
@@ -176,19 +178,40 @@ void MangaReaderViewController::viewDidLoad() {
     auto c = UIButtonConfiguration::plainButtonConfiguration();
     c.setImage(image.empty() ? nullptr : UIImage::systemImageNamed(image));
     c.setIndicator(UIButtonConfigurationIndicator::none);
-    return UIButton::buttonWithConfiguration(c, UIAction("", [] {}));
+    return UIButton::buttonWithConfiguration(c);
   };
   likeButton = make("heart");
   commentsButton = make("");
   bookmarkButton = make("bookmark");
-  auto like = std::make_shared<UIBarButtonItem>(likeButton),
-       comments = std::make_shared<UIBarButtonItem>(commentsButton),
-       bookmark = std::make_shared<UIBarButtonItem>(bookmarkButton);
+  bookmarkButton->setShowsMenuAsPrimaryAction(true);
+  likeButtonItem = std::make_shared<UIBarButtonItem>(likeButton);
+  bookmarkButtonItem = std::make_shared<UIBarButtonItem>(bookmarkButton);
   toolBar->setItems(
-      {like,
+      {likeButtonItem,
        std::make_shared<UIBarButtonItem>(UIBarButtonSystemItem::flexibleSpace),
-       comments, UIBarButtonItem::fixedSpaceItemOfWidth(16), bookmark});
+       std::make_shared<UIBarButtonItem>(commentsButton),
+       UIBarButtonItem::fixedSpaceItemOfWidth(16), bookmarkButtonItem});
   toolBar->setHidden(viewModel->offline);
+  viewModel->showActionError = [weak](std::string error) {
+    if (auto self = weak.lock(); self && self->view()->window()) {
+      auto alert = UIAlertController::alertControllerWithTitle("Ошибка", std::move(error));
+      alert->addAction(std::make_shared<UIAlertAction>("ОК", UIAlertActionStyle::cancel));
+      self->present(alert, true);
+    }
+  };
+  likeButton->addAction(UIAction("", [weak] {
+    if (auto self = weak.lock())
+      self->viewModel->toggleLike();
+  }), UIControlEvent::primaryActionTriggered);
+  if (auto title = viewModel->titleVM; title && !viewModel->offline) {
+    auto update = [weak](const auto &) {
+      if (auto self = weak.lock())
+        self->applyBookmarksMenu();
+    };
+    disposeBag.push_back(title->bookmarks.bind(update, false));
+    disposeBag.push_back(title->currentBookmark.bind(update));
+    disposeBag.push_back(Properties::shared().tintColor.bind(update, false));
+  }
   commentsButton->addAction(UIAction("",
                                      [weak] {
                                        if (auto self = weak.lock();
@@ -234,16 +257,24 @@ void MangaReaderViewController::viewDidLoad() {
                                                        UIControlState::normal);
       self->navigationBar->setNeedsLayout();
       self->applyMenu();
-      const auto &chapter =
-          self->viewModel->chapters[self->viewModel->currentChapter.value()];
+    }
+  }));
+  disposeBag.push_back(viewModel->chapterLike.bind([weak](const auto &state) {
+    if (auto self = weak.lock()) {
+      const auto [liked, count] = state;
+      auto item = self->likeButtonItem;
+      item->setStyle(liked ? UIBarButtonItemStyle::done : UIBarButtonItemStyle::plain);
+      const auto tint = liked ? std::optional{UIColor::systemPink.withAlphaComponent(.3f)}
+                              : std::nullopt;
+      if (item->tintColor() != tint)
+        item->setTintColor(tint);
       auto l = *self->likeButton->configuration();
-      l.setImage(
-          UIImage::systemImageNamed(chapter.isLiked ? "heart.fill" : "heart"));
-      l.setTitle(" " + std::to_string(chapter.likes));
+      l.setImage(UIImage::systemImageNamed(liked ? "heart.fill" : "heart"));
+      l.setTitle(" " + std::to_string(count));
       self->likeButton->setConfiguration(l);
       self->toolBar->setNeedsLayout();
     }
-  }));
+  }, false));
   disposeBag.push_back(viewModel->commentsCount.bind([weak](int value) {
     if (auto self = weak.lock()) {
       auto c = *self->commentsButton->configuration();
@@ -255,6 +286,30 @@ void MangaReaderViewController::viewDidLoad() {
   BaseViewController::viewDidLoad();
   view()->setBackgroundColor(UIColor::black);
   viewModel->binding();
+}
+void MangaReaderViewController::applyBookmarksMenu() {
+  const auto &title = viewModel->titleVM;
+  const auto &current = title->currentBookmark.value();
+  UIMenu::Children actions;
+  for (const auto &group : title->bookmarks.value()) {
+    auto action = std::make_shared<UIAction>(
+        group.name, [weak = weak_from_base<MangaReaderViewController>(), group] {
+          if (auto self = weak.lock())
+            self->viewModel->selectBookmark(group);
+        });
+    action->setState(group.id == current ? UIMenuElementState::on : UIMenuElementState::off);
+    actions.push_back(action);
+  }
+  bookmarkButton->setEnabled(!actions.empty());
+  bookmarkButton->setMenu(UIMenu::menuWithChildren(std::move(actions)));
+  const auto tint = current.empty() ? std::nullopt
+                                   : std::optional{Properties::shared().tintColor.value()};
+  if (bookmarkButtonItem->tintColor() != tint)
+    bookmarkButtonItem->setTintColor(tint);
+  auto configuration = *bookmarkButton->configuration();
+  configuration.setImage(UIImage::systemImageNamed(current.empty() ? "bookmark" : "bookmark.fill"));
+  bookmarkButton->setConfiguration(configuration);
+  toolBar->setNeedsLayout();
 }
 void MangaReaderViewController::viewDidLayoutSubviews() {
   const auto b = view()->bounds();

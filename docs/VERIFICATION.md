@@ -2478,3 +2478,566 @@ test insets on each side), 360 × 869 and 430 × 1038 points. Every height
 matched the rounded image aspect ratio. This simulated geometry check did
 not exercise system rotation or automatic landscape inset delivery. Temporary
 capture instrumentation was removed before the final build.
+
+## Collection list swipe actions · 25 December 2026
+
+Xcode 27.1 (27A9269), iPhone 18 Pro Max simulator, iOS 27.3 (24C5049d),
+light appearance, portrait 440 × 956 points at 3×. ReManga used the
+bundled NXKit working tree after `7fbd564`, the local
+`ios-component-parity-simulator` Skia archives and runtime Metal shaders.
+`UIKIT_BUILD_NXKIT` stayed off. The simulator build passed with the comparison
+option on, then built, passed signature verification and launched with it off.
+`scripts/test.sh` passed. The NXKit `CollectionListSearchTests.cpp` executable
+was built with the simulator libraries and run via `simctl spawn`. It passed
+including delayed completion, second action taps, editing, forced RTL,
+cancellation and changing an open row from 44 to 160 points and back.
+The follow-up suite verified that the action strip is behind the content,
+clips immediately on reversal and rejects a hit on the covered second
+button. A visible second button still receives its tap. The regular
+simulator build was reinstalled after the follow-up recordings.
+
+The [reference and replay instructions](../ThirdParty/NXKit/Demo/SwipeComparison/README.md)
+use XCTest drags on the same six-row fixture in each app. The first
+implementation let a paused drag finish growing the button over the row.
+The revised springs track how much of each slot is exposed, then settle
+after release. UIKit and NXKit put the symbol inline on a 44-point row
+and above its title on the 64-, 100- and 160-point rows. Text-only
+controls measured about 36, 56, 80 and 80 points high respectively.
+
+| Paired release samples | Visible marker pairs | Mean absolute horizontal travel difference | Maximum |
+| --- | ---: | ---: | ---: |
+| [Text](verification/swipe/comparison.png) · [CSV](verification/swipe/frames.csv) | 203 | 1.03 pt | 6.0 pt |
+| [Symbol variant](verification/swipe/symbols/comparison.png) · [CSV](verification/swipe/symbols/frames.csv) | 213 | 1.59 pt | 14.0 pt |
+
+The leading two-action case uses text in both runs. The first 550 ms after
+motion resumes are paired by nearest recorded frame within 35 ms. This
+allows repeated frames. Row travel excludes full-swipe samples after the
+marker leaves the screen. Across both variants the mean row travel
+difference was 1.32 pt, previously 1.22 pt. The largest discrepancy was
+early in the 44-point symbol reveal. The recordings have different frame
+intervals and first visible motion can occur at different displacements.
+
+The same measurement script processed the earlier [text](verification/swipe/before/frames.csv)
+and [symbol](verification/swipe/before/symbols/frames.csv) movies and the new
+recordings. The following mean absolute differences cover the first 300 ms
+of each phase. Expansion starts when the red bounding box crosses 270 pt.
+The crossing time is interpolated between recorded frames. This interval
+excludes the later return after the handler rejects the full swipe.
+
+| Metric | Earlier | Revised | Earlier / revised pairs |
+| --- | ---: | ---: | ---: |
+| Full-swipe button width | 15.27 pt | 2.47 pt | 59 / 68 |
+| Second button visible width | 7.13 pt | 2.71 pt | 60 / 56 |
+| Second button visible height | 9.80 pt | 4.02 pt | 60 / 56 |
+
+Across reveal and closure, the maximum blue extent beyond the moving
+row edge fell from 62.5 pt to 1.5 pt. UIKit measured up to 2 pt with the
+same downsampled color test. Video edges are approximate. The [3× glyph
+crops](verification/swipe/symbols/glyphs.png) show the trash symbol within
+1 pt of UIKit in both dimensions near 400 ms at all four heights. The
+[earlier glyphs](verification/swipe/before/symbols/glyphs.png) were up to
+3.66 pt larger. Caption rendering and failed-action return timing still
+differ. These recordings do not establish input latency or device performance.
+
+[History replay](verification/swipe/history.png) used `--capture=history-swipe`
+in an isolated app directory. A tap on “Удалить” removed ID 1. A full
+swipe removed the now-first, taller ID 2. Reading back the saved
+`library.json` returned only ID 3. No live library was used. Native
+ReManga History visual parity, dark appearance, hardware feedback,
+other platforms and automatic locale-driven RTL remain unverified.
+
+### iPhone installation · 25 December 2026
+
+`scripts/build.sh ios` built the current swipe changes for arm64 with the
+iPhoneOS 27.1 SDK and the `ios-rotation-validation` Skia archives. Both
+`REMANGA_SWIPE_COMPARISON` and `UIKIT_BUILD_NXKIT` were off. The signed
+`build/ios/RelWithDebInfo-iphoneos/ReManga.app` passed strict signature
+verification. CoreDevice updated `ru.xitrix.remanga.nxkit` in place on
+iPhone Pro XITRIX (iPhone 15 Pro Max) and launched it. The running process
+matched the newly installed bundle. That first installation followed
+simulator testing. No live History entries were modified during deployment.
+
+### History swipe pacing
+
+On 25 December 2026, an isolated SwipeTrace app on iPhone 15 Pro Max,
+iOS 27.3 (24C65), replayed four trailing swipes through SDL on the
+`history-swipe` fixture. Each cycle dragged 330 pt over 850 ms, held for
+250 ms, returned to 80 pt over 750 ms, lifted at 2 s and tapped outside at
+2.66 s. Each run used the same sample data. The frame intervals below
+come from Metal drawable presentation times.
+
+| Phase in each 3.4 s cycle | Original median | Updated median | Updated p95 with bundled shaders |
+|---|---:|---:|---:|
+| Reveal (0.12–0.73 s) | 8.34 ms | 8.34 ms | 8.34 ms |
+| Reverse (1.31–1.80 s) | 8.34 ms | 8.34 ms | 8.34 ms |
+| Settle open (2.03–2.40 s) | 33.34 ms | 8.34 ms | 8.34 ms |
+| Dismiss (2.72–3.05 s) | 33.34 ms | 8.34 ms | 8.34 ms |
+
+[Row offsets around disarm](verification/swipe/disarm.csv) use frame zero
+for the first frame with the action disarmed. The first step fell from
+170.25–172.22 pt to 4.55–5.19 pt. The largest subsequent step in the
+reverse window was 25.42 pt. Median swipe layouts per presented frame
+fell from two during drag and five during settlement to one in both.
+
+Without the temporary row hook, the updated build spent up to 87.31 ms
+in CPU submission during the first replay as Metal compilation counters
+increased. A repeat without bundling also benefited from warm driver
+caches. With the verified 44 libraries and 32 pipeline descriptions,
+Metal prepared 32 pipelines from the bundled archive. Both runtime
+compile counters stayed at zero and the longest CPU submission during
+the four cycles was 2.74 ms. This measures neither GPU execution nor a
+controlled cold driver cache. The phase windows exclude initial gesture
+recognition and stationary holds. Manual touch latency, feedback and
+coverage of other screens or library content remain unmeasured.
+
+`scripts/test.sh` and the simulator collection list regression suite
+passed, including disarm, rearm and immediate release. The temporary app
+was removed. A normal `scripts/build.sh ios` build with comparison off
+and Metal cache on AUTO embedded the offline archive and passed strict
+signature verification. CoreDevice installed it in place and the new
+process remained running past the profiling interval.
+
+### Swipe separators · 25 December 2026
+
+The iPhone 18 Pro Max simulator replay swiped the taller middle History
+row by 100 pt, let the action settle open, then tapped the content.
+Both lines disappeared while open. The [before](verification/swipe/separators/before.png)
+and [closed](verification/swipe/separators/closed.png) crops matched
+byte for byte. The collection tests cover the first, middle and last
+rows, switching between adjacent rows, cancelling and entering editing.
+`scripts/test.sh` passed. A fresh isolated iPhone 15 Pro Max replay
+produced 42 Metal libraries and 31 pipeline descriptions for this revision.
+The earlier timing table predates this change.
+After removing the replay hooks, the simulator suite passed again.
+The signed iPhone build with comparison disabled was installed in place
+and its running executable matched the new installation path.
+
+### Native resolution navigation
+
+On 25 December 2026 an isolated ReManga replay on iPhone 15 Pro Max,
+iOS 27.3 (24C65), used a 430 × 932 pt viewport at 3×, 120 Hz maximum,
+Low Power Mode off. The replay used the real Catalog and Details
+controllers with 30 local titles, one cover and fixed HTTP responses.
+Each run pushed the same Details controller ten times. Even cycles
+used a standard pop. Odd cycles injected a 600 ms edge drag through SDL
+and released to commit. Each return restored the original one-page stack.
+The test excludes network, a signed-in library and physical touch latency.
+
+The [cycle measurements](verification/navigation/cycles.csv) separate the
+initial runs (`base`, `native`) from a repeat of the original renderer
+(`baseline-warm`) and the native renderer with offline pipelines (`bundled`).
+For steady-state rates, pool successive positive Metal drawable
+`presentedTime` intervals within each phase of cycles 2–9. Exclude gaps
+between phases. CPU submission and drawable acquisition are separate.
+GPU duration uses completed Graphite command buffers. The measurements
+can overlap, so adding them would double count time.
+
+| Phase | Original repeat fps | Native bundled fps | Native interval p95 | Native GPU median / p95 |
+|---|---:|---:|---:|---:|
+| Push | 117.0 | 118.3 | 8.34 ms | 4.97 / 8.65 ms |
+| Pop | 117.1 | 118.9 | 8.34 ms | 5.38 / 9.20 ms |
+| Interactive drag | 119.5 | 116.6 | 8.34 ms | 4.36 / 6.03 ms |
+| Release | 119.0 | 120.0 | 8.34 ms | 4.79 / 6.76 ms |
+
+Both runs reported nominal thermal state. The original repeat still
+compiled two libraries and one pipeline during cycles 2–9. The initial
+native run after warmup measured 120.0, 119.2, 118.2 and 120.0 fps
+respectively. The small differences between runs do not establish a
+speedup. The longest interval in the final measured windows was 20.84 ms.
+
+On the first push without a matching bundle, the longest CPU submission
+was 487.00 ms while new libraries and pipelines compiled. The new bundle
+prepared 65 pipelines from 88 libraries and increased the uncompressed
+shader payload from 10.15 to 25.19 MiB. With the writable NXKit archive
+excluded, navigation and History reported zero runtime library or
+pipeline compilations. The OS driver cache was not cleared. Peak CPU
+submission in the first push was 12.37 ms. Its first two drawable
+timestamps were zero, and the longest subsequent interval was 25.01 ms.
+First layout took 29.07 ms including 9.98 ms in ten collection sizing
+calls. This is the next CPU investigation, especially whether fitting
+work can be reused when the cell mounts with unchanged content, width
+and traits. Subsequent push layout p95 was 0.17 ms in cycles 2–9.
+
+A separate [Metal counter run](verification/navigation/sampled-passes.csv)
+sampled every 120th frame. In 20 active frames there were 6–10 passes
+per frame targeting 1290 × 2796 and none targeting the old 645 × 1398
+page size. On nine push samples the native-size passes averaged 2.69 ms
+of summed fragment work. The target size alone does not establish how
+many pixels a pass touched. A follow-up should check redundant texture
+copies and blends under the moving cards while preserving rounded clips
+and the backdrop sampled by glass.
+
+The 3× raster test failed for both moving pages on the old interactive
+path. It passed for push, pop and interactive back after the change,
+including live updates and cancellation. The simulator navigation
+and interactive suites and `scripts/test.sh` passed. The simulator Skia
+archive lacks the PNG encoder, so the interactive test executable omitted
+the optional screenshot export block. The test assertions for normal
+runs were unchanged.
+
+The temporary test app was removed. The regular arm64 build from
+`scripts/build.sh ios` had replay hooks removed, comparison disabled
+and the same compiled Metal payload as the final replay. Strict signing
+verification passed. CoreDevice updated ReManga in place and the launched
+process matched the installed bundle path.
+
+## Reader page strips · 25 December 2026
+
+Three iPhone crash reports from the same build symbolicated to
+`UICollectionViewFlowLayout::prepareLayout` during the reader's initial
+`applyModels`. Chapter 1 of **Нуб максимального уровня** (526597) has
+36 images. Images 7 and 14 measure 931 × 1. At a width of 430 points
+the old calculation rounded both heights to zero, triggering the flow
+layout size check.
+
+On iPhone 15 Pro Max, an isolated guest build opened the live chapter
+twice, first on a fresh install and again after relaunch. Both runs
+checked that the 36 image frames and next-chapter control were contiguous
+with positive finite heights. The reader scrolled to images 1, 7, 14 and
+36 and confirmed decoding at each stop. Both strips measured ⅓ point
+at 3×. The test entered the reader directly and used separate app storage.
+It did not exercise account history, offline reading or other platforms.
+
+`scripts/test.sh` passed, including page order, strip heights at 1×, 2×
+and 3×, half-point ties and normal page rounding.
+
+The temporary app was removed. `scripts/build.sh ios` rebuilt the regular
+app without the reader probe. Strict code signing verification passed and
+CoreDevice installed the update in place. The first launch request was
+blocked by the iPhone lock screen.
+
+## Collection data source changes · 25 December 2026
+
+[Open the frame viewer](verification/updates/index.html) or inspect the
+[323 paired samples](verification/updates/frames.csv). The UIKit app
+builds independently with the Interaction scheme. The reproduction steps
+are in [Demo/SwipeComparison](../ThirdParty/NXKit/Demo/SwipeComparison/README.md#collection-data-source-updates).
+
+The iPhone 18 Pro Max simulator ran iOS 27.3 (24C5049d), light appearance,
+440 × 956 points at 3×. Both lists started at the same offset and used
+matching markers and heights. UIKit used direct collection operations.
+NXKit used snapshots. A square marks the update frame. The script pairs
+each UIKit frame with the closest NXKit frame within 12 ms for up to
+450 ms. The figures below use observable pairs in the first 300 ms.
+
+| Change | Pairs | Mean absolute difference |
+| --- | ---: | ---: |
+| Insert | 18 | 3.17 pt |
+| Delete | 18 | 0.22 pt |
+| Move | 19 | 0.63 pt |
+| Reload with replacement | 19 | 0.53 / 255 |
+| Reconfigure height | 18 | 0.17 pt |
+| Mixed batch | 18 | 0.11 pt |
+| Insert section | 18 | 0.25 pt |
+| Move section | 17 | 0.32 pt |
+| Reload section | 19 | 1.00 / 255 |
+| Delete section | 18 | 0.67 / 255 |
+| Tap Delete | 19 | 0.37 pt |
+| Full swipe | 18 | 0.67 pt |
+
+Point values measure one marker's vertical center. Stationary fades
+measure marker contrast. Insert had the largest discrepancy, up to 8 pt
+during the first few samples. At 183 ms the tap action still showed a
+one-point strip of red in UIKit and none in NXKit. Recordings can skip
+or repeat samples. Incomplete runs were repeated, including one with only
+three tap pairs. These are geometry measurements, not device frame rates.
+
+The [History replay](verification/updates/history.png) shows tap deletion
+in the first two rows and full swipe in the last two. The short and
+wrapping rows close without revealing the outgoing content again. XCTest
+checked separate fixture storage and found only entry 3 after both actions.
+
+The simulator collection and list suites passed, including nested changes,
+interruptions, delayed reuse, long moves, selection and focus. Model tests
+passed with `scripts/test.sh`. Both standard simulator and iPhone builds
+passed with comparison scenes and UIKIT_BUILD_NXKIT disabled. The signed
+arm64 app was updated in place on iPhone 15 Pro Max and its launched
+process matched the installed path. On-device verification was limited
+to installation and launch. No personal History entries were used.
+
+## Chapters download controls · 25 December 2026
+
+On the iPhone 18 Pro Max simulator with iOS 27.3 in light mode, a temporary
+UIKit reference reproduced the Swift menu's mini buttons, two flexible
+spacers and 8 pt spacing. CADisplayLink samples of its presentation layers
+showed a 105 pt Download button moving from x 0 to 303 within the 408 pt
+stack. At 103 ms its leading edge was at 66 pt and the edit controls had
+opacity 0.22. At 203 ms these values were 229 pt and 0.75. The edit
+controls collapsed at the leading margin and the sort controls at the
+trailing margin. These measurements were used only for verification.
+
+XCTest launched the port with `--capture=chapters` and tapped Скачать,
+Отмена, Скачать, Выбрать всё and Отмена on Поднятие уровня в одиночку.
+The [frame sheet](verification/updates/chapters.png) shows selected frames
+in chronological order down each column. The left column enters selection,
+the right cancels. Video review confirmed intermediate positions, fades
+and foreground and fill changes in each direction. The native sample
+isolated the stack. It did not reproduce the entire Details screen.
+
+The UIControl and collection suites passed. All 1,511 UIButton cases passed
+with the optional gallery export entry point excluded from the simulator
+test executable because its Skia library lacks the PNG encoder.
+`scripts/test.sh`, `scripts/build.sh simulator` and `scripts/build.sh ios`
+passed. This change was verified in the simulator only.
+
+## Chapter sort tint · 25 December 2026
+
+XCTest opened and dismissed the reader for chapters 36 and 0 of
+Поднятие уровня в одиночку, switching sort direction between visits.
+Both visits stopped at the paid chapter screen. The isolated Chapters
+fixture used green (#34C759) on an iPhone 18 Pro Max simulator with
+iOS 27.3 in light mode. The [icon crops](verification/updates/sort-tint.png)
+show the original build on the left and the fixed build on the right
+after dismissal. Both active icons changed from green to blue on the
+original build. Both stayed green after the fix. The secondary icon
+stayed gray. The background gradient changes over time.
+
+The new UIButton regression failed on the original library for reattachment
+and live parent tint changes. All 1,512 button cases passed after the fix
+with the optional PNG gallery exporter omitted as above. Model tests,
+simulator and iPhoneOS builds passed. No physical device test was run.
+
+## Manga Details glass actions · 25 December 2026
+
+On the iPhone 18 Pro Max simulator with iOS 27.3, a native UIKit probe
+compared automatic, explicit pop-up and suppressed indicators with and
+without checked actions. A second probe placed two 50-point prominent
+glass buttons 8 points apart in one glass group. XCTest held Bookmark,
+dismissed its menu and held Play. UIKit showed about 0.4 seconds of
+Bookmark press feedback before opening the menu.
+
+The [comparison](verification/updates/bookmark.png) shows the original
+and corrected port side by side for empty and filled bookmarks in the
+first two rows. The last two rows compare the UIKit probe on gray with
+Manga Details on the right, first pressing Bookmark and then Play.
+The port used Поднятие уровня в одиночку with two test categories in
+an isolated simulator app. No account data was changed. The Play-only
+layout was checked separately without test categories.
+
+In the final port recording, frames 472–475 show the glass separating
+and shrinking into the menu from its pressed size. After dismissal the
+buttons separate again and Play joins Bookmark on press (frame 606).
+The native probe and the port use different backdrops. These captures
+check button behavior, not a full native app match.
+
+All 1,516 UIButton cases passed with the optional PNG gallery exporter
+omitted as above. Model tests and simulator and iPhoneOS builds passed.
+The signed iPhoneOS build installed in place on iPhone Pro XITRIX
+(iPhone 15 Pro Max). CoreDevice confirmed launch and the process was
+running from the newly installed bundle three seconds later. The visual
+and interaction checks above were performed in the simulator only.
+
+## Downloads tab symbol · 25 December 2026
+
+An iPhone 18 Pro Max simulator running iOS 27.3 (24C5049d) displayed the
+same four Russian titles, normal and selected symbols in a native UIKit
+tab controller and ReManga. Both captures used portrait, light appearance
+and resting tabs with History or Downloads selected. The native image
+views reported 18-point medium weight and large scale. Their Downloads
+alignment insets were 6 points above and 3 below for the outline and
+4 above and 3 below for the filled variant.
+
+At 3×, pixels with red below 130 in the icon region of the
+[captures](verification/updates/downloads-tab.png) spanned 55 × 66
+and 59 × 71 pixels in the original port. The updated port and UIKit
+both measured 61 × 72 in each state, with matching origins.
+
+`UITabBarControllerTests`, `scripts/test.sh`, `scripts/build.sh simulator`
+and `scripts/build.sh ios` passed. The signed build installed in place
+on iPhone Pro XITRIX (iPhone 15 Pro Max). CoreDevice confirmed launch
+and the process was running from the updated bundle after three seconds.
+The visual comparison was simulator-only. Portable raster rendering was
+not tested.
+
+## Swipe dismissal highlight · 25 December 2026
+
+XCTest revealed Удалить on the first isolated History row and pressed the
+shifted content for 0.55 seconds on an iPhone 18 Pro Max simulator running
+iOS 27.3 (24C5049d). The [recorded frames](verification/swipe/retap.png)
+show the extra full-width tint on the original build only. Both releases
+closed the actions. No real history entries were used.
+
+The new touch-down assertions failed for both edges before the fix.
+The updated list and core collection suites, model tests, simulator and
+iPhoneOS builds passed. The signed update installed in place on iPhone
+Pro XITRIX (iPhone 15 Pro Max). CoreDevice confirmed that the new bundle
+launched and remained running three seconds later. Swipe interactions
+were checked in the simulator only.
+
+## History Play button · 25 December 2026
+
+On an iPhone 18 Pro Max simulator with iOS 27.3 (24C5049d), a temporary
+UIKit app loaded the original `ListViewMangaCell.xib` and assigned
+`play.fill` for the normal state as in Swift. The first isolated History
+row used the same title, subtitle, width, button position and light
+appearance. The native image view measured 19⅓ × 22 points.
+
+In the [3× captures](verification/updates/history-play.png), measuring
+the white glyph inside the blue circle at a red channel threshold above
+128 gave 24 × 27 pixels before, 47 × 53 after and 46 × 53 in UIKit.
+All three port rows, including the multiline row, gave identical glyph
+dimensions. The button diameter remained 150 pixels throughout.
+
+The fixed-frame assertions failed on the original library. All 1,521
+UIButton cases passed with the optional PNG gallery exporter omitted
+from the simulator harness. The list suite, model tests, simulator and
+iPhoneOS builds passed. No physical device test was run for this change.
+
+## Reader toolbar · 25 December 2026
+
+Model tests, simulator and iPhoneOS builds passed. The NXKit toolbar
+overflow suite passed on the simulator, including the done to plain
+transition and clearing the tint on a custom view.
+
+XCTest tapped a separate simulator app on iPhone 18 Pro Max at 440 × 956
+points, 3×. It used the production reader and services with an in-memory
+test account, two chapters, delayed bookmark groups and local HTTP
+responses. Screenshots showed a pink filled Like at 42, an outline at
+41 after removal and pink at 42 after adding it back. Chapter 2 showed
+an unliked 84 and returning to chapter 1 restored 42. The menu check
+moved from Читаю to Буду читать, disappeared on reselection and appeared
+on Прочитано. The bookmark switched between green filled and outline.
+No live account writes or side-by-side Swift captures were performed.
+
+The signed iPhoneOS build passed strict signature verification. CoreDevice
+installed ru.xitrix.remanga.nxkit in place on iPhone Pro XITRIX (iPhone
+15 Pro Max) and launched it. The running process matched the new install
+path and launch PID 82449. Physical verification covered startup only.
+
+## Reader bookmark menu transition · 25 December 2026
+
+A UIKit harness loaded the Swift reader XIB with the plain toolbar button
+configurations and a three-group checked menu. XCTest exercised the native
+harness and the NXKit reader on the same iPhone 18 Pro Max simulator,
+iOS 27.3, 440 × 956 points at 3×, light appearance and black background
+behind the toolbar. The comparison uses the toolbar region only. The
+native harness rendered the bookmark black and the NXKit fixture used a
+green accent. The recordings were inspected frame by frame and sampled
+by phase because the simulator emitted variable frame intervals.
+
+The NXKit fixture used local account responses. Opening, outside dismissal,
+removing the checked group and adding another group were verified. The
+menu returned to the button and the filled icon changed to an outline
+and back. No live library changes were made.
+
+The model suite, simulator build and iPhoneOS build passed. Toolbar overflow
+and all 1,522 UIButton cases passed on the simulator with the optional PNG
+gallery exporter omitted. The new case checks a capsule-sized opening,
+bottom alignment, automatic ordering and retinting during the return.
+
+The signed build passed strict signature verification and installed in
+place on iPhone Pro XITRIX (iPhone 15 Pro Max). CoreDevice launched
+`ru.xitrix.remanga.nxkit` and the running process matched the new install
+path and launch PID 82559. Physical verification covered startup only.
+
+## Reader bookmark two-surface glass morph · 25 December 2026
+
+The prior installation above used the single-surface version. For this
+revision the same simulator and UIKit reader XIB recording were compared
+with fresh XCTest recordings of the NXKit reader. The shared glass
+container now shows a rounded source and a second expanding surface.
+Inspection covered opening, tapping outside and selecting groups that
+remove or restore the bookmark. No square flash appeared in the sampled
+frames. Requests used local responses.
+
+The [comparison](verification/updates/reader-bookmark-morph.png) pairs
+opening and closing frames by phase. The [CSV](verification/updates/reader-bookmark-morph.csv)
+uses recording timestamps rounded to milliseconds. NXKit's second opening
+and first outside dismissal are shown separately. For the black toolbar
+background, the visible extent above the toolbar was measured from pixels
+brighter than 55/255 in a grayscale crop at one pixel per point, between
+y = 686 and y = 870 points. Opening starts when the menu first enters
+that region. It reached 245 of 250 points in 149 ms for UIKit and 135 ms
+for NXKit. From the first visible contraction until the menu left that
+region took 210 ms for UIKit and 198 ms for NXKit. These are thresholds
+from individual variable-rate recordings, not full animation durations.
+
+Simulator and iPhoneOS builds, model tests, toolbar overflow and all
+1,522 UIButton cases passed. The simulator harness omits the optional
+PNG gallery exporter. The toolbar regression checks two visible surfaces,
+the moving capsule radius, ordering, retinting and restoration.
+
+The two-surface build passed strict signature verification and installed
+in place on iPhone Pro XITRIX (iPhone 15 Pro Max). CoreDevice launched
+`ru.xitrix.remanga.nxkit` and the running process matched the new install
+path and launch PID 82603. Physical verification covered startup only.
+
+### UIColorPickerViewController · 25 December 2026
+
+Built the standalone UIKit fixture under `ThirdParty/NXKit/Demo/ColorPickerComparison` and an isolated NXKit simulator host linked against the same UIKit library as ReManga. Both used iPhone 18 Pro Max, iOS 27.3 (24C5049d), 440 × 956 points at 3×, portrait, light appearance and sRGB 33CC66 with 65% opacity. The comparison images crop the same area around the picker and show UIKit on the left. The default saved swatches were present in both captures.
+
+| Control | Observation | Mean absolute channel difference |
+| --- | --- | --- |
+| [Grid](verification/color-picker/grid.png) | All 120 swatch centers matched exactly. Touch at (135, 325) selected 7A219E. | 0.06 |
+| [Spectrum](verification/color-picker/spectrum.png) | Touch at (275, 377) selected 0073D7 after correcting the brightness and hue curves. | 0.33 |
+| [Sliders](verification/color-picker/sliders.png) | Both showed RGB 0, 115, 215 and 65% opacity. | 3.25 |
+
+Differences are absolute RGB component deltas on a 0–255 scale, averaged over the 408 × 340 point mode area at (16, 183) in the original 3× screenshots. This measures three static states. It does not measure animation timing or establish full visual parity.
+
+Simulator interactions covered spectrum drag through release, opacity drag, hex replacement with ABCDEF, switching to Display P3 and back, adding a swatch, reselecting it after a relaunch, long-press deletion, sampling the red tile and closing. The first automated keyboard attempt hit the simulator's introductory keyboard prompt. After dismissing it, direct key taps replaced the selected text and produced RGB 171, 205, 239. Dark appearance was also checked against UIKit. ReManga's isolated `--capture=color-picker` flow opened the Profile picker, showed Profile through the sampling overlay, cancelled sampling, changed tint and dismissed back to the updated Profile. The simulator was restored to light appearance.
+
+`scripts/test.sh`, `scripts/build.sh simulator` and `scripts/build.sh ios` passed. ColorPickerTests, SegmentedControlTests and UIControlTests passed against the simulator libraries. Picker regression coverage includes default properties, exposure bounds, color conversion, spectrum round trips, terminal callbacks, the legacy delegate and compact layout. Full HDR presentation, wide-gamut rendering, tablet popovers and other platforms were not verified.
+
+The signed RelWithDebInfo build passed strict signature verification. CoreDevice installed `ru.xitrix.remanga.nxkit` in place on iPhone Pro XITRIX (iPhone 15 Pro Max) and launched it. The running process matched the new installation path and launch PID 82651. Physical verification covered startup only.
+
+#### Picker slider follow-up
+
+Used REA Mach-O inspection and arm64 disassembly of the iOS 27.3 (24C5049d) simulator's ColorPickerUIService. The slider setup and a separate instrumented UIKit reproduction are documented in the [comparison fixture](../ThirdParty/NXKit/Demo/ColorPickerComparison/README.md#slider-assembly). The private hierarchy measurements come from that reproduction. The side-by-side screenshots use the public system picker.
+
+XCTest drove the same iPhone 18 Pro Max simulator at 440 × 956 points, 3× portrait, from sRGB 33CC66 at 65% opacity. In Sliders, hold at (216, 583), pull through x 316 and 355 to 417 and release. Repeat in dark appearance, then drag red from (89, 225) along the same path. Compare [light opacity](verification/color-picker/slider-lens.png), [dark opacity](verification/color-picker/slider-lens-dark.png) and [dark red](verification/color-picker/slider-red-dark.png). Both pickers reached 100% and red 255. Distant track taps left the values unchanged. These are selected interaction states. The final spring adjustment was checked numerically against the native presentation samples at 200 and 400 ms.
+
+The model tests and simulator and device builds passed via `scripts/test.sh`, `scripts/build.sh simulator` and `scripts/build.sh ios`. ColorPickerTests, UISliderTests and UIControlTests passed against the simulator libraries. The test runner omitted the optional UISliderTests PNG export entry point because the simulator Skia library lacks that encoder. All normal assertions ran, including 608 endpoint samples and six native touch traces.
+
+On 2026-12-25 the slider build passed strict signature verification and installed in place on iPhone Pro XITRIX (iPhone 15 Pro Max). Four seconds after launch, the running process matched both the new installation path and the CoreDevice launch receipt. This device check covered startup only. The slider comparisons above used the simulator.
+
+#### Picker release, tint and header glass
+
+On the same iOS 27.3 iPhone 18 Pro Max simulator in dark mode, recorded the public picker and isolated NXKit hosts with the same initial color and a stationary 0.8 s press at (216, 583). [Release frames](verification/color-picker/release-comparison.png) are aligned by the reappearing white ring, resampled at 60 Hz and shown at approximately −100, 0, 50, 100, 150, 200, 300, 400 and 550 ms. Top to bottom are UIKit, previous NXKit and corrected NXKit. These are screen recordings, not display timing benchmarks. The [UIKit trace](../ThirdParty/NXKit/Demo/ColorPickerComparison/README.md#release) measured the separate blur, displacement and border inputs.
+
+The NXKit fixture used Profile's window tint update without persistence. [Hex label captures](verification/color-picker/hex-tint.png) show green 33CC66 followed by yellow FFCC66. For the [eyedropper test](verification/color-picker/stretched-eyedropper.png), begin at (398, 101), move horizontally to (375, 101) to avoid the sheet pan, then pull to (52, 884). The stretched glass now filters the part of Sliders beneath it. This check covers the color picker header.
+
+The model suite, simulator and device builds, ColorPickerTests, UISliderTests, LensViewTests and UIButtonTests passed. The simulator tests omit the optional slider and button PNG export commands. Strict signature verification passed. CoreDevice updated the existing installation on iPhone Pro XITRIX and the launch receipt matched the running executable and process five seconds later. Physical verification covers startup only.
+
+#### Adaptive layout and software keyboard · 25 December 2026
+
+Compared the standalone UIKit fixture and an isolated NXKit host on iOS 27.3 (24C5049d), light appearance, sRGB 33CC66 with 65% alpha. XCTest rotated the presented picker, selected all three modes, scrolled the Sliders page to its limit and returned to portrait. The iPhone 17e simulator (844 × 390) showed [two 346-point columns](verification/color-picker/landscape-sliders.png) and a [reachable hex row](verification/color-picker/landscape-end.png). The iPhone 18 Pro Max simulator (956 × 440) had two 387-point columns. The larger UIKit simulator retained one extra swatch. On both devices the spectrum marker now appears at the projected location without changing the displayed color.
+
+The larger simulator also covered [hex editing](verification/color-picker/landscape-keyboard.png), Done, refocusing hex, [rotation into portrait while editing](verification/color-picker/portrait-editing.png), rotating back and [dismissing again](verification/color-picker/landscape-dismiss.png). The first landscape reveal aligned the bottom of the field with the 180-point keyboard at y 260. Editing survived both rotations and dismissal returned to the prior bottom scroll position. [Portrait opacity](verification/color-picker/portrait-number-pad.png) remains visible. UIKit reserves space for a number-pad checkmark that NXKit lacks. Landscape pairs show UIKit above NXKit. Portrait pairs show UIKit on the left. Header blur and text selection differ.
+
+Before the rotation fix a diagnostic run recorded one rotation draw and 5,170 late callbacks with an intermediate window size stuck at 477.182 × 918.818. After the fix the fixture reached 956 × 440 and returned to 440 × 956. This verifies final geometry, not intermediate frame pacing.
+
+`scripts/test.sh`, `scripts/build.sh simulator` and the unsigned `scripts/build.sh ios` build passed. Simulator runs passed LayoutPassTests, ColorPickerTests, SheetPresentationTests and UISliderTests. The isolated slider runner omits its optional PNG export entry point due to the linked Skia configuration. The smaller simulator checks preceded the final keyboard rotation adjustment, which was exercised on the larger simulator. No physical device installation or testing was performed for this change.
+
+#### Adaptive picker device installation · 25 December 2026
+
+Signed the RelWithDebInfo arm64 build (UUID `19672A7A-3A2B-3728-BC6A-0FF637C67842`) with the existing development profile and app entitlements. Strict signature verification passed. Installed `ru.xitrix.remanga.nxkit` in place on iPhone Pro XITRIX (iPhone 15 Pro Max) and launched it. Four seconds later PID 82783 matched the new installation path. This confirms deployment and launch. The layout and keyboard comparisons above were performed on simulators.
+
+#### Picker axis animation and installation · 25 December 2026
+
+On the iOS 27.3 iPhone 18 Pro Max simulator the isolated picker recorded [layout samples in points](verification/color-picker/axis-layout.csv) after each layout. The four rotations recorded 14, 7, 6 and 15 distinct intermediate widths respectively. Rotations two and three kept the hex keyboard open. In every recorded Sliders pose the palette began below or to the right of the editor controls. Screenshots confirmed the active hex selection in both orientations and the restored portrait layout after dismissal. These counts describe layout samples, not GPU presentation or a physical frame rate.
+
+The model suite, LayoutPassTests and ColorPickerTests passed, including crossover, reversal and keyboard relayout. Both simulator and RelWithDebInfo iOS builds succeeded. Signed and strictly verified the arm64 build with UUID `3C4F0148-8E5E-3AB0-83C4-AFDF0988B9A2`. Installed in place on iPhone Pro XITRIX and launched it. PID 82841 matched the new installation four seconds later. Physical verification covered installation and launch only.
+
+#### Picker navigation · 25 December 2026
+
+Compared the standalone UIKit reference and isolated NXKit host on an iOS 27.3 iPhone 18 Pro Max simulator (956 × 440 landscape, sRGB 33CC66, 65% opacity). The dark-mode [resting](verification/color-picker/navigation-dark.png), [scrolled](verification/color-picker/navigation-dark-scroll.png) and [keyboard](verification/color-picker/navigation-dark-hex.png) captures show the soft pocket and the intentional field contrast. The first navigation build measured #2C2C2E on #000000 for the red and hex fields. XCTest also opened the eyedropper, canceled sampling and closed the picker. Light mode was checked before the dark canvas adjustment.
+
+ReManga model, navigation, sheet presentation, picker and 223 scroll edge checks passed. The simulator edge runner excluded the optional PNG encoder calls. Simulator and iPhoneOS builds passed. The signed arm64 build `80F0DED5-EBE8-3B66-86B4-DC7716292BB5` installed in place on iPhone Pro XITRIX and PID 82858 matched the new installation path four seconds after launch. Device checks covered deployment and launch.
+
+#### Compact-height sheet colors · 25 December 2026
+
+[Public trait traces](verification/color-picker/presentation-levels.txt) on the same dark-mode simulator captured portrait, landscape and portrait again. The picker kept form-sheet style and the plain controller kept page-sheet style. Both the controller and its view changed from elevated to base and back. The edge-attached page sheet stayed elevated at 832 × 420 in landscape. All three reported a full-screen presentation context throughout.
+
+The linked navigation captures above now show the shared sheet fix. At rest the NXKit red and hex fields measured #1C1C1E against #000000. UIKit measured #000000 at both field sample points. XCTest repeated scrolling, hex editing, portrait return, sampling cancellation and close. Model, picker, sheet, navigation and 223 scroll edge checks passed again, with the same encoder exclusions. Both simulator and iPhoneOS builds passed.
+
+The signed arm64 build `8D9638BA-5C0C-33F4-9BE2-A6F0F5B20AEB` installed in place on iPhone Pro XITRIX. A separate device query confirmed the bundle and installation path. The first launch request was blocked by the lock screen. On retry, PID 82968 was still running from the updated installation path four seconds after launch. Device checks covered deployment and launch. Visual checks used the simulator.
+
+#### Back-button history · 26 December 2026
+
+Compared an isolated UIKit navigation stack with NXKit on iPhone 18 Pro Max, iOS 27.3 (24C5049d), light appearance, 440 × 956 points at 3×. Both fixtures used Library → Series → Chapters → Reader, a plain system background and inline titles. The [paired capture](verification/navigation/back-history.png) crops the top of each screen during the hold. A second native fixture confirmed a single prior destination, custom back button titles, explicit navigation titles and empty labels for untitled destinations, including a custom title view.
+
+XCTest exercised the automatic Back control. A short tap returned to Chapters. A hold and drag to the second row in both apps returned to Series. In NXKit releasing and tapping Library returned to the root. Repeated the latter after fixing restoration of the retired glass surface and checked the result at the first and subsequent capture. This compares settled states and selection, without establishing exact motion timing.
+
+Both simulator and iPhoneOS builds and ReManga model tests passed. Simulator runners passed UIKit navigation, interactive navigation and 1,522 button checks. The runners omit optional image export paths. The visual comparison used isolated fixtures. Authenticated ReManga routes were not exercised.
+
+The signed arm64 build `913E3157-6447-3B15-BE98-8D5DF4B225BC` installed in place on iPhone Pro XITRIX. PID 83015 was still running from the new installation path four seconds after launch. Hardware checks covered installation and launch.

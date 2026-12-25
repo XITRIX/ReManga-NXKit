@@ -33,14 +33,15 @@ void openDetails(const std::shared_ptr<UIViewController> &,
 void openReader(const std::shared_ptr<UIViewController> &from,
                 const std::shared_ptr<Services> &services, Manga manga,
                 std::vector<Chapter> chapters, size_t index,
-                bool offline = false, size_t page = 0) {
+                bool offline, size_t page = 0,
+                std::shared_ptr<MangaDetailsViewModel> titleVM = {}) {
   if (chapters.empty() || index >= chapters.size())
     return;
   auto model = std::make_shared<MangaReaderViewModel>(
       services, std::move(manga), std::move(chapters), index, offline, page);
-  if (auto details = std::dynamic_pointer_cast<MangaDetailsViewController>(from)) {
-    model->chapterPurchased = [weak = std::weak_ptr<MangaDetailsViewModel>(
-                                   details->viewModel)](const std::string &id) {
+  model->titleVM = std::move(titleVM);
+  if (model->titleVM) {
+    model->chapterPurchased = [weak = std::weak_ptr(model->titleVM)](const std::string &id) {
       if (auto vm = weak.lock())
         for (auto &chapter : vm->chapters)
           if (chapter->model.id == id) {
@@ -76,7 +77,7 @@ makeDetailsController(const std::shared_ptr<Services> &services, Manga manga) {
                        size_t index, bool offline, size_t page) {
         if (auto from = weak.lock())
           openReader(from, services, manga, std::move(chapters), index, offline,
-                     page);
+                     page, from->viewModel);
       };
   model->navigateToDetails = [weak, services](Manga manga) {
     if (auto from = weak.lock())
@@ -146,10 +147,10 @@ std::shared_ptr<UITabBarController> SceneDelegate::resolveRootVC() {
           std::make_shared<MangaDetailsViewModel>(reading.manga, services);
       from->viewModel->pendingDetails = model;
       model->navigateToReader =
-          [weak, services](const Manga &manga, std::vector<Chapter> chapters,
+          [weak, services, title = std::weak_ptr(model)](const Manga &manga, std::vector<Chapter> chapters,
                            size_t index, bool offline, size_t page) {
             if (auto from = weak.lock())
-              openReader(from, services, manga, chapters, index, offline, page);
+              openReader(from, services, manga, std::move(chapters), index, offline, page, title.lock());
           };
       model->disposeBag.push_back(model->isChaptersFetchingDone.bind(
           [weak,

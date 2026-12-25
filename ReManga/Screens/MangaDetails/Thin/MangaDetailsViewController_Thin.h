@@ -27,6 +27,7 @@ private:
   std::shared_ptr<NXKit::UIView> headerCapView, fluidGradientViewHolder;
   std::shared_ptr<GradientView> gradientView;
   std::shared_ptr<UIFluidGradientView> fluidGradientView;
+  std::shared_ptr<NXKit::GlassContainerView> actionContainer;
   std::shared_ptr<NXKit::UIButton> bookmarkButton, continueButton;
   std::shared_ptr<NXKit::UIActivityIndicatorView> activityIndicator,
       continueButtonLoadingIndicator;

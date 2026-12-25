@@ -112,6 +112,19 @@ void dumpCaptureTree(const std::shared_ptr<UIView> &view, int depth = 0) {
 void startCapture(const std::shared_ptr<Services> &services,
                   const std::shared_ptr<UITabBarController> &tabs,
                   const std::string &target) {
+#ifdef REMANGA_SWIPE_COMPARISON
+  if (target == "history-swipe") {
+    // App::applicationDidFinishLaunchingWithOptions isolates each capture.
+    for (auto [id, title] :
+         {std::pair{"3", "Оставить"},
+          {"2", "Удаление длинной строки с названием в несколько строк для "
+                "проверки высоты ячейки истории"},
+          {"1", "Удаление короткой строки"}})
+      services->remember(Manga{id, id, title}, Chapter{id, id}, 0);
+    tabs->setSelectedIndex(1);
+    return;
+  }
+#endif
   if (target == "comment-input") {
     DispatchQueue::main()->asyncAfter(.5, [tabs] {
       auto cell = new_shared<MangaDetailsMakeCommentCell>();
@@ -341,6 +354,7 @@ void startSmoke(const std::shared_ptr<Services> &services,
                 --index;
               auto model = std::make_shared<MangaReaderViewModel>(
                   services, vm->manga, chapters, index);
+              model->titleVM = vm;
               auto reader = new_shared<MangaReaderViewController>(model);
               detail->present(reader, false);
               waitFor(

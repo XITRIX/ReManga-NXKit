@@ -1,4 +1,5 @@
 #include "MangaReaderViewModel.h"
+#include "Screens/MangaDetails/MangaDetailsViewModel.h"
 using namespace NXKit;
 namespace ReManga {
 MangaReaderViewModel::MangaReaderViewModel(std::shared_ptr<Services> s, Manga m,
@@ -23,6 +24,27 @@ void MangaReaderViewModel::binding() {
       self->nextActionAvailable.accept(index > 0);
       self->mangaNextLoaderVM->nextAvailable.accept(index > 0);
       self->chapterName.accept("Глава " + self->chapters[index].number);
+      self->likeBinding.reset();
+      self->current.reset();
+      const auto &chapter = self->chapters[index];
+      if (self->titleVM)
+        for (const auto &candidate : self->titleVM->chapters)
+          if (candidate->model.id == chapter.id) {
+            self->current = candidate;
+            break;
+          }
+      if (self->current) {
+        self->likeBinding = self->current->isLiked.bind([weak, index](bool liked) {
+          if (auto owner = weak.lock()) {
+            auto &copy = owner->chapters[index];
+            copy.isLiked = liked;
+            copy.likes = owner->current->model.likes;
+            owner->chapterLike.accept({liked, copy.likes});
+          }
+        });
+      } else {
+        self->chapterLike.accept({chapter.isLiked, chapter.likes});
+      }
       self->loadPages();
     }
   }));
@@ -34,6 +56,34 @@ void MangaReaderViewModel::binding() {
         self->dismiss();
     }
   };
+}
+void MangaReaderViewModel::selectBookmark(const ApiMangaBookmarkModel &bookmark) {
+  if (!offline && titleVM)
+    titleVM->selectBookmark(bookmark, showActionError);
+}
+void MangaReaderViewModel::toggleLike() {
+  if (offline || chapterUnavailable || !current || current->likePending)
+    return;
+  current->likePending = true;
+  const bool liked = !current->isLiked.value();
+  services->toggleChapterLike(current->model.id,
+      [weak = std::weak_ptr(current), liked, onError = showActionError](auto result) {
+        auto chapter = weak.lock();
+        if (!chapter)
+          return;
+        chapter->likePending = false;
+        if (!result) {
+          if (onError)
+            onError(std::move(result.error));
+          return;
+        }
+        if (chapter->isLiked.value() != liked) {
+          auto &model = chapter->model;
+          model.isLiked = liked;
+          model.likes = std::max(0, model.likes + (liked ? 1 : -1));
+          chapter->isLiked.accept(liked);
+        }
+      });
 }
 void MangaReaderViewModel::gotoPreviousChapter() {
   if (previousActionAvailable.value()) {

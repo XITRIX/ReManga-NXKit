@@ -1,4 +1,8 @@
 #include "App.hpp"
+#ifdef REMANGA_SWIPE_COMPARISON
+#include <SwipeSample.hpp>
+#include <UpdateSample.hpp>
+#endif
 #include "Classes/Utils/Image.h"
 #include "Core/PortableSymbols.h"
 #include "Utils/Properties.h"
@@ -58,6 +62,18 @@ bool App::applicationDidFinishLaunchingWithOptions(
   window = NXKit::new_shared<NXKit::UIWindow>();
   Properties::shared().configure(services);
   window->setTintColor(Properties::shared().tintColor.value());
+#ifdef REMANGA_SWIPE_COMPARISON
+  if (capture == "update-comparison") {
+    window->setRootViewController(NXKit::new_shared<UpdateComparison::Sample>());
+    window->makeKeyAndVisible();
+    return true;
+  }
+  if (capture == "swipe-comparison") {
+    window->setRootViewController(NXKit::new_shared<SwipeComparison::Sample>());
+    window->makeKeyAndVisible();
+    return true;
+  }
+#endif
   auto root = makeRoot(services);
   window->setRootViewController(root);
   window->makeKeyAndVisible();

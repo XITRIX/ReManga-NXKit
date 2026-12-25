@@ -21,6 +21,8 @@ public:
               if (section->backgroundColor)
                 configuration.setBackgroundColor(section->backgroundColor);
               configuration.setShowsSeparators(section->showsSeparators);
+              configuration.leadingSwipeActionsConfigurationProvider =
+                  source->leadingSwipeActionsConfigurationProvider;
               configuration.trailingSwipeActionsConfigurationProvider =
                   source->trailingSwipeActionsConfigurationProvider;
               configuration.setHeaderMode(

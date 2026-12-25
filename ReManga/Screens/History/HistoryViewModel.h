@@ -22,7 +22,7 @@ public:
     activeContinueItem.reset();
     pendingDetails.reset();
   }
-  void deleteModel(const std::shared_ptr<MvvmViewModel> &);
+  bool deleteModel(const std::shared_ptr<MvvmViewModel> &);
   void reload();
   void itemSelected(const std::shared_ptr<MvvmViewModel> &);
 

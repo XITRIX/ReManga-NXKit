@@ -43,6 +43,8 @@ struct Page {
   double width = 1, height = 1;
   std::string fallbackURL;
 };
+float readerPageHeight(float columnWidth, float imageWidth, float imageHeight,
+                       float displayScale);
 struct CatalogPage {
   std::vector<Manga> items;
   bool hasNext = false;
@@ -81,6 +83,7 @@ ApiMangaUserModel parseAccount(const Json &);
 std::vector<ApiMangaBookmarkModel> parseBookmarkTypes(const Json &);
 CatalogPage parseBookmarks(const Json &);
 Json chapterPurchaseBody(const std::string &id);
+Json chapterVoteBody(const std::string &id);
 Json commentVoteBody(const std::string &id, bool like);
 Json bookmarkRequestBody(const std::string &title, const std::optional<std::string> &type);
 ChapterList parseChapters(const Json &);

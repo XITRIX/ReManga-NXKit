@@ -42,6 +42,7 @@ public:
   void chapters(std::string branch, int page, Completion<ChapterList>);
   void pages(std::string chapter, bool offline, Completion<std::vector<Page>>);
   void buyChapter(std::string id, Completion<bool>);
+  void toggleChapterLike(std::string id, Completion<bool>);
   void voteComment(std::string id, bool like, Completion<bool>);
   void comments(std::string id, bool chapter, Completion<std::vector<Comment>>,
                 int page = 1, int count = 20);

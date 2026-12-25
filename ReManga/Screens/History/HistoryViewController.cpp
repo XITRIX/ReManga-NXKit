@@ -27,15 +27,13 @@ void HistoryViewController::viewDidLoad() {
         auto vm = self->dataSource->itemIdentifierForIndexPath(path);
         if (!vm)
           return std::shared_ptr<UISwipeActionsConfiguration>{};
-        auto action = std::make_shared<UIContextualAction>(
+        auto action = UIContextualAction::contextualActionWithStyle(
             UIContextualActionStyle::destructive, "Удалить",
             [weak, model = *vm](auto, auto, auto complete) {
-              if (auto self = weak.lock())
-                self->viewModel->deleteModel(model);
-              complete(true);
+              auto self = weak.lock();
+              complete(self && self->viewModel->deleteModel(model));
             });
-        return std::make_shared<UISwipeActionsConfiguration>(
-            std::vector{action});
+        return UISwipeActionsConfiguration::configurationWithActions({action});
       };
   collectionView->dataSource = dataSource;
   collectionView->setCollectionViewLayout(

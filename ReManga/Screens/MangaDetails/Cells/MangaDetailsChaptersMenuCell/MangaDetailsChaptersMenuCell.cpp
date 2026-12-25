@@ -13,17 +13,26 @@ void MangaDetailsChaptersMenuViewModel::setupCell(
 }
 MangaDetailsChaptersMenuCell::MangaDetailsChaptersMenuCell() {
   auto weak = weak_from_base<MangaDetailsChaptersMenuCell>();
-  auto make = [&](std::string title, std::string image, bool tinted,
+  auto make = [&](std::string title, std::string image, bool isDownload,
                   std::function<void()> action) {
-    auto c = tinted ? UIButtonConfiguration::tintedButtonConfiguration()
-                    : UIButtonConfiguration::plainButtonConfiguration();
+    auto c = isDownload ? UIButtonConfiguration::tintedButtonConfiguration()
+                        : UIButtonConfiguration::plainButtonConfiguration();
     c.setTitle(title);
     c.setButtonSize(UIButtonConfigurationSize::mini);
     if (!image.empty())
       c.setImage(UIImage::systemImageNamed(image));
     auto button =
         UIButton::buttonWithConfiguration(c, UIAction("", std::move(action)));
-    contentView()->addSubview(button);
+    if (isDownload) {
+      contentView()->addSubview(button);
+    } else {
+      // The XIB stack collapses the slot to zero width. Clip the reveal
+      // without reflowing or scaling the button's label and symbol.
+      auto slot = new_shared<UIView>();
+      slot->setClipsToBounds(true);
+      slot->addSubview(button);
+      contentView()->addSubview(slot);
+    }
     return button;
   };
   downloadButton = make(" Скачать", "arrow.down.circle.fill", true, [weak] {
@@ -56,22 +65,13 @@ void MangaDetailsChaptersMenuCell::setup(
   disposeBag.clear();
   MvvmCollectionViewListCell::setup(vm);
   auto weak = weak_from_base<MangaDetailsChaptersMenuCell>();
-  disposeBag.push_back(vm->downloadState.bind([weak](bool value) {
-    if (auto self = weak.lock()) {
-      self->download = value;
-      self->downloadCancelButton->setHidden(!value);
-      self->selectAllButton->setHidden(!value);
-      self->revertChaptersButton->setHidden(value);
-      self->unrevertChaptersButton->setHidden(value);
-      auto c = value ? UIButtonConfiguration::filledButtonConfiguration()
-                     : UIButtonConfiguration::tintedButtonConfiguration();
-      c.setTitle(" Скачать");
-      c.setButtonSize(UIButtonConfigurationSize::mini);
-      c.setImage(UIImage::systemImageNamed("arrow.down.circle.fill"));
-      self->downloadButton->setConfiguration(c);
-      self->setNeedsLayout();
-    }
-  }));
+  setDownloadMode(vm->downloadState.value(), false);
+  disposeBag.push_back(vm->downloadState.bind(
+      [weak](bool value) {
+        if (auto self = weak.lock(); self && self->download != value)
+          self->setDownloadMode(value, self->window() != nullptr);
+      },
+      false));
   disposeBag.push_back(vm->chaptersReverted.bind([weak](bool value) {
     if (auto self = weak.lock()) {
       self->revertChaptersButton->setTintColor(value ? UIColor::tint
@@ -80,6 +80,51 @@ void MangaDetailsChaptersMenuCell::setup(
                                                        : UIColor::tint);
     }
   }));
+}
+void MangaDetailsChaptersMenuCell::setDownloadMode(bool editing,
+                                                   bool animated) {
+  // The model alpha removes outgoing controls from hit testing immediately.
+  // Leave their presentation visible until the fade finishes.
+  auto update = [&] {
+    for (auto &button : {downloadCancelButton, selectAllButton})
+      button->superview().lock()->setAlpha(editing ? 1 : 0);
+    for (auto &button : {revertChaptersButton, unrevertChaptersButton})
+      button->superview().lock()->setAlpha(editing ? 0 : 1);
+    if (download != editing) {
+      auto config = editing
+                        ? UIButtonConfiguration::filledButtonConfiguration()
+                        : UIButtonConfiguration::tintedButtonConfiguration();
+      const auto previous = downloadButton->configuration();
+      config.setTitle(previous->title());
+      config.setImage(previous->image());
+      config.setButtonSize(previous->buttonSize());
+      downloadButton->setConfiguration(config);
+      download = editing;
+    }
+    setNeedsLayout();
+  };
+  if (!animated) {
+    if (downloadButton->layer()->presentation()) {
+      // Reuse during a transition must also retire the button's fill and ink.
+      auto reset = [](auto &visit,
+                      const std::shared_ptr<UIView> &view) -> void {
+        view->layer()->removeAllAnimations();
+        for (auto &child : view->subviews())
+          visit(visit, child);
+      };
+      for (auto &child : contentView()->subviews())
+        reset(reset, child);
+    }
+    UIView::performWithoutAnimation(update);
+    return;
+  }
+  layoutIfNeeded();
+  UIView::animate(
+      .3, 0, UIViewAnimationOptions(beginFromCurrentState | curveEaseInOut),
+      [&] {
+        update();
+        layoutIfNeeded();
+      });
 }
 NXSize MangaDetailsChaptersMenuCell::sizeThatFits(NXSize size) {
   return {size.width,
@@ -90,33 +135,27 @@ void MangaDetailsChaptersMenuCell::layoutSubviews() {
   const auto b = contentView()->bounds();
   const auto m = contentView()->layoutMargins();
   const auto height = std::max(0.f, b.height() - 16);
-  // The XIB has two flexible spacers. The leading one belongs to editViews;
-  // the one between Download and the sort buttons belongs to nonEditViews.
-  // Hiding each collection moves Download between the leading/trailing groups.
-  NXFloat trailing = b.width() - m.right;
-  auto place = [&](const std::shared_ptr<UIButton> &button) {
-    if (button->isHidden())
-      return;
-    const auto fit = button->sizeThatFits({10000, height});
-    trailing -= fit.width;
-    button->setFrame(
-        {trailing, (height - fit.height) / 2, fit.width, fit.height});
-    trailing -= 8;
+  const auto trailing = b.width() - m.right;
+  const auto fit = downloadButton->sizeThatFits({10000, height});
+  const auto x = download ? trailing - fit.width : m.left;
+  downloadButton->setFrame(
+      {x, (height - fit.height) / 2, fit.width, fit.height});
+
+  // Edit slots collapse at the leading margin, sort slots at the trailing
+  // margin. The flexible spacer switches sides around Download.
+  auto place = [&](const std::shared_ptr<UIButton> &button, NXFloat edge,
+                   bool rightAligned) {
+    auto slot = button->superview().lock();
+    const auto size = button->sizeThatFits({10000, height});
+    const auto width = slot->alpha() == 0 ? 0.f : size.width;
+    const auto left = rightAligned ? edge - width : edge;
+    slot->setFrame({left, (height - size.height) / 2, width, size.height});
+    button->setFrame({{}, size});
+    return left;
   };
-  place(unrevertChaptersButton);
-  place(revertChaptersButton);
-  if (download) {
-    place(downloadButton);
-    place(selectAllButton);
-  } else {
-    const auto fit = downloadButton->sizeThatFits({10000, height});
-    downloadButton->setFrame(
-        {m.left, (height - fit.height) / 2, fit.width, fit.height});
-  }
-  if (!downloadCancelButton->isHidden()) {
-    const auto cancel = downloadCancelButton->sizeThatFits({10000, height});
-    downloadCancelButton->setFrame(
-        {m.left, (height - cancel.height) / 2, cancel.width, cancel.height});
-  }
+  place(downloadCancelButton, m.left, false);
+  place(selectAllButton, download ? x - 8 : m.left, true);
+  auto sort = place(unrevertChaptersButton, trailing, true);
+  place(revertChaptersButton, download ? trailing : sort - 8, true);
 }
 } // namespace ReManga

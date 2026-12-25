@@ -139,7 +139,8 @@ void MangaDetailsViewModel::loadDetails() {
     self->finishDetails();
   });
 }
-void MangaDetailsViewModel::selectBookmark(const ApiMangaBookmarkModel &bookmark) {
+void MangaDetailsViewModel::selectBookmark(const ApiMangaBookmarkModel &bookmark,
+                                          std::function<void(std::string)> onError) {
   if (bookmarkUpdatePending)
     return;
   bookmarkUpdatePending = true;
@@ -147,14 +148,16 @@ void MangaDetailsViewModel::selectBookmark(const ApiMangaBookmarkModel &bookmark
       ? std::nullopt : std::optional{bookmark.id};
   auto weak = std::weak_ptr<MangaDetailsViewModel>(
       std::static_pointer_cast<MangaDetailsViewModel>(shared_from_this()));
-  services->setBookmark(manga.id, type, [weak, type](auto result) {
+  if (!onError)
+    onError = showBookmarkError;
+  services->setBookmark(manga.id, type, [weak, type, onError = std::move(onError)](auto result) {
     if (auto self = weak.lock()) {
       self->bookmarkUpdatePending = false;
       if (result) {
         self->manga.bookmarkType = type.value_or("");
         self->currentBookmark.accept(self->manga.bookmarkType);
-      } else if (self->showBookmarkError) {
-        self->showBookmarkError(std::move(result.error));
+      } else if (onError) {
+        onError(std::move(result.error));
       }
     }
   });

@@ -8,7 +8,7 @@ All new framework paths below are **minimum working scenario implementations**, 
 | --- | --- | --- |
 | UICollectionView/flow/diffable | SDK reuse pools, viewport materialization, data source/delegate, vertical/horizontal flow, selection, identifier snapshots, hierarchical sections. | Reload-based diffs, no arbitrary batch animations/reordering/full accessibility. |
 | Scroll-view edge bounce | Shared NXKit enables bounce by default along axes with scrollable content. UIKit-shaped global and per-axis opt-outs are separate from short-content dragging settings. Long menus inherit these defaults. Catalog Filters carries forward the native XIB's explicit opt-out. | Existing scroll physics supplies the resistance and return. |
-| Compositional lists/list cells | SDK list-only sections, supplementary headers, estimated self-sizing, accessories/editing and source trailing swipe APIs. Installing a list layout gives empty and short collections vertical bounce by default. Explicit scroll-view settings take priority. | No arbitrary compositional groups; swipe animation, coordination/RTL/accessibility incomplete. |
+| Compositional lists/list cells | SDK list-only sections, supplementary headers, estimated self-sizing, accessories/editing and both list swipe providers. Installing a list layout gives empty and short collections vertical bounce by default. Explicit scroll-view settings take priority. | Arbitrary compositional groups, locale-driven RTL and swipe accessibility remain open. |
 | Search/editable text | SDK UITextField, UISearchBar/Controller and existing tiled UITextView extended for SDL input/IME, responder ownership/events/delegates. | Append/end editing only; no selection, clipboard, grapheme deletion, secure text, full UITextInput or keyboard-frame avoidance. |
 | Fonts/labels | UIFont system descriptors, native Apple faces, balanced captions, correct unlimited wrapping and attributed paragraph gaps. | Full font descriptors/Dynamic Type/NSParagraphStyle are absent. |
 | Margins/guides/traits | Live built-in guides, native-probed safe-area/inherited margins, child trait overrides, interface level and forced style. | Readable width uses a documented portable measured-text policy; not Apple's complete typography system. Elevated color families are incomplete. |
@@ -16,7 +16,7 @@ All new framework paths below are **minimum working scenario implementations**, 
 | Navigation on short lists | Reserve vertical room for whole accessory rows at rest using the content height, viewport, and live insets. Their presentation follows the elastic offset while the spring returns to the fitting height. Search collapses first, and explicitly pinned search keeps its reservation. | The title-only fit rule follows the requested behavior. UIKit's measured borderline case settled with both rows collapsed. |
 | Scroll pocket during elastic collapse | Read the visible bar when resolving top-edge occlusion. Preserve the resting scroll inset, any additional safe area, and the soft gradient's normal extension. | The adjustment applies to the selected navigation screen's top pocket. |
 | Navigation layout during scrolling | Invalidate accessory layout on an offset change and arrange once after updating the bar frame. | The physical Profile replay found similar presentation rates before and after the change. |
-| Activity/segmented/color picker | Actual SDK components; source call sites retained. | Color picker is an RGBA-slider prototype, without Apple's grid/spectrum/eyedropper. Segmented selection uses the shared NXKit LiquidLens. The activity indicator draws eight constant-width radial blades with a sweeping opacity trail. |
+| Activity/segmented/color picker | Actual SDK components; source call sites retained. | The shared picker owns grid, spectrum, sliders, saved colors and sampling. Segmented selection uses the shared NXKit LiquidLens. The activity indicator draws eight constant-width radial blades with a sweeping opacity trail. |
 | Visual effects | Source material calls use the existing portable BackdropEffectView; configured capsule radii now reach the actual material shaders. | A full UIVisualEffectView/contentView facade is still missing. Uneven material optical contours remain approximate. |
 | Shape/gradient/pinch | SDK gradient and shape layers/path snapshots, trim/animations, two-touch pinch and multiple gesture targets. | Conic/path morph/dash features and exact native pinch thresholds/pair replacement absent. |
 | Alerts/payment | SDK alert-style UIAlertController/actions; source paid overlay and confirmation. | Unanchored action sheets use the shared SDK presentation. Confirmed purchases require a token and a successful billing response. Tests use simulated billing. |
@@ -137,9 +137,8 @@ markup is decoded before the attributed-text import, avoiding literal HTML tags
 in the Reader comments. The portable importer still supports a limited formatting
 subset; full Foundation HTML/CSS import is not implemented.
 
-The original RGBA color-picker prototype remains intentionally incomplete. Native
-ReaderComments and ColorPicker reference captures could not be obtained reliably
-with the current headless Simulator inspection path; their parity is unverified.
+The original simulator pass could not capture ReaderComments or ColorPicker.
+The later standalone UIKit color reference covers the picker independently.
 All continued testing after the user's steering is Simulator-only. The later request separately authorizes refreshing the iPhone installation, without physical testing.
 
 Maximum-height sheets use a private opaque semantic background and identity transform, selected from the live maximum detent. Smaller sheets retain floating glass. Sidebar multiselect reserves the standard 44-point leading slot, uses regular-weight unchecked symbols in tertiary ink and selected inherited accent, and starts separators at the actual content margin. These corrections are shared UIKit behavior and are covered by focused regression executables; there are no ReManga-specific dimensions in the SDK.
@@ -630,16 +629,17 @@ NXKit blur renderer accepts the built-in collection cell layer because its
 focus transform uses ordinary canvas operations. The existing checks for
 custom drawing, masks and opacity still apply to the subtree.
 
-## 2026-12-23 Live navigation transitions
+## 2026-12-25 Live navigation transitions
 
 Both mounted controllers can present new data throughout a swipe, including
 while the user holds the gesture still. The previous controller receives
 its existing appearance callback at swipe start. The transition does not
 trigger an extra network request or retain page images across frames.
-NXKit draws eligible opaque collection pages into fresh 1.5× surfaces
-on displays above 2× during the transition. It draws the dimming fill
-with animated color alpha to avoid a full-page opacity group. The navigation
-bar and outer clipping retain native resolution.
+Draw both pages directly at the destination canvas scale during a push,
+pop or interactive return. The earlier 1.5× intermediate softened type
+and artwork on a 3× display. The card still clips to the window corners
+and uses animated color alpha for the dimming fill. Moving the page changes
+its position without changing the sampling density of its contents.
 
 ## 2026-12-23 Glass tint during menu and zoom transitions
 
@@ -840,3 +840,221 @@ The comment editor fills the rounded field. Its placeholder passes touches
 through and the send button remains above the editor. Text padding stays fixed
 as the draft grows. The normal layout pass updates the text and field together
 without starting a separate animation for each keystroke.
+
+## Collection list swipe actions · 25 December 2026
+
+The public swipe API follows the iOS 27.1 UIKit headers. Both MvvmFoundation
+provider fields feed the shared list configuration. The Swift History
+controller in the local iOS ReManga checkout configures only the trailing
+destructive “Удалить” action. The port retains that choice. It captures the
+model when the action is requested and checks its stable manga ID before
+removing the reading and reporting success. This keeps an old index from
+deleting a different entry after a reload.
+
+NXKit measures the current action and row, including lateral safe insets.
+Text buttons center within the row and stop growing at 80 points. Symbols
+use an inline title when vertical space cannot fit a separate caption.
+Live resizing remeasures the visible controls. Dragging, release, full
+swipe, failed completion, scrolling and reuse share one per-cell gesture.
+An invocation token guards against duplicate and late completion.
+UIKit reference code is confined to the comparison target. The optional
+NXKit scene and isolated History data require `REMANGA_SWIPE_COMPARISON`.
+
+The action strip sits below the moving content and tint. Its clipping
+rectangle follows the exposed width on every frame, so even a transparent
+cell hides the buttons as soon as the user reverses direction. UIView’s
+frame conversion omits layer translations. The cell therefore checks for
+an exposed action after normal hit testing establishes eligibility. This
+keeps the original label from intercepting a visible action.
+
+Secondary actions grow with their own spring. An armed full swipe follows
+the remaining finger travel at reduced speed and completes on release.
+Symbol configuration uses medium scale, 13 points beside a title and 18
+points for a separate icon. Explicit source symbol metrics still take
+precedence. Only the two capture sources need the optional build flag.
+
+### Swipe reversal and frame pacing
+
+When an expanded action disarms, preserve the difference between the
+displayed row offset and the current drag. Spring that difference to zero
+while tracking the finger. Use drag distance for release decisions so a
+quick retreat cannot commit or reopen the still-expanded action. Reuse
+one feedback generator for the lifetime of the action strip.
+
+Apply the latest drag sample on the display link, with a high frame rate
+request while springs move after lift. Avoid invalidating unchanged
+button bounds and label transforms.
+
+The iPhone build uses the Catalog, Details and History Metal catalog in
+`app/platforms/ios/Metal`.
+It contains source and pipeline descriptions from the physical replay.
+The existing NXKit build step generates the GPU archive and libraries.
+`REMANGA_METAL_CACHE=AUTO` requires a matching shader ABI and the SDK's
+Metal tools. A changed ABI falls back to runtime compilation until a new
+capture is available. The simulator still uses the shared SDK catalog.
+
+Each list cell owns its bottom separator. When a swipe strip appears or
+is removed, update the row and its predecessor within the section. A
+line is transparent while either adjoining row has an action strip.
+This keeps configured visibility intact through highlight changes and
+avoids neighbor lookups on each animation frame. Reuse resets opacity.
+
+## Reader page strips · 25 December 2026
+
+Some chapters include one-pixel-high images between full pages. Keep
+these images in order so saved page indices still identify the same
+content. The reader rounds scaled heights to the nearest point with
+ties to even, then uses one display pixel if rounding yields zero.
+This applies to both initial metadata and corrected image dimensions.
+Flow layout continues to require positive item sizes.
+
+## Collection data source changes · 25 December 2026
+
+Use the shared UICollectionView transaction for item, section and diffable
+updates. Batch deletes use the old indices and inserts use the final ones.
+Commit the final layout and selection together, animate presentation layers
+and defer reuse of outgoing or moving views. Reconfiguration passes the
+mounted cell back through the provider. A reload requests a replacement.
+
+History keeps the same section and view models for unchanged rows. The
+continue action reads the latest saved progress from the surviving model.
+A destructive swipe removes the model while the action is active. The
+list keeps its underlay and the collection clips the cell from the bottom
+at the same rate as the following row moves up. The reader and other
+screens do not supply timing, clipping or geometry to the framework.
+
+## Chapters download controls · 25 December 2026
+
+The Chapters menu keeps its view model and visible cell during a snapshot
+change. The cell animates the controls over the Swift source's 0.3 seconds
+while the collection moves the row. Each collapsible button keeps its
+intrinsic size inside a clipped view whose width and opacity follow the
+XIB stack's arrangement. Initial binding and reuse apply the state immediately.
+
+NXKit restores the enclosing animation when cancelling a highlight starts a
+nested animation. A configured button can interpolate a uniform foreground
+during animated layout. The presentation layer recolors the existing text
+and template symbol together, avoiding per-frame text layout. Rich content
+and independently colored images keep their normal rendering.
+
+## Chapter sort tint · 25 December 2026
+
+The Swift and C++ menu cells both assign the active direction the inherited
+tint and the inactive direction the secondary label color. NXKit now stores
+the semantic tint as an absent override. This lets ancestor tint changes
+and reattachment invalidate cached button images even when controller
+roots receive no trait change. The screen needs no dismissal callback or
+copy of the profile color.
+
+## Manga Details glass actions · 25 December 2026
+
+The Swift bookmark button opens a menu and manages checkmarks through
+the view model. NXKit now reserves automatic arrows for menus that also
+manage the button selection. This keeps both bookmark symbols centered
+without a screen-specific indicator override.
+
+Bookmark and Play share a glass container with the original 50-point
+buttons and 8-point spacing. The container shrinks to the trailing Play
+button when there are no bookmark categories. The loading indicator stays
+centered on Play. NXKit tracks a glass menu press until release or a hold
+and carries its spring into the opening menu. The screen owns no gesture
+recognizer or press animation.
+
+## Downloads tab symbol · 25 December 2026
+
+Swift and C++ both supply `square.and.arrow.down` and its filled variant.
+NXKit used 25-point regular symbols and limited the full raster height to
+28 points. That reduced the taller outline more than the filled symbol.
+The shared tab bar now uses UIKit's preferred 18-point medium weight and
+large scale, fitting each alignment rectangle independently. The portable
+PNG provider approximates large scale at four thirds of the point size
+because it has one raster per symbol and no optical metrics.
+
+## Swipe dismissal highlight · 25 December 2026
+
+The collection's dismissal recognizer wins on release, after the cell's
+selection recognizer has already highlighted its entire background.
+NXKit now lets the layout pan decline selection touches for that cell
+while its swipe tint exists. This also covers the return animation.
+The dismissal recognizer and action buttons keep their own touch handling.
+
+## History Play button · 25 December 2026
+
+The Swift XIB and C++ cell both use a large filled 50-point capsule with
+`play.fill`. NXKit subtracted the large button's horizontal padding before
+laying out the image, leaving only 10 points of width. A centered image
+can now use symmetric padding in a fixed frame. This preserves directional
+spacing, the original tap target and the cell's loading behavior without
+requiring History to specify a custom symbol size.
+
+## Reader Like and Bookmark · 25 December 2026
+
+The online reader retains the title view model used by Details or History.
+Bookmark groups and selection stay live even when the groups arrive after
+presentation. The reader delegates writes to the same selection method as
+Details and presents errors on the visible screen. With no groups the menu
+button is disabled. The offline reader keeps its toolbar hidden.
+
+ReManga uses the same authenticated chapter vote POST to like and unlike.
+One pending vote per shared chapter prevents a second tap from reversing
+the first request. The count and filled heart change on success. A late
+response updates the original chapter, while the reader observes only
+the chapter currently on screen.
+
+The Swift reader sets the done item's tint to system pink at 30% opacity.
+NXKit now applies prominent item tint to the toolbar glass with white
+content. Plain items retain their foreground tint behavior.
+
+## Reader bookmark menu transition · 25 December 2026
+
+The Swift reader uses a plain button inside a glass toolbar item. NXKit
+previously treated this as a free-standing plain button. UIToolbar now
+identifies the glass that hosts each control. UIButton uses that surface
+when it has no separate menu anchor or glass of its own.
+
+The toolbar uses the shared glass menu transition. A small circular menu
+surface grows as the source capsule shrinks, and the two merge inside a
+glass container. The moving source uses the radius resolved from its live
+bounds. Its raw layer radius was zero, which produced a square flash.
+Upward glass menus use the same geometry correction as sheets to keep
+the surfaces joined. The bookmark fades with source size and the rows
+appear as the capsule contracts. Updating a custom item's tint during
+dismissal leaves that capsule attached.
+
+### Profile color picker
+
+ReManga presents the shared NXKit `UIColorPickerViewController`. The Profile delegate previews each continuous selection through Properties and saves the terminal selection so a drag does not repeatedly serialize the library. Existing preset buttons still save immediately.
+
+NXKit uses the same normalized spectrum functions for rendering and hit testing. The color surfaces claim their drag so the surrounding sheet can still dismiss from the header and scroll outside those controls. Swatches, chosen panel and numeric color space are stored in the application's SDL preferences. The eyedropper rasterizes the presenting view when sampling starts. A temporary window overlay draws the sampled image and magnifier, then releases the image on selection, cancellation, resize or dismissal. No native picker is linked to the port.
+
+The renderer uses 8-bit sRGB. P3 editing uses D65 conversion and clips out-of-gamut channels. HDR selection retains the unexposed color and linear multiplier for clients while the display path uses a clipped SDR projection. Profile uses the default maximum exposure of one.
+
+#### Color picker slider interaction
+
+Use the shared NXKit `UISlider` for RGB, opacity and optional exposure. The picker supplies gradient artwork through an internal configuration. The slider owns its ring, lens, thumb pickup, value projection, overdrag and release. A separate spring restores the stretched track while keeping the input bounds and value range fixed. Preserve the active slider's floating-point position during continuous delegate delivery to avoid snapping it to the displayed byte or percentage.
+
+The [UIKit comparison](../ThirdParty/NXKit/Demo/ColorPickerComparison/README.md#slider-assembly) records the ColorPickerUIService assembly and measured presentation geometry. Private Apple selectors are confined to that development fixture. The app and shared library compute the effect without using platform controls.
+
+Use the standard slider's backdrop policy for the transparent color ring. The native color slider has zero sustained displacement below the glass, with independent glass refraction. Animate border width with the optical spring and fade residual blur into the live gradient as the ring settles. Let the plain color-space menu inherit the window tint so Profile's existing live preview updates it. Draw the picker body before the fixed header so both glass buttons sample the segmented control during a stretch.
+
+#### Adaptive picker and keyboard
+
+Keep the mode selector above one shared NXKit `UIStackView`. The color editor and the palette are persistent arranged subviews. Use vertical fill in portrait and equal horizontal sections in landscape when both columns can accommodate a 12-cell row. This also keeps narrow split windows usable. Geometry comes from the presenting view and its safe area. The keyboard only changes the scroll viewport. The picker uses the guide's local overlap once for both content and indicator insets, preserves the pre-edit position, and reveals the active entry after layout.
+
+A full-screen compact sheet leaves corner clipping to the window unless an explicit radius was requested. On iOS the transition coordinator releases its own generation of intermediate geometry on completion. Waiting for one more on-time display callback could otherwise prevent the scheduled renderer from adopting the final window bounds. The display link still drives intermediate layout.
+
+#### Animate the picker axis with the window
+
+Use the same eased progress as the displayed window bounds. The single stack makes room beside the editor while still vertical, then lifts the palette after changing to horizontal. The two positions meet at the midpoint. This path keeps controls apart, avoids a second animation clock and can reverse from the current pose. Saved colors move between their endpoint positions without wrapping into temporary rows. The renderer keeps each timing sample with its geometry so an intervening keyboard layout cannot reset the pose. When a display callback misses its target by less than one interval, iOS can sample the following interval. Older targets and busy buffers are still skipped.
+
+#### Color picker navigation and field contrast
+
+Embed a navigation controller inside the public picker so callers can keep presenting it directly. The child screen registers its scroll view and owns the Colors title and both bar items. Its safe area supplies the resting top inset. Measuring keyboard reveal and restoration relative to that inset lets the shared scroll pocket sample the content beneath the bar. Popover presentation omits Close and disabling sampling removes the eyedropper.
+
+In landscape distinguish the field surfaces from the canvas using the secondary system background. Use the shared sheet adaptation rule for geometry, chrome and interface level. A sheet that fills compact height passes base traits to the controller and its descendants. A card or edge-attached sheet stays elevated. Explicit trait overrides still win. UIKit reports shouldPresentInFullscreen even for the elevated card, so this flag alone cannot determine the level. Preserve the existing portrait surfaces and interpolate colors with the axis transition.
+
+#### Automatic Back history · 26 December 2026
+
+Use the automatic Back item's secondary UIButton menu and existing glass interaction. The owning navigation controller resolves a selected navigation item by identity and calls popToViewController once. Bind each action weakly and reject it after a stack revision. Standalone bars keep their delegate-driven pop behavior. Hidden and replaced Back buttons do not supply a history menu.
+
+Resolve titles from the destination's back bar button item, explicit back button title, then navigation item title. The latter follows UIViewController.title by default. Populate Manga Details' controller title from the same model binding as its custom title view so previous manga screens have names without inspecting view contents.

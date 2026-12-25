@@ -12,6 +12,7 @@ public:
   NXKit::NXSize sizeThatFits(NXKit::NXSize) override;
 
 private:
+  void setDownloadMode(bool editing, bool animated);
   std::shared_ptr<NXKit::UIButton> downloadButton, downloadCancelButton,
       selectAllButton, revertChaptersButton, unrevertChaptersButton;
   bool download = false;

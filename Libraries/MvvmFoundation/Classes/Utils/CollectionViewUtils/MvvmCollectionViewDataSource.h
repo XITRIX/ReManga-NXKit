@@ -9,8 +9,8 @@ class MvvmCollectionViewDataSource
           std::shared_ptr<MvvmCollectionSectionModel>,
           std::shared_ptr<MvvmViewModel>> {
 public:
-  std::function<std::shared_ptr<NXKit::UISwipeActionsConfiguration>(
-      NXKit::IndexPath)>
+  NXKit::UICollectionLayoutListSwipeActionsConfigurationProvider
+      leadingSwipeActionsConfigurationProvider,
       trailingSwipeActionsConfigurationProvider;
   using Super = NXKit::UICollectionViewDiffableDataSource<
       std::shared_ptr<MvvmCollectionSectionModel>,

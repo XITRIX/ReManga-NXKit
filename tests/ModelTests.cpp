@@ -106,6 +106,12 @@ int main() {
           "chapter pagination");
     check(chapters.items.back().id == "120199", "chapter stable identity");
     auto chapter = chapters.items.back();
+    check(chapterVoteBody(chapter.id) ==
+              Json{{"type", "chapters"}, {"data", {{"vote_type", 0}, {"chapter", 120199}}}},
+          "chapter likes toggle a numeric chapter vote");
+    const auto liked = parseChapter({{"id", 1}, {"rated", true}, {"score", 42}});
+    check(liked.isLiked && liked.likes == 42 && parseChapter(chapterJSON(liked)).isLiked,
+          "chapter likes survive serialization");
     check(parseChapter(chapterJSON(chapter)).title() == chapter.title(),
           "chapter round trip");
     const auto access = parseChapters(Json{{"results", {
@@ -134,16 +140,31 @@ int main() {
          Json::array({Json::array({Json{{"link", "first.webp"},
                                         {"width", 800},
                                         {"height", 1200}},
-                                   Json{{"link", "/second.webp"},
+                                   Json{{"link", "strip.webp"},
+                                        {"width", 931},
+                                        {"height", 1}}}),
+                      Json::array({Json{{"link", "/second.webp"},
                                         {"width", 800},
-                                        {"height", 600}}}),
-                      Json::array({Json{
-                          {"link", "bad"}, {"width", 0}, {"height", 10}}})})}});
-    check(pages.size() == 2,
-          "flatten page groups and reject invalid dimensions");
+                                        {"height", 600}},
+                                   Json{{"link", "bad"},
+                                        {"width", 0},
+                                        {"height", 10}}})})}});
+    check(pages.size() == 3 && pages[1].width == 931 && pages[1].height == 1,
+          "keep thin strips and reject invalid dimensions across page groups");
     check(pages[0].url == "https://img.example/volume/first.webp" &&
-              pages[1].url == "https://img.example/second.webp",
-          "reader server URL resolution");
+              pages[2].url == "https://img.example/second.webp",
+          "reader server URL resolution and page order");
+    for (float scale : {1.f, 2.f, 3.f}) {
+      check(readerPageHeight(430, pages[1].width, pages[1].height, scale) ==
+                1.f / scale,
+            "a one-pixel chapter strip must not collapse to zero height");
+      check(readerPageHeight(320, 640, 1, scale) == 1.f / scale,
+            "a half-point strip rounds to even zero before the pixel minimum");
+      check(readerPageHeight(430, 931, 3919, scale) == 1810 &&
+                readerPageHeight(320, 640, 5, scale) == 2 &&
+                readerPageHeight(320, 640, 7, scale) == 4,
+            "ordinary pages retain nearest-even point sizing");
+    }
     auto alternate = parsePages(Json{
         {"server",
          {{"link", "https://primary.example/"},

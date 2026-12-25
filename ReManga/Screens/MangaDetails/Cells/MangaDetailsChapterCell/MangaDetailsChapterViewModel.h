@@ -6,6 +6,7 @@ namespace ReManga {
 class MangaDetailsChapterViewModel : public MvvmViewModel {
 public:
   Chapter model;
+  bool likePending = false;
   BehaviorRelay<std::string> id{std::string{}}, tome{std::string{}},
       chapter{std::string{}}, team{std::string{}}, date{std::string{}};
   BehaviorRelay<bool> isReaded{false}, isLiked{false}, isAvailable{true};
